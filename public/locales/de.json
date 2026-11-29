@@ -38,6 +38,7 @@
   "api.err.orderLoad": "Bestellung kann nicht geladen werden",
   "api.err.orderNotClosed": "Diese Anwendung wurde noch nicht geschlossen",
   "api.err.orderNotFound": "Bestellung nicht gefunden",
+  "api.err.orderDelete": "Bestellung kann nicht gelöscht werden",
   "api.err.orderUnpaid": "Bestellung wurde nicht bezahlt",
   "api.err.orderUpdate": "Bestellung kann nicht aktualisiert werden",
   "api.err.paypalConfirm": "PayPal-Zahlung kann nicht bestätigt werden",

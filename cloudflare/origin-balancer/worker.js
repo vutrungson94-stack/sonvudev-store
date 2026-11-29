@@ -18,7 +18,7 @@
 
 const DEFAULT_COOLDOWN_MS = 120_000;
 const DEFAULT_MAINTENANCE_ETA_MS = 30 * 60 * 1000;
-const LOCALES = ['vi', 'en', 'de', 'es', 'fr', 'ja', 'zh'];
+const LOCALES = ['vi', 'en', 'de', 'es', 'fr', 'ja', 'zh-CN'];
 
 // The edge has no filesystem, so these seven display strings live here. The
 // locale CODES are the same ones as src/i18n-registry.mjs / Locales; do not add

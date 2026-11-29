@@ -37,9 +37,8 @@
 
 ## P2 (governance / rủi ro)
 - [ ] **Permissions-Policy warnings** (`attribution-reporting`, `private-aggregation`, `join-ad-interest-group`, `run-ad-auction`, `browsing-topics`): app chỉ set policy tối thiểu; kiểm tra **Cloudflare/edge Transform Rules/Response Headers**. Chỉ sửa app nếu chủ đích chính sách thay đổi.
-- [x] **`ERR_BLOCKED_BY_CLIENT` cho `cloudflareinsights.com` beacon**: *đã xử lý 2026-11-10 — **bỏ hẳn beacon**.* Nó là 10 KB JavaScript bên thứ ba có polyfill `Array.prototype.at/findLast/includes` (Lighthouse: "Legacy JavaScript") và cache TTL 1 ngày ("Use efficient cache lifetimes"). RUM của chính shop (`public/quality.js` → `/api/quality`, `navigator.sendBeacon`) đếm lượt xem trên **cùng origin**, chống được proxy/VPN và trình chặn tracker. Muốn đưa lại: thêm tag vào `analyticsMeta()` (`src/pages.js`) + mở lại `static.cloudflareinsights.com` trong CSP (`src/app.js`) + `CF_WEB_ANALYTICS_TOKEN` trong env. Giá: hai cảnh báo Lighthouse quay lại.
-- [x] **Cả hai script analytics tải sau sự kiện `load`**: `public/ga.js` (GA4) được khởi động sau `load` nên không còn tranh chấp với lần vẽ đầu tiên và không bị hủy khi khách rời trang sớm (nguyên nhân phổ biến nhất của mã **499** — "client đã đóng request"). Có test khoá hành vi (`test/analytics-defer.test.js`).
-- [x] **`499` từ `www.googletagmanager.com/gtag/js`**: 499 là mã "client đã đóng request" (nginx/Cloudflare dùng mã này khi trình duyệt ngắt kết nối). Nguyên nhân: request analytics được phát **trong lúc trang còn đang tải**, nên khi khách bấm sang trang khác trước khi script tải xong thì request bị hủy và hiện thành dòng đỏ trong Network. Đã sửa bằng cách khởi động GA4 sau `load`; có test khoá hành vi (`test/analytics-defer.test.js`). Nếu vẫn thấy 499 do trình chặn tracker của trình duyệt thì đó là chủ ý của trình chặn, không phải lỗi.
+- [x] **`ERR_BLOCKED_BY_CLIENT` cho `cloudflareinsights.com` beacon**: *đã xử lý 2026-11-10 — **bỏ hẳn beacon**, không còn `public/cf-beacon.js`.* Nó là 10 KB JavaScript bên thứ ba có polyfill `Array.prototype.at/findLast/includes` (Lighthouse: "Legacy JavaScript") và cache TTL 1 ngày ("Use efficient cache lifetimes"). RUM của chính shop (`public/quality.js` → `/api/quality`, `navigator.sendBeacon`) đếm lượt xem trên **cùng origin**, chống được proxy/VPN và trình chặn tracker. Muốn đưa lại: thêm tag vào `analyticsMeta()` (`src/pages.js`) + mở lại `static.cloudflareinsights.com` trong CSP (`src/app.js`) + `CF_WEB_ANALYTICS_TOKEN` trong env. Giá: hai cảnh báo Lighthouse quay lại.
+- [x] **GA4 `www.googletagmanager.com/gtag/js` và `public/ga.js`**: *đã bỏ hẳn 2026-11-10.* 499 là mã "client đã đóng request" (nginx/Cloudflare dùng khi trình duyệt ngắt kết nối); request analytics phát trong lúc trang còn tải bị hủy khi khách bấm sang trang khác. Trì hoãn tới sau `load` không giải quyết được `ERR_BLOCKED_BY_CLIENT` của trình chặn tracker. `test/analytics-defer.test.js` giờ kiểm tra điều ngược lại: trang **không** nạp script bên thứ ba và CSP không mở cho `googletagmanager.com`. Đừng khôi phục `GA4_MEASUREMENT_ID` trong `.env.example` hay `docs/OWNER-CHECKLIST.md`.
 - [ ] **Hardcode governance**: tập trung endpoint/CSP allowlist/brand defaults vào config có schema/contract test; giữ hardcode không thể dynamic an toàn. Thêm gate phát hiện secret-like/domain bypass mới khi có thiết kế rõ.
 - [ ] **Orphan/dead-code (evidence-based)**: trước khi xóa, cần 3 tín hiệu — không có import/runtime path, không có contract build/test/public asset, có xác nhận owner. Ứng viên cần rà soát thêm (không xóa trong đợt này): log/build-report artifacts ngoài gitignore, script ít dùng, nhánh tương thích cũ. *Không có orphan “chắc chắn chết” được xác nhận an toàn ở đợt hiện tại.*
 
@@ -98,7 +97,42 @@
       CI để thiếu Chrome là lỗi. Có trong `checks` (một Node leg).
 - [x] **Render key/id**: `npm run render:service-id` liệt kê `srv-...` theo tên
       service; `scripts/render-service-id.mjs`.
-- [ ] Còn lại: thêm 5 GitHub secrets (`RENDER_API_KEY`, `RENDER_SERVICE_ID`,
-      `RESEND_API_KEY`, `SUPPORT_EMAIL`, `EMAIL_FROM`; `APP_URL` đã có), chạy
-      `npm run slo:ingest` thật, chờ 25 điểm SPC, gắn label defect khi có sự cố,
-      push để CI chạy E2E/axe, rồi tách `app.js`.
+- [ ] Còn lại (tính tới 2026-11-16): thêm 5 GitHub secrets (`RENDER_API_KEY`,
+      `RENDER_SERVICE_ID`, `RESEND_API_KEY`, `SUPPORT_EMAIL`, `EMAIL_FROM`;
+      `APP_URL` đã có), chạy `npm run slo:ingest` thật, chờ 25 điểm SPC, gắn label
+      defect khi có sự cố, push để CI chạy E2E/axe, rồi tách `app.js`. Mục nào đã
+      đóng từ 2026-11-29 xem đợt cuối file này.
+
+## Đợt 2026-11-29 — archive thành dọn DB thật + nhất quán nguồn số liệu
+
+Kế thừa đánh giá L4/L5 ngày 28/11. Không đổi verdict: vẫn **L4 một phần + cơ chế
+L5-local**, chưa có SCAMPI và chưa có chu kỳ đo cải tiến đầy đủ.
+
+- [x] **Archive đơn hàng có tác dụng thật**: `archive-orders.yml` phân trang hết
+      `/api/admin/orders`, lọc theo `deliveredAt` (status "delivered" không tồn tại),
+      đăng GitHub Release **trước**, rồi gọi `DELETE /api/admin/orders/:id` để xoá
+      bản ghi Supabase — mục tiêu giảm 500 MB DB giờ mới được đáp ứng. Route admin,
+      idempotent (404 lần 2), log audit `admin=… order=…`. Test: `test/order-archive.test.js`.
+- [x] **SLO một nguồn**: `services/sonvudev-store.json` + `SLA.md` + artifact
+      `metrics-service-catalog.json` căn về `scripts/lib/slo.mjs` / `docs/SLO.md`
+      (99,5% availability, p95 400 ms, MTTR 4 giờ). `AGENTS.md` 35 nhóm audit,
+      `PROCESS.md` 7 dependency / 35 nhóm audit — khớp `npm run audit`.
+- [x] **Locale edge khớp app**: Worker dùng `zh-CN` thay vì `zh`, cùng registry
+      `src/i18n-registry.mjs`; trang bảo trì localized không rơi về tiếng Việt.
+- [x] **Dọn tài liệu analytics lỗi thời**: bỏ GA4 khỏi `.env.example` và
+      `docs/OWNER-CHECKLIST.md`; `docs/SLO.md`, `docs/QUALITY-L4-L5-BACKLOG.md`,
+      `docs/CMMI-L5-ROADMAP.md` ghi đúng thực tế: **không có script bên thứ ba**,
+      RUM là `/api/quality` cùng origin. `test/analytics-defer.test.js` chặn tái phát.
+- [x] **Gate sau đổi**: lint/audit/case/workflow/metrics/coverage/build xanh;
+      `npm test` 735/735 (109 file); `_Tests/gtest.ps1`, `_Build/gbuild.ps1`,
+      `_Sync -DryRun` xanh. Chi tiết: `docs/CHANGE-PLAN-2026-11-29-ARCHIVE-CONSISTENCY.md`.
+
+## Vẫn còn mở sau 2026-11-29
+
+- [ ] 5 GitHub secrets, MX `hello@sonvudev.com`, rotate Cloudflare token đã lộ,
+      xác minh GMC/GSC, upgrade Render/starter, SMTP, code signing — việc chủ sở hữu.
+- [ ] `npm run slo:ingest` thật (cần `RENDER_API_KEY`/`RENDER_SERVICE_ID`);
+      5/7 SLO vẫn `unknown`; SPC `n=12` < 25; escape rate vẫn `null`.
+- [ ] Tách `app.js` (dynamic import), shared rate-limit nguyên tử, invalidation
+      tập trung giữa Fly/Render — làm wave riêng, có smoke mua hàng trên staging.
+- [ ] SCAMPI độc lập + chủ dự án thứ hai ratify baseline — rào tổ chức, không phải code.

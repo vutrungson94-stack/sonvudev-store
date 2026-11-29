@@ -76,7 +76,7 @@ Every new helper is a new thing to read, test and keep in step. Search first:
 
 ```powershell
 npm run lint          # parse check, all JS incl. public/
-npm run audit         # 32 groups of project-specific rules
+npm run audit         # 35 groups of project-specific rules
 npm run case          # case-sensitive imports (Linux CI)
 npm run workflow      # workflows parse + jobs well-formed
 npm test              # full suite; helpers/env.mjs has fixtures

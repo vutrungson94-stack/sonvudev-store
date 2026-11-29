@@ -5,9 +5,9 @@
   "repository": "https://github.com/vutrungson94-stack/sonvudev-store",
   "type": "web",
   "slo": {
-    "availability": 99.9,
+    "availability": 99.5,
     "errorRate": 1.0,
-    "latencyP95Seconds": 0.5
+    "latencyP95Seconds": 0.4
   },
   "goldenPath": "scripts/golden-path.mjs",
   "lifecycle": "production",

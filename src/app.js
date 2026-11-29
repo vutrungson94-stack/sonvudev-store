@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { env, isConfigured } from "./config.js";
-import { ORDER_STATUSES, countOrders, countOrdersForProduct, dataDir, ensureSeed, findOrderByIdempotencyKey, getOrder, getProduct, getProductBySlug, isOrderOwner, isSellable, latestOrder, listOpenOrders, listOrders, listOrdersForRevenue, listProducts, listProductsWithLocaleCopy, listRefundedEmails, createOrder, updateOrder, createProduct, updateProduct, deleteProduct, persistenceMode } from "./store.js";
+import { ORDER_STATUSES, countOrders, countOrdersForProduct, dataDir, ensureSeed, findOrderByIdempotencyKey, getOrder, getProduct, getProductBySlug, isOrderOwner, isSellable, latestOrder, listOpenOrders, listOrders, listOrdersForRevenue, listProducts, listProductsWithLocaleCopy, listRefundedEmails, createOrder, updateOrder, deleteOrder, createProduct, updateProduct, deleteProduct, persistenceMode } from "./store.js";
 import { supabaseRequest } from "./supabase-http.js";
 import { slugify } from "./format.js";
 import { paypalEnvironmentIsSet } from "./config.js";
@@ -1849,6 +1849,23 @@ app.delete("/api/admin/products/:id", admin, async (req, res) => {
     invalidatePages();
   }
   catch (error) { console.error(error); res.status(500).json(refuse("api.err.productDelete", "Không thể xoá sản phẩm", 500)); }
+});
+// Permanent order removal for the archive job only. The caller must have already
+// published the rows to a GitHub Release; this route has no way to check that, so
+// the ordering is enforced by archive-orders.yml and by the archive test that
+// reads that workflow. admin (not adminOrHealth) is deliberate — a viewer can read
+// history but must never be able to erase it.
+app.delete("/api/admin/orders/:id", admin, async (req, res) => {
+  try {
+    const id = text(req.params.id, 80);
+    const removed = await deleteOrder(id);
+    if (!removed) return res.status(404).json(refuse("api.err.orderNotFound", "Không tìm thấy đơn hàng", 404));
+    // An audit line, not a silent mutation: an accidental archive has to be
+    // attributable to an operator and an id without reading the database again.
+    console.warn(`[archive] admin=${req.admin?.name || "?"} deleted order=${id}`);
+    res.json({ ok: true, id: removed.id });
+  }
+  catch (error) { console.error(error); res.status(500).json(refuse("api.err.orderDelete", "Không thể xoá đơn hàng", 500)); }
 });
 app.post("/api/admin/uploads/presign", admin, json, async (req, res) => {
   try {

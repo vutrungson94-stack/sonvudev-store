@@ -22,7 +22,7 @@ any team can pick up and run without tribal knowledge.
 
 > Note on `npm run lint`: it is a **parse check**, not a style linter. It proves a
 > file parses; it does not prove the code is tidy. Style, unused variables and
-> dead code are currently caught by `npm run audit` (its 33 groups) and by the
+> dead code are currently caught by `npm run audit` (its 35 groups) and by the
 > metrics gate, which counts duplicated helpers. Claiming more than that in this
 > table is how a reader ends up believing a check exists that does not.
 
@@ -148,7 +148,7 @@ npm run health:check
 
 - **Secrets**: Never in repo. `.env` gitignored. `.env.example` has placeholders only.
 - **Supply Chain**: `npm audit` + gbuild security scan (secret scan, vuln scan, license check)
-- **Dependencies**: Minimal (6 total). Audit before adding.
+- **Dependencies**: Minimal (7 total). Audit before adding.
 - **CORS**: `cloudflare/r2-cors.json` derived from `APP_URL`, not hand-written.
 - **Rate Limiting**: Applied at API layer (checkout, lookup, reviews).
 

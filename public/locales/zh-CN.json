@@ -38,6 +38,7 @@
   "api.err.orderLoad": "无法加载订单",
   "api.err.orderNotClosed": "此订单尚未关闭",
   "api.err.orderNotFound": "未找到订单",
+  "api.err.orderDelete": "无法删除订单",
   "api.err.orderUnpaid": "此订单尚未付款",
   "api.err.orderUpdate": "无法更新订单",
   "api.err.paypalConfirm": "无法确认 PayPal 付款",

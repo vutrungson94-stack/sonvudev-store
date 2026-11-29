@@ -16,10 +16,10 @@ SLA áp dụng cho:
 
 | Chỉ số | Mục tiêu | Cách đo | Chủ sở hữu |
 |--------|----------|---------|------------|
-| Sẵn sàng dịch vụ (availability) | ≥ 99.9% | `/api/health` kiểm tra mỗi 5 phút | Platform team |
-| Thời gian phản hồi p95 (API) | ≤ 500ms | OTLP traces / access log | Backend team |
-| Tỷ lệ lỗi API (error rate) | ≤ 1% | `/api/health` + access log | Backend team |
-| Tiempo hồi phục sự cố (MTTR) | ≤ 60 phút | Postmortem ghi nhận | Platform team |
+| Sẵn sàng dịch vụ (availability) | ≥ 99,5% | `npm run slo:ingest` → `metrics-slo.json`, cửa sổ 30 ngày (nguồn: `scripts/lib/slo.mjs`, `docs/SLO.md`) | Platform team |
+| Thời gian phản hồi p95 (API) | ≤ 400 ms | `metrics-slo.json` (`p95Seconds` đổi sang ms) | Backend team |
+| Tỷ lệ lỗi API (error rate) | ≤ 1% | `npm run slo:ingest` → `metrics-slo.json` | Backend team |
+| Thời gian hồi phục sự cố (MTTR) | ≤ 4 giờ | `docs/PROCESS-SLO.md` + `postmortems/` | Platform team |
 | Tỷ lệ test pass | 100% | `npm test` mỗi commit | Engineering team |
 | Tỷ lệ build thành công | 100% | `npm run build` trên CI | Platform team |
 | Tỷ lệ triển khai thành công | 100% | `deploy/deploy.sh` | Platform team |
@@ -36,7 +36,7 @@ SLA áp dụng cho:
 | Mức độ | Định nghĩa | Thời gian phản hồi | Thời gian khắc phục |
 |--------|------------|-------------------|-------------------|
 | P1 (Critical) | Dịch vụ không hoạt động, không thanh toán được | ≤ 15 phút | ≤ 1 giờ |
-| P2 (High) | Tính năng quan trọng bị giảm su côté | ≤ 1 giờ | ≤ 4 giờ |
+| P2 (High) | Tính năng quan trọng bị giảm sút | ≤ 1 giờ | ≤ 4 giờ |
 | P3 (Medium) | Lỗi nhỏ, giải pháp thay thế có sẵn | ≤ 4 giờ | ≤ 1 ngày |
 | P4 (Low) | Lỗi giao diện, văn bản sai | ≤ 1 ngày | ≤ 3 ngày |
 
@@ -52,4 +52,4 @@ SLA không áp dụng trong trường hợp:
 Tài liệu này được xem xét lại mỗi quý hoặc sau mỗi sự kiện P1/P2. Thay đổi phải được duyệt bởi platform-team và engineering-team trước khi có hiệu lực.
 
 ---
-*SonVuDev Store — SLA v1.0 — Dernière mise à jour: 2026-11-04*
+*SonVuDev Store — SLA v1.1 — Cập nhật lần cuối: 2026-11-29 (căn số liệu với `scripts/lib/slo.mjs` và `docs/PROCESS-SLO.md`)*

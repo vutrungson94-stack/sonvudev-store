@@ -644,6 +644,33 @@ export async function createOrder(order) {
 export async function updateOrder(id, patch) { if (!local) return fromOrder((await supabase(`orders?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(toOrder(patch)) }))[0]); let saved = null; await mutateJson(files.orders, (orders) => { const order = orders.find((o) => o.id === id); if (!order) return orders; Object.assign(order, patch, { updatedAt: new Date().toISOString() }); saved = order; return orders; }); return saved; }
 
 /**
+ * Permanently removes one order row and returns it, or null when it was already
+ * gone. Used only by the archive job, after the rows have been written to a
+ * GitHub Release; deleting before that point would trade a 500 MB database for
+ * a permanent loss of order history.
+ *
+ * The Supabase path reuses supabaseRequest (and therefore the single service-role
+ * header set) instead of building a second client. The local path goes through
+ * mutateJson, so a failed write is reported and cannot poison the write queue.
+ * Both are idempotent: a second delete answers null, which the route maps to 404.
+ */
+export async function deleteOrder(id) {
+  if (!id) return null;
+  if (!local) {
+    const rows = await supabase(`orders?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+    return fromOrder(Array.isArray(rows) ? rows[0] : null);
+  }
+  let removed = null;
+  await mutateJson(files.orders, (orders) => {
+    const found = orders.find((o) => o.id === id);
+    if (!found) return orders;
+    removed = found;
+    return orders.filter((o) => o.id !== id);
+  });
+  return removed;
+}
+
+/**
  * A write that only lands on an order that has never recorded a payment.
  *
  * updateOrder reads nothing: it PATCHes by id and the last write wins. That is

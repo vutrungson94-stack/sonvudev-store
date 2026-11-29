@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-17T03:14:22.254Z",
+  "generatedAt": "2026-11-29T16:07:11.042Z",
   "totalServices": 1,
   "problems": [],
   "services": [
@@ -11,9 +11,9 @@
       "repository": "https://github.com/vutrungson94-stack/sonvudev-store",
       "type": "web",
       "slo": {
-        "availability": 99.9,
+        "availability": 99.5,
         "errorRate": 1,
-        "latencyP95Seconds": 0.5
+        "latencyP95Seconds": 0.4
       },
       "goldenPath": "scripts/golden-path.mjs",
       "lifecycle": "production",

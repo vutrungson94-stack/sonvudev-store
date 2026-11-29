@@ -38,6 +38,7 @@
   "api.err.orderLoad": "注文を読み込めませんでした",
   "api.err.orderNotClosed": "この注文はまだ完了していません",
   "api.err.orderNotFound": "注文が見つかりません",
+  "api.err.orderDelete": "注文を削除できませんでした",
   "api.err.orderUnpaid": "この注文は未支払いです",
   "api.err.orderUpdate": "注文を更新できませんでした",
   "api.err.paypalConfirm": "PayPalの支払いを完了できませんでした",

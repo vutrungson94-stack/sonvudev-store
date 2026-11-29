@@ -58,7 +58,7 @@ xác định.
 | Font tự host (`public/fonts/*.woff2`), bỏ `fonts.googleapis.com` | Bỏ 2 request ra domain thứ hai + 2 bắt tay DNS/TLS, ~260 ms; CSP `font-src 'self'` |
 | `display=optional` thống nhất (trang sản phẩm dùng `swap`) | Đúng no-regress list |
 | Preload đúng 2 file font dùng trên màn hình đầu | Bỏ chuỗi HTML → CSS → woff2 |
-| Beacon Cloudflare tải **sau** sự kiện `load` (`public/cf-beacon.js`) | Nhánh dài nhất của network tree (573 ms) không còn trên critical path |
+| Bỏ hẳn beacon Cloudflare (`public/cf-beacon.js`) và GA4 | Nhánh dài nhất của network tree (573 ms) biến mất; không còn `ERR_BLOCKED_BY_CLIENT`/499 từ script bên thứ ba, RUM chuyển hẳn về `/api/quality` |
 | Version asset theo **hash nội dung** (`asset-manifest.json` + `src/lib/assets.mjs`) | `Cache-Control: public, max-age=31536000, immutable` cho URL có `?v=`; trước đó cache 1 năm mà không có gì để vô hiệu hoá |
 | Minify JS bằng esbuild trong build | `app.js` 45.662 → 26.970 byte; `i18n.js` 118.087 → 109.479 byte (phần lớn là dữ liệu từ điển, không co lắm được) |
 
@@ -226,13 +226,13 @@ kiểm thử tay trên staging trước khi đưa lên `main`.
 | --- | --- | --- | --- | --- | --- |
 | Deployment frequency | CI tags | số deploy / tuần | **2,72/tuần** (35 deploys / 90 ngày, đo 2026-11-14) | ≥ 1/tuần | ≥ 1/ngày |
 | Lead time for change | git + CI | commit đầu → deploy | **0,01 ngày** (theo git tag) | ≤ 3 ngày | ≤ 1 ngày |
-| Change failure rate | deploy + incident | deploy phải rollback / tổng deploy | **11,4%** (đo 2026-11-14; mục tiêu ≤ 15%) | ≤ 15% | ≤ 5% |
+| Change failure rate | deploy + incident | deploy phải rollback / tổng deploy | **16,22%** (`metrics-dora.json`, 2026-11-16; **proxy commit-prefix**, không phải sự cố production — RCA `2026-11-16-dora-cfr-regression.md`) | ≤ 15% | ≤ 5% |
 | Escaped defect rate | issue tracker | lỗi lọt / tổng lỗi | **unknown** (defect tracker chưa có; commit-proxy đã ngừng dùng) | ≤ 10% | ≤ 5% |
 | Gate pass rate | CI | lần chạy xanh / tổng lần chạy | chưa đo | ≥ 90% | ≥ 95% |
 | Flaky test rate | test runner | test fail rồi pass / tổng | chưa đo | ≤ 2% | 0 |
 | MTTR | incident records | tổng downtime / số sự cố | chưa đo | ≤ 4 giờ | ≤ 1 giờ |
 | SLO breach count | `metrics-slo.json` | số lần vi phạm | **unknown** (5/7 SLO unknown — chưa có dữ liệu edge log) | 0 | 0 |
-| Coverage | test runner | % dòng phủ | **89,3 / 73,2 / 81,5** (lines/branches/functions, 2026-11-12) | ≥ 70% | ≥ 85% |
+| Coverage | test runner | % dòng phủ | **85,24 / 73,33 / 80,97** (lines/branches/functions, đo 2026-11-29; vẫn trên ngưỡng gate 70/60/70) | ≥ 70% | ≥ 85% |
 | Lighthouse performance | Lighthouse CI | median 5 lần chạy | ~0.8 (trước đợt này) | ≥ 0.95 | ≥ 0.98 |
 
 ---
@@ -260,3 +260,23 @@ kiểm thử tay trên staging trước khi đưa lên `main`.
   (nhiều người, nhiều dự án, quy trình dùng lại). Một repo duy nhất, một người
   duy nhất, dù làm rất tốt, cũng chỉ là bằng chứng L4 mạnh — đó là lý do mục 4 ở
   trên nói rõ điều đó.
+
+---
+
+## 11. Cập nhật 2026-11-29 — đợt archive + nhất quán nguồn số liệu
+
+Bảng mục 0 **không thay đổi**: L2 đạt, L3 đạt vững, L4 "có hình thức, dữ liệu
+một phần", L5 "nền đã dựng, chưa có chu kỳ đo được". Đợt này sửa cơ chế, không
+tạo ra bằng chứng tổ chức hay dữ liệu production mới.
+
+| Việc | Trạng thái trước | Trạng thái sau | Bằng chứng |
+| --- | --- | --- | --- |
+| Archive đơn hàng | đăng Release nhưng **không xoá DB**, lọc sai status, lấy 1 trang 200 | phân trang hết, lọc `deliveredAt`, Release trước → `DELETE /api/admin/orders/:id` sau | `test/order-archive.test.js`, `.github/workflows/archive-orders.yml` |
+| SLO | 3 nguồn trái nhau (99.9%/500 ms/60p so với 99.5%/400 ms/4h) | một nguồn `scripts/lib/slo.mjs`; catalog/SLA regenerate/căn lại | `npm run catalog:check`, `SLA.md`, `services/sonvudev-store.json` |
+| Locale edge | `zh` (app dùng `zh-CN`) | `zh-CN` | `cloudflare/origin-balancer/worker.js` |
+| Tài liệu analytics | vẫn hướng dẫn GA4/cf-beacon dù code đã bỏ | bỏ khỏi `.env.example`/OWNER-CHECKLIST, sửa 3 doc | `test/analytics-defer.test.js` |
+| Gate | 732 test (28/11) | **735 test / 109 file, 0 fail**; coverage 85,24/73,33/80,97 | `docs/CHANGE-PLAN-2026-11-29-ARCHIVE-CONSISTENCY.md` |
+
+**Chưa đổi:** escape rate `unknown`, SPC `n=12` (<25), 5/7 SLO `unknown`,
+không có SCAMPI, không có dự án thứ hai ratify baseline. Đây là các điều kiện để
+nâng verdict — vẫn là việc tổ chức/đo lường, không phải thêm code.

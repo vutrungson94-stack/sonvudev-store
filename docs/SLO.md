@@ -234,12 +234,13 @@ Hai gate mới, cùng nguyên tắc: **đo trang thật, bằng trình duyệt s
   số liệu hiện trường vắng mặt ở nơi cần nhất. Công thức TTFB đổi sang Navigation
   Timing Level 2 (`responseStart - startTime`), vì cách cũ bỏ sót redirect, DNS và
   TLS: trên trang có redirect, đó gần như toàn bộ thời gian chờ.
-- **Hai script analytics tải sau sự kiện `load`** (`public/ga.js`,
-  `public/cf-beacon.js`): request ra bên thứ ba không được cạnh tranh với lần vẽ
-  đầu tiên, và không bị hủy khi khách rời trang sớm. Dấu hiệu của việc "đã hủy" là
-  mã **499** ("client đã đóng request") trong Network tab — không phải lỗi của site.
-  Số liệu đáng tin của chính shop là RUM `/api/quality`, vì nó dùng
-  `navigator.sendBeacon` nên an toàn khi trang kết thúc.
+- **Bỏ hẳn hai script analytics bên thứ ba** (`public/ga.js` GA4 và
+  `public/cf-beacon.js`): trì hoãn tới sau `load` chỉ giảm tranh chấp với lần vẽ
+  đầu; tracker vẫn bị chặn (`ERR_BLOCKED_BY_CLIENT`) với những visitor dùng
+  trình chặn, và vẫn tạo dòng **499** ("client đã đóng request") khi khách rời
+  trang sớm. Giờ trang **không nạp script analytics của bên thứ ba nào** — số liệu
+  đáng tin là RUM `/api/quality` của chính shop, dùng `navigator.sendBeacon` trên
+  cùng origin. `test/analytics-defer.test.js` khoá invariants này.
 
 ## 9. DORA: chỉ đo được khi có dấu vết của một lần deploy
 

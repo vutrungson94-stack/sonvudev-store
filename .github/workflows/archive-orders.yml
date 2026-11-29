@@ -1,11 +1,16 @@
-# Lưu đơn hàng cũ (>30 ngày, đã giao/hủy) ra file JSON và đăng lên GitHub Releases.
-# Mục đích: giảm dung lượng Supabase (free 500MB), giữ DB chỉ chứa dữ liệu hiện tại.
+# Lưu đơn hàng cũ (>30 ngày, đã giao/đã hoàn tiền/đã hủy) ra GitHub Releases rồi
+# xoá bản ghi tương ứng khỏi Supabase. Mục đích: giảm dung lượng Supabase (free 500MB)
+# mà vẫn giữ được lịch sử đơn hàng ở một nơi không tính vào hạn mức DB.
 #
 # Chạy vào lúc 00:00 UTC hằng ngày. Cần repo variable:
-#   SHOP_URL     = https://<domain>/api/health        (dùng bởi keep-awake)
-#   ORDERS_URL   = https://<domain>/api/admin/orders  (dùng bởi workflow này)
+#   ORDERS_URL = https://<domain>/api/admin/orders  (không kèm query string)
 # Cần repo secret:
-#   ADMIN_API_TOKEN = token admin gọi API (xem docs/PURCHASE-LINK-RULES.md nếu cần)
+#   ADMIN_API_TOKEN = token admin gọi API
+#
+# Thứ tự bắt buộc: fetch đủ các trang -> lọc -> đăng Release -> XOÁ. Nếu bước đăng
+# Release fail, job dừng và KHÔNG xoá gì (xem test/order-archive.test.js).
+# Lưu ý: "delivered" KHÔNG phải status hợp lệ (xem ORDER_STATUSES trong src/store.js);
+# đơn đã giao có deliveredAt được set và status quay về "pending".
 
 name: archive đơn hàng cũ
 
@@ -39,28 +44,46 @@ jobs:
             exit 1
           fi
 
-      - name: Lấy danh sách đơn hàng từ shop
+      - name: Lấy toàn bộ danh sách đơn hàng theo từng trang
         id: fetch
         run: |
           set -e
-          body="/tmp/orders-raw.json"
-          code="$(curl -s -o "$body" -w '%{http_code}' --max-time 60 \
-            -H "Authorization: Bearer ${ADMIN_API_TOKEN}" \
-            "${ORDERS_URL}" || echo 000)"
-          echo "HTTP $code"
-          if [ "$code" != "200" ]; then
-            cat "$body" 2>/dev/null || echo "(không có nội dung)"
-            exit 1
-          fi
-          echo "file=$body" >> "$GITHUB_OUTPUT"
+          pages=/tmp/order-pages
+          rm -rf "$pages"; mkdir -p "$pages"
+          offset=0
+          while :; do
+            page="$pages/page-${offset}.json"
+            code="$(curl -s -o "$page" -w '%{http_code}' --max-time 60 \
+              -H "Authorization: Bearer ${ADMIN_API_TOKEN}" \
+              "${ORDERS_URL}?limit=200&offset=${offset}" || echo 000)"
+            echo "trang offset=${offset}: HTTP ${code}"
+            if [ "$code" != "200" ]; then
+              cat "$page" 2>/dev/null || echo "(không có nội dung)"
+              exit 1
+            fi
+            count="$(jq -r '.orders | length' "$page")"
+            more="$(jq -r '.hasMore' "$page")"
+            if [ "$more" != "true" ] || [ "$count" = "0" ]; then break; fi
+            offset=$((offset + 200))
+          done
+          jq -s '[.[].orders[]]' "$pages"/page-*.json > /tmp/orders-raw.json
+          echo "Tổng số đơn đã lấy: $(jq 'length' /tmp/orders-raw.json)"
+          echo "file=/tmp/orders-raw.json" >> "$GITHUB_OUTPUT"
 
-      - name: Lọc đơn hàng cũ (>30 ngày, đã giao/hủy) và lưu file
+      - name: Lọc đơn cũ (>30 ngày, đã giao/hoàn tiền/hủy) và lưu file
         id: filter
         run: |
           set -e
-          jq '[.orders[] | select(.status == "delivered" or .status == "refunded" or .status == "cancelled") | select(.paidAt and ((now - (.paidAt | fromdateiso8601)) > 2592000))]' "${{ steps.fetch.outputs.file }}" > /tmp/archived-orders.json
+          jq '
+            def archived_at: ((.paidAt // .createdAt // "") | try fromdateiso8601 catch 0);
+            [ .[]
+              | select((.deliveredAt != null) or (.status == "refunded") or (.status == "cancelled"))
+              | select(archived_at > 0 and ((now - archived_at) > 2592000))
+            ]
+          ' "${{ steps.fetch.outputs.file }}" > /tmp/archived-orders.json
           count="$(jq 'length' /tmp/archived-orders.json)"
           echo "Đơn hàng cũ cần lưu trữ: $count"
+          jq -r '.[].id' /tmp/archived-orders.json > /tmp/archived-ids.txt
           echo "count=$count" >> "$GITHUB_OUTPUT"
           echo "file=/tmp/archived-orders.json" >> "$GITHUB_OUTPUT"
 
@@ -69,6 +92,7 @@ jobs:
         run: echo "Không có đơn hàng cũ cần lưu trữ."
 
       - name: Tạo GitHub Release cho bản lưu trữ
+        id: release
         if: steps.filter.outputs.count != '0'
         run: |
           set -e
@@ -82,9 +106,34 @@ jobs:
           fi
           gh release create "${tag}" \
             --title "${release_name}" \
-            --notes "Đơn hàng đã giao/hủy hơn 30 ngày, lưu trữ vào ${today}. Tổng số: ${{ steps.filter.outputs.count }} đơn." \
+            --notes "Đơn đã giao/hoàn tiền/hủy hơn 30 ngày, lưu trữ vào ${today}. Tổng số: ${{ steps.filter.outputs.count }} đơn." \
             "${{ steps.filter.outputs.file }}"
+
+      - name: Xoá các đơn đã lưu trữ khỏi Supabase
+        id: purge
+        if: steps.filter.outputs.count != '0' && steps.release.outcome == 'success'
+        run: |
+          set -e
+          # ORDERS_URL là .../api/admin/orders; suy ra gốc để gọi route xoá.
+          base="${ORDERS_URL%/api/admin/orders}"
+          deleted=0
+          failed=0
+          while IFS= read -r id; do
+            [ -z "$id" ] && continue
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X DELETE \
+              -H "Authorization: Bearer ${ADMIN_API_TOKEN}" \
+              "${base}/api/admin/orders/${id}" || echo 000)"
+            case "$code" in
+              200) deleted=$((deleted + 1)) ;;
+              404) deleted=$((deleted + 1)); echo "đơn ${id} đã không còn (bỏ qua)" ;;
+              *) echo "!! xoá đơn ${id} thất bại: HTTP ${code}"; failed=$((failed + 1)) ;;
+            esac
+          done < /tmp/archived-ids.txt
+          echo "Đã xoá khỏi DB: $deleted / ${{ steps.filter.outputs.count }}"
+          echo "deleted=$deleted" >> "$GITHUB_OUTPUT"
+          if [ "$failed" -gt 0 ]; then exit 1; fi
 
       - name: Báo cáo kết quả
         run: |
-          echo "Lưu trữ đơn hàng cũ hoàn tất vào $(date -u +%Y-%m-%dT%H:%M:%SZ)."
+          echo "Lưu trữ + dọn dẹp hoàn tất vào $(date -u +%Y-%m-%dT%H:%M:%SZ)."
+          echo "Đơn đã đăng Release: ${{ steps.filter.outputs.count }}, đã xoá khỏi DB: ${{ steps.purge.outputs.deleted || '0' }}."

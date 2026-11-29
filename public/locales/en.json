@@ -24,6 +24,7 @@
   "api.err.methodsLoad": "Could not load the payment methods",
   "api.err.invalidEmail": "That email address is not valid",
   "api.err.orderNotFound": "Order not found",
+  "api.err.orderDelete": "Could not delete the order",
   "api.err.lookupMismatch": "No order matches that code and email",
   "api.err.invalidOrderRef": "That order code or email is not valid",
   "api.err.lookupFailed": "Could not look up the order",
