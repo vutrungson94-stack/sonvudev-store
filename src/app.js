@@ -763,7 +763,10 @@ app.get("/merchant-feed.tsv", async (_req, res, next) => {
 app.get("/blog.json", async (_req, res, next) => {
   try {
     const posts = loadBlogPosts();
-    res.set("Cache-Control", "public, max-age=3600").type("application/json")
+    // The homepage reads locale extension fields from this feed. A cached copy
+    // from before a translation was added made every non-vi reader see English
+    // cards until someone purged the edge by hand.
+    res.set("Cache-Control", "no-store").type("application/json")
       .send(renderBlogFeed(posts));
   } catch (error) { next(error); }
 });

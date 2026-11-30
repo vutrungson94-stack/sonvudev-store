@@ -64,6 +64,7 @@ test('cache policy: GET pages cached, API/admin never', () => {
   assert.equal(isCacheable('GET', '/'), true);
   assert.equal(isCacheable('GET', '/product/pc-cleanup'), true);
   assert.equal(isCacheable('GET', '/api/health'), false);
+  assert.equal(isCacheable('GET', '/blog.json'), false, 'locale feed must not serve stale extension fields');
   assert.equal(isCacheable('GET', '/admin'), false);
   assert.equal(isCacheable('POST', '/'), false);
 });

@@ -154,7 +154,10 @@ export const orderOrigins = (origins, identity, now = Date.now()) => {
 };
 
 export const isCacheable = (method, pathname) =>
-  method === "GET" && !pathname.startsWith("/api/") && !pathname.startsWith("/admin");
+  method === "GET"
+  && pathname !== "/blog.json" // locale extension fields must never go stale
+  && !pathname.startsWith("/api/")
+  && !pathname.startsWith("/admin");
 
 export const isSuspension = (status, bodyHead) =>
   status >= 500 || /service has been suspended|application error|origin is unreachable/i.test(String(bodyHead || ""));

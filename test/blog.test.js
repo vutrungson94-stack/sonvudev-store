@@ -300,7 +300,9 @@ test('liên kết /product trong nội dung blog: xem chi tiết -> trang sản 
 });
 
 test('blog.json feed trả về cấu trúc hợp lệ', async () => {
-  const data = await json('/blog.json');
+  const response = await get('/blog.json');
+  assert.equal(response.headers.get('cache-control'), 'no-store', 'feed không được cache để bản dịch mới có hiệu lực ngay');
+  const data = await response.json();
   assert.ok(Array.isArray(data.items), 'phải có mảng items');
   assert.ok(data.items.length >= 1, 'phải có ít nhất 1 bài viết');
   const postItem = data.items.find((i) => i.url.includes('kiem-tra-dung-luong-usb'));
