@@ -114,6 +114,19 @@ jobs:
       - name: artifact byte budget
         run: npm run artifact:budget
 
+      # Observability reporters read evidence produced on the runner. Both
+      # exit non-zero only on a confirmed breach; a `degraded` headline is a
+      # signal, not a red build. The CAR gate fails on new records left Open
+      # past 14 days and grandfathers the four legacy November records.
+      - name: slo check
+        run: npm run slo:check
+
+      - name: sla check
+        run: npm run sla:check
+
+      - name: corrective action gate
+        run: npm run car:check
+
       - name: metrics
         run: npm run metrics
 

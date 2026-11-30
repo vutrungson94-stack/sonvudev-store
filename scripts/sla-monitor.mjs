@@ -12,7 +12,7 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SLOS, measureSLOs } from './lib/slo.mjs';
+import { SLOS, measureSLOs, summarizeSLOs } from './lib/slo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const slaFile = path.join(root, 'metrics-sla.json');
@@ -20,10 +20,17 @@ const slaFile = path.join(root, 'metrics-sla.json');
 const now = new Date().toISOString();
 
 const measurements = await measureSLOs(root, SLOS);
+// The SLA reporter used to compute `overall` from `breached` alone, while the
+// SLO reporter used the same rule. A partial window withdraws `breached`, so
+// both headlines said "ok" for 92.64% availability against a 99.5% target.
+// One aggregate, consumed by both reporters — see scripts/lib/slo.mjs.
+const summary = summarizeSLOs(measurements);
 
 const result = {
   generatedAt: now,
-  overall: Object.values(measurements).some((m) => m.breached) ? 'breach' : 'ok',
+  overall: summary.overall,
+  gaps: summary.gaps,
+  observedMisses: summary.observedMisses,
   measurements,
 };
 
@@ -40,8 +47,10 @@ const unknown = Object.values(measurements).filter(
 if (breached.length > 0) {
   console.log(`[sla] BREACH: ${breached.length} SLA breached: ${breached.map((m) => m.id).join(', ')}`);
   exitCode = 1;
+} else if (summary.observedMisses.length > 0) {
+  console.log(`[sla] DEGRADED: observed value outside target (not a certified breach): ${summary.observedMisses.join(', ')}`);
 } else if (unknown.length > 0) {
-  console.log(`[sla] OK with gaps: ${SLOS.length - unknown.length}/${SLOS.length} SLO measured and within target; ${unknown.length} unknown (${unknown.map((m) => m.id).join(', ')})`);
+  console.log(`[sla] DEGRADED with gaps: ${SLOS.length - unknown.length}/${SLOS.length} SLO measured and within target; ${unknown.length} unknown (${unknown.map((m) => m.id).join(', ')})`);
 } else {
   console.log(`[sla] OK: all ${SLOS.length} SLOs measured and within target`);
 }

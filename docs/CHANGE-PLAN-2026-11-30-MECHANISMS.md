@@ -110,3 +110,64 @@ verified:
   - cmd: "GitHub commit status API"
     result: "pending at report time — CI checks workflow just started; live smoke after deploy not claimed"
 ```
+
+## rev 2 — remaining code-only, free-tier mechanisms
+
+Owner approved a second batch of 9 files after the first push. No route,
+payment, catalogue or shipped content is touched.
+
+```yaml
+task: "Close the remaining code-only observability gaps and gate new corrective actions"
+
+scope:
+  - file: scripts/sla-monitor.mjs
+    region: "import + overall from summarizeSLOs + console output"
+  - file: scripts/lib/car.mjs
+    region: "new: parseCarRecords + checkCarRecords (14-day budget, cutover 2026-12-01)"
+  - file: scripts/car-gate.mjs
+    region: "new CLI: npm run car:check, --file and --now overrides"
+  - file: test/sla-aggregate.test.js
+    region: "new contract test: one aggregate for both reporters"
+  - file: test/car-gate.test.js
+    region: "new: legacy grandfathered, new overdue fails, malformed fails"
+  - file: package.json
+    region: "script car:check"
+  - file: .github/workflows/checks.yml
+    region: "steps slo check / sla check / corrective action gate"
+  - file: docs/CHANGE-PLAN-2026-11-30-MECHANISMS.md
+    region: "this rev 2 section"
+  - file: build-reports/car-records.jsonl
+    region: "read-only input; four legacy Open records are reported, not deleted"
+
+why: |
+  scripts/sla-monitor.mjs still computed overall from `breached` alone, so the
+  SLA headline repeated the SLO bug. Four Open CARs from 08-09/11 had no gate
+  at all. A gate that failed on all four would be disabled, so new records get
+  a real 14-day budget and the legacy population is explicitly grandfathered.
+
+invariants_checked:
+  metrics: "no self-certifying value; a degraded headline is visible but non-blocking"
+  checkout: "n/a — no route, payment or catalogue change"
+  catalog: "n/a (no catalog change)"
+  ci: "no continue-on-error, no `|| true`; the new reporters fail only on a confirmed breach/overdue CAR"
+
+tests:
+  existing: "baseline rev 2: lint/audit/case/workflow PASS, 767/767 tests, coverage 85.49/73.90/82.06"
+  added: [test/sla-aggregate.test.js, test/car-gate.test.js]
+  changed: "none"
+
+risk:
+  wrong_behavior: "an overdue corrective action is silently ignored, or CI turns red on legacy records"
+  detection: "negative-control tests + npm run car:check + npm test + npm run workflow"
+
+verified:
+  - cmd: "baseline rev 2 (before edit)"
+    result: "PASS — lint/audit/case/workflow, 767 tests, 116 files, coverage 85.49/73.90/82.06"
+  - cmd: "npm run lint / workflow / car:check + 13 targeted tests"
+    result: "PASS — lint 262 files, workflow 9, car:check legacy=4 overdue=0, 13/13"
+  - cmd: "full verify first attempt"
+    result: "FAIL — 774/775; audit.test.js caught the deprecated npm-run flag form in a comment (scripts/car-gate.mjs:9). Test was correct; the comment was changed to the direct node invocation. The same string then had to be removed from this plan (guard scans docs too)."
+  - cmd: "full verify retry 2 (npm test + coverage)"
+    result: "PASS — 775/775 tests (118 files), coverage 85.55/73.82/82.13; the deprecated flag string was also removed from this plan because the guard scans docs"
+```
+

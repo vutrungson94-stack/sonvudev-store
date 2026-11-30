@@ -44,6 +44,7 @@
     "cache:check": "node scripts/cache-hit-check.mjs",
     "capacity:check": "node scripts/artifact-budget.mjs --capacity",
     "artifact:budget": "node scripts/artifact-budget.mjs",
+    "car:check": "node scripts/car-gate.mjs",
     "cache:purge": "node scripts/cloudflare-purge.mjs",
     "cf:token:check": "node scripts/cloudflare-token-check.mjs",
     "cf:token:check:30": "node scripts/cloudflare-token-check.mjs --min-days=30",
