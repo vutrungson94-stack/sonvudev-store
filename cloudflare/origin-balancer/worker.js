@@ -30,21 +30,33 @@ const MAINTENANCE_TEXT = {
   es: { title: 'SonVuDev está en mantenimiento', body: 'Pausamos brevemente algunos servicios para mantener la tienda estable. Tus productos y pedidos guardados siguen seguros.', again: 'Volvemos aproximadamente a las', retry: 'Reintentar', rateTitle: 'Un poco demasiado rápido', rateBody: 'Estás enviando solicitudes más rápido de lo que podemos atenderlas. Espera unos minutos y vuelve a intentarlo.' },
   fr: { title: 'SonVuDev est en maintenance', body: 'Nous suspendons brièvement certains services pour garder la boutique stable. Vos produits et commandes enregistrés sont en sécurité.', again: 'Retour prévu à', retry: 'Réessayer', rateTitle: 'Un peu trop vite', rateBody: 'Vos requêtes arrivent plus vite que nous ne pouvons les traiter. Patientez quelques minutes — vos produits restent disponibles.' },
   ja: { title: 'SonVuDev はメンテナンス中です', body: 'ショップを安定してご利用いただくため、一部のサービスを一時停止しています。保存した商品と注文はそのままです。', again: '再開予定時刻', retry: '再試行', rateTitle: '少し速すぎます', rateBody: 'リクエストが多すぎます。数分お待ちになってから再度お試しください。商品はそのまま保存されています。' },
-  zh: { title: 'SonVuDev 正在维护', body: '为了保持商店稳定，我们短暂暂停了部分服务。您保存的商品和订单依然安全。', again: '预计恢复时间', retry: '重试', rateTitle: '请求稍快', rateBody: '您的请求过于频繁。请稍等几分钟再试 — 商品仍为您保留。' },
+  'zh-CN': { title: 'SonVuDev 正在维护', body: '为了保持商店稳定，我们短暂暂停了部分服务。您保存的商品和订单依然安全。', again: '预计恢复时间', retry: '重试', rateTitle: '请求稍快', rateBody: '您的请求过于频繁。请稍等几分钟再试 — 商品仍为您保留。' },
 };
 
 export const escapeHtml = (value) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+/** Match a language tag against shipped locales, mirroring src/i18n-registry.mjs. */
+const matchLocale = (code) => {
+  const lower = String(code || '').toLowerCase().split(';')[0].trim();
+  if (!lower) return null;
+  const exact = LOCALES.find((locale) => locale.toLowerCase() === lower);
+  if (exact) return exact;
+  const base = lower.split('-')[0];
+  if (base === 'zh') return 'zh-CN';
+  return LOCALES.find((locale) => locale.toLowerCase().split('-')[0] === base) || null;
+};
+
 /** URL prefix wins; Accept-Language is only a fallback. */
 export const localeOf = (request) => {
   const first = new URL(request.url).pathname.split('/').filter(Boolean)[0] || '';
-  if (LOCALES.includes(first)) return first;
-  const accepted = String(request.headers.get('accept-language') || '').toLowerCase();
+  const fromPath = matchLocale(first);
+  if (fromPath) return fromPath;
+  const accepted = String(request.headers.get('accept-language') || '');
   for (const part of accepted.split(',')) {
-    const code = part.trim().split(';')[0].slice(0, 2);
-    if (LOCALES.includes(code)) return code;
+    const match = matchLocale(part);
+    if (match) return match;
   }
   return 'vi';
 };

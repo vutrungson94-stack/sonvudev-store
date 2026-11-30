@@ -126,6 +126,9 @@ test('URL prefix picks the locale before Accept-Language', () => {
   assert.equal(localeOf(req('/de/product/x')), 'de');
   assert.equal(localeOf(req('/', 'vi-VN,vi;q=0.9')), 'vi');
   assert.equal(localeOf(req('/')), 'en', 'Accept-Language is the fallback when the URL has no prefix');
+  assert.equal(localeOf(req('/zh-CN/product/x')), 'zh-CN', 'shipped Chinese URL prefix maps to zh-CN');
+  assert.equal(localeOf(req('/', 'zh-CN,zh;q=0.9')), 'zh-CN', 'Accept-Language zh-CN maps to zh-CN');
+  assert.equal(localeOf(req('/', 'zh-TW,zh;q=0.9')), 'zh-CN', 'zh base alias maps to zh-CN');
 });
 
 test('maintenance page is localized, dated and non-cacheable', async () => {
@@ -137,6 +140,16 @@ test('maintenance page is localized, dated and non-cacheable', async () => {
   assert.match(body, /<html lang="vi">/);
   assert.match(formatReturnDate('vi', until), /2026/);
   assert.match(rateLimitPage({ locale: 'en' }), /A little too fast/);
+});
+
+test('zh-CN maintenance and rate-limit pages use shipped Chinese locale strings', () => {
+  const until = Date.parse('2026-12-01T10:00:00+07:00');
+  const body = maintenancePage({ locale: 'zh-CN', until, reason: '基础设施升级' });
+  assert.match(body, /<html lang="zh-CN">/);
+  assert.match(body, /SonVuDev 正在维护/);
+  assert.doesNotMatch(body, /SonVuDev đang bảo trì/, 'must not fall back to Vietnamese');
+  assert.match(formatReturnDate('zh-CN', until), /2026/);
+  assert.match(rateLimitPage({ locale: 'zh-CN' }), /请求稍快/);
 });
 
 test('only browser navigations get an HTML rate-limit page', () => {

@@ -33,7 +33,7 @@ npx wrangler secret put MAINTENANCE_UNTIL --config cloudflare/origin-balancer/wr
 
 `MAINTENANCE_ETA_MS` is a plain var in `wrangler.jsonc` (default 1,800,000 ms).
 No KV, Durable Object, or paid Worker feature is used; the page is inline HTML
-with seven locale strings (vi/en/de/es/fr/ja/zh). URL prefix wins over
+with seven locale strings (vi/en/de/es/fr/ja/zh-CN). URL prefix wins over
 `Accept-Language`, matching `AGENTS.md`.
 
 ## Auto recovery of free origins
