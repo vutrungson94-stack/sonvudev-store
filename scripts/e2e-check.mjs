@@ -43,6 +43,16 @@ try {
   assert(products.status === 200, `GET /api/products -> ${products.status}`);
   assert(Array.isArray(products.body?.products), '/api/products không trả về products[]');
 
+  // The free magnet has its own gate: the landing must render and the download
+  // endpoint must refuse an invalid request before any presigned URL is made.
+  const freePage = await request('/free');
+  assert(freePage.status === 200 && /id="free-form"/.test(freePage.text), 'GET /free phải render form miễn phí');
+  const badFree = await request('/api/free-download', {
+    method: 'POST',
+    body: JSON.stringify({ email: 'not-an-email', consent: true, slug: 'free' }),
+  });
+  assert(badFree.status === 400, `POST /api/free-download invalid -> ${badFree.status}`);
+
   const slug = `e2e-${process.pid}`;
   const created = await request('/api/admin/products', {
     method: 'POST',

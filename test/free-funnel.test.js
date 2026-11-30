@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+// The shop's environment must be set before src/ is imported: config.js reads
+// process.env once, and a real .env must never turn this into a live download.
+import './helpers/env.mjs';
+import { closeTest } from './helpers/teardown.mjs';
+
+process.env.NODE_ENV = 'test';
+const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sonvudev-free-'));
+process.env.DATA_DIR = tempDir;
+process.env.SUPABASE_URL = '';
+process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+process.env.R2_ACCOUNT_ID = 'test-account';
+process.env.R2_ACCESS_KEY_ID = 'test-access-key';
+process.env.R2_SECRET_ACCESS_KEY = 'test-secret-key';
+process.env.R2_BUCKET_NAME = 'test-private-bucket';
+process.env.RESEND_API_KEY = '';
+process.env.INDEXNOW_KEY = '';
+process.env.ADMIN_API_TOKEN = 'test-admin-token';
+
+const { createApp } = await import('../src/app.js');
+const { createProduct, listOrders } = await import('../src/store.js');
+const { validFreeRequest } = await import('../src/freebies.mjs');
+let server;
+let base;
+
+test.before(async () => {
+  // createApp() calls ensureSeed(), which creates DATA_DIR/data before any
+  // product write. Creating the product first writes into a missing directory.
+  server = (await createApp()).listen(0);
+  base = `http://127.0.0.1:${server.address().port}`;
+  await createProduct({
+    slug: 'spark-capacity-tester-pro',
+    name: 'Spark Capacity Tester',
+    status: 'active',
+    price: 99000,
+    currency: 'VND',
+    fileKey: 'products/spark-capacity-tester-pro/1.5.0/test.zip',
+  });
+});
+test.after(async () => { await closeTest(server, tempDir); });
+
+const post = (body) => fetch(`${base}/api/free-download`, {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+test('validation requires a real email and explicit consent', () => {
+  assert.equal(validFreeRequest({ email: 'a@b.co', consent: true, slug: 'free' }).email, 'a@b.co');
+  assert.equal(validFreeRequest({ email: 'not-an-email', consent: true, slug: 'free' }), null);
+  assert.equal(validFreeRequest({ email: 'a@b.co', consent: 'on', slug: 'free' }), null);
+  assert.equal(validFreeRequest({ email: 'a@b.co', consent: true, slug: 'other' }), null);
+});
+
+test('the free landing and its localized route render', async () => {
+  const vi = await fetch(`${base}/free`);
+  assert.equal(vi.status, 200);
+  const html = await vi.text();
+  assert.match(html, /id="free-form"/);
+  assert.ok(!html.includes('{{'), 'tokens must be filled by the renderer');
+  const en = await fetch(`${base}/en/free`);
+  assert.equal(en.status, 200);
+  assert.match(await en.text(), /id="free-form"/);
+});
+
+test('the USB guide carries a crawlable free CTA, not a buy link', async () => {
+  const res = await fetch(`${base}/blog/kiem-tra-dung-luong-usb`);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /href="\/free"/);
+});
+
+test('invalid requests never create an order', async () => {
+  const badEmail = await post({ email: 'bad', consent: true, slug: 'free' });
+  assert.equal(badEmail.status, 400);
+  const noConsent = await post({ email: 'buyer@example.com', consent: false, slug: 'free' });
+  assert.equal(noConsent.status, 400);
+  assert.equal((await listOrders()).length, 0);
+});
+
+test('a valid request returns a presigned URL and records the lead honestly', async () => {
+  const res = await post({ email: 'BUYER@Example.com', consent: true, slug: 'free', lang: 'vi' });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.ok, true);
+  assert.match(data.url, /^https:\/\/test-private-bucket\.test-account\.r2\.cloudflarestorage\.com\//);
+  assert.equal(data.leadVia, 'outbox', 'without Supabase the lead must be recorded in the outbox, not invented');
+  assert.equal((await listOrders()).length, 0, 'a free download is not an order');
+  const leads = await fs.readFile(path.join(tempDir, 'data', 'outbox', 'free-leads.jsonl'), 'utf8');
+  assert.match(leads, /"email":"buyer@example\.com"/, 'email is normalized before storage');
+  assert.match(leads, /"consent":true/);
+});

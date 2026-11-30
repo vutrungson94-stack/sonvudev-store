@@ -17,7 +17,8 @@ import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
 import { renderBlogPost, renderBlogIndex, renderBlogFeed, loadBlogPosts, getBlogPostBySlug, EXTRA_BLOG_LOCALES } from "./blog.js";
 import { hasPayment, isClosed, isUnpaid, markOrderDelivered, markOrderPaid, paymentDeadline, sweeperRunning, voidPayment } from "./orders.js";
-import { notifyOrder, notifyMode } from "./notify.js";
+import { notifyOrder, notifyMode, notifyFreeLead } from "./notify.js";
+import { FREE_MAGNET, validFreeRequest, recordFreeLead } from "./freebies.mjs";
 import { resolveCountry } from "./geo.js";
 import { clientIp } from "./client-ip.js";
 import { pingIndexNow, isIndexNowConfigured } from "./indexnow.js";
@@ -25,7 +26,7 @@ import { vndPerUsd } from "./rates.js";
 import { createReview, listReviewsForProduct, reviewLimits } from "./reviews.js";
 import { refuse } from "./refuse.js";
 import { renderRobotsTxt } from "./robots.js";
-import { adminThrottled, downloadThrottled, healthThrottled, tooManyAttempts, checkoutThrottled } from "./rate-limit.js";
+import { adminThrottled, downloadThrottled, healthThrottled, tooManyAttempts, checkoutThrottled, freeDownloadThrottled } from "./rate-limit.js";
 import { isTranslationConfigured as tIsConfigured, translateText, translateMissingKeys } from "./translate-service.mjs";
 import { LOCALE_CODES, DEFAULT_LOCALE, normalizeLocale, isSupportedLocale } from "./i18n-registry.mjs";
 import { adminEntries, matchAdminToken } from "./admin-auth.js";
@@ -485,6 +486,7 @@ const indexablePages = {
   "refund.html": {},
   "about.html": {},
   "contact.html": {},
+  "free.html": {},
 };
 // The pages a buyer reaches after paying. Not indexable, so no ownership tag and
 // no catalogue, but they quote the support address and that has to come from
@@ -661,7 +663,7 @@ for (const file of Object.keys(served)) {
   // indexable legal pages also answer under their locale prefix; support pages
   // and the 404 stay unprefixed (they are vi/en runtime pages, and a localized
   // URL pointing at Vietnamese bytes is worse than no localized URL).
-  if (["about.html", "terms.html", "privacy.html", "refund.html", "contact.html", "status.html"].includes(file)) {
+  if (["about.html", "terms.html", "privacy.html", "refund.html", "contact.html", "status.html", "free.html"].includes(file)) {
     for (const lang of LOCALE_CODES.filter((code) => code !== "vi")) {
       app.get(`/${lang}/${file}`, sendPage(file, lang));
       app.get(`/${lang}/${file.replace(/\.html$/, "")}`, sendPage(file, lang));
@@ -1345,6 +1347,37 @@ app.get("/api/products", async (_req, res) => {
     res.json({ products: await Promise.all(products.map(withUsdPrice)) });
   } catch (error) { console.error(error); res.status(500).json(refuse("api.err.catalogLoad", "Không thể tải danh mục", 500)); }
 });
+// Free lead magnet: no order, no payment, no catalogue mutation. The only thing
+// returned is a short-lived R2 URL for a release that already exists. Consent is
+// explicit and the lead source is reported, never invented.
+app.post("/api/free-download", json, async (req, res) => {
+  if (!env.freeDownload.enabled) return res.status(404).json(refuse("api.err.productUnavailable", "Sản phẩm không khả dụng", 404));
+  const request = validFreeRequest(req.body);
+  if (!request) return res.status(400).json(refuse("api.err.invalidEmail", "Email không hợp lệ", 400));
+  try {
+    if (await freeDownloadThrottled(req, request.email)) {
+      return res.status(429).json(refuse("api.err.rateLimited", "Quá nhiều yêu cầu. Vui lòng thử lại sau.", 429));
+    }
+    const product = await getProductBySlug(FREE_MAGNET.productSlug);
+    if (!product || !product.fileKey) {
+      return res.status(503).json(refuse("api.err.productNotSellable", "Sản phẩm chưa sẵn sàng để nhận thanh toán", 503));
+    }
+    const lead = await recordFreeLead(request);
+    const url = await createDownloadUrl(product.fileKey, product.name);
+    // Mail is a courtesy; a provider outage must never hold the download.
+    void notifyFreeLead(request.email, request.slug, request.lang).catch(() => {});
+    return res.set("Cache-Control", "no-store").json({
+      ok: true,
+      url,
+      fileName: product.name,
+      leadVia: lead.via,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json(refuse("api.err.internal", "Lỗi máy chủ", 500));
+  }
+});
+
 // GET /api/products/:id used to sit here.
 //
 // Nothing called it. The storefront reads the whole catalogue from /api/products, the

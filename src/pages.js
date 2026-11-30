@@ -1291,6 +1291,10 @@ const STATIC_PAGES = {
   // its own localized route and has to be rendered in the URL's language — not
   // served as Vietnamese bytes and translated by the browser after load.
   "lookup.html": { slug: "/lookup", key: "lookup" },
+  // The free tool landing. It is indexable on purpose: the problem-solving guide
+  // links here, and a localized URL must carry localized bytes, not a Vietnamese
+  // skeleton translated after load (same rule as lookup/contact).
+  "free.html": { slug: "/free", key: "free" },
 };
 
 /**
@@ -1309,6 +1313,15 @@ export const STATIC_META = {
     fr: { title: "Activer les macros Excel & mesurer la vraie capacité USB | {{brandName}}", description: "Faites fonctionner vos macros sans réglage fichier par fichier et mesurez la vraie capacité de votre clé USB et de vos cartes mémoire. Deux utilitaires Windows, achat unique, téléchargement immédiat après paiement." },
     ja: { title: "Excelマクロを有効化 & USB容量の実測 | {{brandName}}", description: "ファイルごとの手作業なしでExcelマクロを動かし、USBメモリとメモリカードの本当の容量を検証。Windows向け2つのユーティリティ、買い切り、お支払い後すぐにダウンロード。" },
     "zh-CN": { title: "启用 Excel 宏 & 实测 USB 真实容量 | {{brandName}}", description: "无需逐个文件手动修改即可启用 Excel 宏，并检测 U 盘和内存卡的真实容量。两款 Windows 小工具，一次买断，付款后立即下载。" },
+  },
+  free: {
+    vi: { title: "Kiểm tra dung lượng USB miễn phí | {{brandName}}", description: "Tải công cụ kiểm tra dung lượng thật của USB và thẻ nhớ, không cần thanh toán. Hướng dẫn đi kèm, chạy offline trên Windows." },
+    en: { title: "Free USB capacity checker | {{brandName}}", description: "Download a free tool that checks the real capacity of a USB drive or memory card. No payment, offline on Windows, guide included." },
+    de: { title: "Kostenloser USB-Kapazitätschecker | {{brandName}}", description: "Laden Sie ein kostenloses Werkzeug, das die echte Kapazität von USB-Sticks und Speicherkarten prüft. Keine Zahlung, offline unter Windows." },
+    es: { title: "Comprobador de capacidad USB gratuito | {{brandName}}", description: "Descarga una herramienta gratuita que comprueba la capacidad real de USB y tarjetas de memoria. Sin pago, offline en Windows." },
+    fr: { title: "Vérificateur de capacité USB gratuit | {{brandName}}", description: "Téléchargez un outil gratuit qui mesure la vraie capacité d'une clé USB ou d'une carte mémoire. Sans paiement, hors ligne sur Windows." },
+    ja: { title: "無料USB容量チェッカー | {{brandName}}", description: "USBメモリやメモリカードの実容量を調べる無料ツール。支払い不要、Windowsでオフライン動作。" },
+    "zh-CN": { title: "免费 U 盘容量检测工具 | {{brandName}}", description: "免费下载检测 U 盘和内存卡真实容量的工具，无需付款，Windows 离线运行。" },
   },
   about: {
     vi: { title: "Về chúng tôi - ai làm ra {{brandName}} và vì sao", description: "{{brandName}} là ai, làm phần mềm gì, và ai đứng sau nó. Trang này nói thẳng để bạn biết mình đang mua của ai." },

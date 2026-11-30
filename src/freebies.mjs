@@ -1,0 +1,63 @@
+// The lead magnet: one free tool, one guide, one honest lead record.
+//
+// This definition ships from src/ (AGENTS.md §4: data/ is runtime state only).
+// The binary stays the existing Spark Capacity Tester release; this module does
+// not pretending to gate Quick vs Full — that would require a different EXE.
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { env, isConfigured } from './config.js';
+import { supabaseRequest } from './supabase-http.js';
+import { projectRoot } from './store.js';
+
+export const FREE_MAGNET = Object.freeze({
+  route: '/free',
+  guideSlug: 'kiem-tra-dung-luong-usb',
+  productSlug: 'spark-capacity-tester-pro',
+  table: 'free_leads',
+});
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const outboxFile = path.join(projectRoot, 'data', 'outbox', 'free-leads.jsonl');
+
+/**
+ * Validate the form without trusting the client. Consent must be an explicit
+ * true: an omitted or string "on" checkbox is not consent.
+ *
+ * @param {unknown} body
+ */
+export function validFreeRequest(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const email = String(body.email || '').trim().toLowerCase();
+  const slug = String(body.slug || '');
+  const lang = String(body.lang || 'vi');
+  if (slug !== FREE_MAGNET.route.slice(1)) return null;
+  if (!EMAIL.test(email) || email.length > 254) return null;
+  if (body.consent !== true) return null;
+  return { email, slug, lang: ['vi', 'en', 'de', 'es', 'fr', 'ja', 'zh-CN'].includes(lang) ? lang : 'vi' };
+}
+
+/**
+ * Persist a lead. Supabase is the shared store across origins; on a host with no
+ * Supabase the lead is appended to a runtime outbox so the event is not lost and
+ * the source is named honestly in the response. Never fails the download: a
+ * broken lead store must not punish a visitor who only wanted a free tool.
+ */
+export async function recordFreeLead({ email, slug, lang }) {
+  const entry = { email, slug, lang, consent: true, createdAt: new Date().toISOString() };
+  if (isConfigured.supabase) {
+    try {
+      await supabaseRequest(env.freeDownload.leadTable, { method: 'POST', body: JSON.stringify(entry) });
+      return { via: 'supabase', ok: true };
+    } catch (error) {
+      console.error(`[free] lead store failed: ${String(error.message).slice(0, 200)}`);
+    }
+  }
+  try {
+    await fs.mkdir(path.dirname(outboxFile), { recursive: true });
+    await fs.appendFile(outboxFile, `${JSON.stringify(entry)}\n`, 'utf8');
+    return { via: 'outbox', ok: true };
+  } catch (error) {
+    console.error(`[free] lead outbox failed: ${String(error.message).slice(0, 200)}`);
+    return { via: 'unavailable', ok: false };
+  }
+}

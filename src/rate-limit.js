@@ -88,3 +88,10 @@ export async function checkoutThrottled(req, email) {
   return await tooMany(`checkout-ip:${ipOf(req)}`, 30)
     || (Boolean(email) && await tooMany(`checkout-email:${email}`, 12));
 }
+// The free tool must not become an open proxy for the presigned R2 URL: a
+// separate budget stops one IP or one inbox hammering the download endpoint
+// without sharing the checkout limits (a lead is not a buyer).
+export async function freeDownloadThrottled(req, email) {
+  return await tooMany(`free-ip:${ipOf(req)}`, env.freeDownload.ipLimit)
+    || (Boolean(email) && await tooMany(`free-email:${email}`, env.freeDownload.emailLimit));
+}

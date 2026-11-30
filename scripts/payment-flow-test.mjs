@@ -107,7 +107,7 @@ try {
   const created = await call(`${base}/api/admin/products`, {
     method: "POST",
     headers: admin(),
-    body: JSON.stringify({ name: "Flow Test Tool", slug, price: 49000, version: "1.0", platform: "Windows", fileKey: `products/${slug}/1.0/x.exe`, status: "active", description: "Cong cu kiem tra luong don hanh va vong doi thu muc tin cay." }),
+    body: JSON.stringify({ name: "Flow Test Tool", slug, price: 49000, version: "1.0", platform: "Windows", fileKey: `products/${slug}/1.0/x.exe`, status: "active", description: "Công cụ kiểm tra luồng đơn hàng và vòng đời thư mục tin cậy." }),
   });
   const product = (await created.json()).product;
   step("tạo sản phẩm", created.status === 201 && product?.id, product?.slug || `HTTP ${created.status}`);

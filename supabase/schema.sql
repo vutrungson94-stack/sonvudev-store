@@ -75,6 +75,20 @@ $$;
 -- The service role owns the function; anon/authenticated must never claim it.
 revoke all on function public.acquire_sweeper_lock(text, integer) from public, anon, authenticated;
 
+-- Opted-in leads from the free tool. Runtime state only: never shipped in the
+-- artifact, never readable without the service role key.
+create table if not exists public.free_leads (
+  email text not null,
+  slug text not null,
+  lang text not null default 'vi',
+  consent boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists free_leads_created_at_idx on public.free_leads(created_at desc);
+
+alter table public.free_leads enable row level security;
+
 -- These two were sitting inside the create table block above, where Postgres was
 -- still reading column definitions and gave up at the word "table". A constraint
 -- can only be attached after the table it belongs to has been closed.

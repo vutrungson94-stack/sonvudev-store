@@ -216,6 +216,15 @@ export const env = {
     // startSweeper() honours it and the health endpoint reports the timer itself.
     sweepDisabled: /^(1|true|yes|on)$/i.test(value("ORDER_SWEEP_DISABLED")),
   },
+  // Free lead magnet. Off via FREE_DOWNLOAD_ENABLED=off; on by default because
+  // the guide and the release already exist and the funnel needs no new vendor.
+  // Limits are per 15-minute window and reuse the existing rate-limit store.
+  freeDownload: {
+    enabled: !/^(0|false|no|off)$/i.test(value("FREE_DOWNLOAD_ENABLED", "on")),
+    ipLimit: Math.max(1, numberValue("FREE_DOWNLOAD_IP_LIMIT", 5)),
+    emailLimit: Math.max(1, numberValue("FREE_DOWNLOAD_EMAIL_LIMIT", 3)),
+    leadTable: "free_leads",
+  },
   email: {
     // Resend is a plain REST API, so no dependency and no SMTP server is needed.
     resendKey: value("RESEND_API_KEY"),

@@ -77,6 +77,12 @@ services:
       # from it; an unset value simply hides that line instead of guessing.
       - key: SHOP_LAUNCHED_AT
         value: '2026-09-26'
+      - key: FREE_DOWNLOAD_ENABLED
+        value: 'on'
+      - key: FREE_DOWNLOAD_IP_LIMIT
+        value: '5'
+      - key: FREE_DOWNLOAD_EMAIL_LIMIT
+        value: '3'
       - key: BRAND_NAME
         value: SonVuDev
       - key: BRAND_DESCRIPTION

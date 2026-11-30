@@ -55,6 +55,9 @@ export const TEST_ENV = {
   // And the same for IndexNow: a real key would make every product created in these
   // tests fire a real ping at api.indexnow.org.
   INDEXNOW_KEY: '',
+  FREE_DOWNLOAD_ENABLED: 'on',
+  FREE_DOWNLOAD_IP_LIMIT: '5',
+  FREE_DOWNLOAD_EMAIL_LIMIT: '3',
 };
 
 for (const [key, value] of Object.entries(TEST_ENV)) process.env[key] = value;

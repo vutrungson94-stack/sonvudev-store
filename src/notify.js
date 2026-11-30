@@ -358,5 +358,32 @@ export async function notifyOrder(order, template, key = template) {
   }
 }
 
+/**
+ * The only non-order mail the store sends: a thank-you for the free tool with
+ * the download steps and one honest next suggestion. It reuses the same
+ * delivery path (Resend when configured, outbox otherwise) so a missing key
+ * cannot turn a free download into a 500, and it never touches order state.
+ */
+export async function notifyFreeLead(email, slug, lang = "vi") {
+  if (!email || !slug) return { sent: false, reason: "not-applicable" };
+  const isVi = lang === "vi";
+  const message = {
+    subject: isVi ? "Cảm ơn bạn đã tải công cụ miễn phí" : "Your free tool is ready",
+    text: isVi
+      ? `Cảm ơn bạn đã tải công cụ miễn phí từ SonVuDev. Mở file vừa tải, làm theo hướng dẫn trong README và chạy thử trên một ổ trống. Nếu công cụ hữu ích, bạn có thể xem các tiện ích khác tại ${env.appUrl}. Trả lời email này nếu bạn cần trợ giúp.`
+      : `Thanks for downloading the free SonVuDev tool. Open the file you just downloaded, follow the README and try it on an empty drive. If it helps, see the other utilities at ${env.appUrl}. Reply to this email if you need help.`,
+    html: "",
+  };
+  message.html = `<p>${escapeHtml(message.text)}</p>`;
+  try {
+    const { via } = await deliver(email, message, { id: `free-${slug}` }, "welcome");
+    console.log(`[notify] free welcome -> ${slug} (${via})`);
+    return { sent: true, via };
+  } catch (error) {
+    console.error(`[notify] free welcome failed for ${slug}: ${text(error)}`);
+    return { sent: false, reason: "failed" };
+  }
+}
+
 export const notifyMode = () => (isConfigured.email ? "resend" : "outbox");
 export const outboxPath = outboxDir;

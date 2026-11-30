@@ -297,6 +297,11 @@ export function renderBlogPost(post, lang = "vi") {
         : rewritten.replace(/<a\b/i, '<a rel="nofollow"');
     }
   );
+  // One guide owns the free tool. The CTA is a normal crawlable link (no ?buy):
+  // it leads to the free landing page, where the email + consent form lives.
+  const freeCta = post.slug === "kiem-tra-dung-luong-usb"
+    ? `<aside class="blog-free-cta"><p data-i18n="blog.freeCta">Bạn muốn làm nhanh? Tải công cụ miễn phí, không cần thanh toán.</p><a class="button-primary" href="/free"><span data-i18n="free.cta">Tải miễn phí</span> ↗</a></aside>`
+    : "";
   const section = blogField(post, lang, "section");
   const dateDisplay = new Date(post.published || post.modified || Date.now())
     .toLocaleDateString(ui.dateLocale, {
@@ -383,7 +388,7 @@ ${analyticsMeta()}
       <p class="blog-lead">${esc(description)}</p>
     </header>
     <div class="blog-content">
-      ${noticeHtml}${contentHtml}
+      ${noticeHtml}${contentHtml}${freeCta}
     </div>
     <footer class="blog-footer">
       <div class="blog-related">
