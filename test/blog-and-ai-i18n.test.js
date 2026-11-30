@@ -54,6 +54,7 @@ test('la page d’accueil lit les champs localisés du flux, pas seulement _titl
   assert.match(src, /_description\$\{suffix\}/, 'le résumé doit être choisi selon la langue courante');
   assert.match(src, /_url\$\{suffix\}/, 'le lien doit rester dans la langue courante');
   assert.match(src, /'zh-CN': 'ZhCN'/, 'les suffixes doivent couvrir zh-CN');
+  assert.match(src, /\/blog\.json\?v=/, 'le flux doit être appelé avec une clé de cache neuve');
 });
 
 test('les cartes d’articles passent à une colonne sur téléphone', () => {

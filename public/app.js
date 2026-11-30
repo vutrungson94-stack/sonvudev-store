@@ -881,7 +881,10 @@ loadPayOptions();
 // that are related to the products they are browsing.
 const blogCards = document.getElementById('blog-cards');
 if (blogCards) {
-  fetch('/blog.json').then(r => r.ok ? r.json() : { items: [] }).then(data => {
+  // A plain /blog.json can still hit a Worker Cache entry created before the
+  // locale fields were added. A fresh query key makes every load read the
+  // current feed; the feed is small and the origin now answers no-store.
+  fetch('/blog.json?v=' + Date.now()).then(r => r.ok ? r.json() : { items: [] }).then(data => {
     const lang = currentLang();
     const posts = Array.isArray(data) ? data : (data.items || []);
     const sorted = posts
