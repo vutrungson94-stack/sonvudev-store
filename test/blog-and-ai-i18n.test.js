@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderProductPage } from '../src/pages.js';
 import { LOCALE_CODES } from '../src/i18n-registry.mjs';
+import { loadBlogPosts, renderBlogFeed } from '../src/blog.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relative) => readFileSync(path.join(root, relative), 'utf8');
@@ -34,6 +35,25 @@ test('chaque produit possède un résumé IA dans toutes les langues livrées', 
       assert.ok(entry[lang].trim().length > 40, `${slug}/${lang} : résumé trop court`);
     }
   }
+});
+
+test('le flux /blog.json fournit les titres, résumés et liens de chaque langue', () => {
+  const feed = renderBlogFeed(loadBlogPosts());
+  const item = feed.items.find((entry) => entry.url.includes('cai-dotnet-sdk-khong-admin'));
+  assert.ok(item, 'l’article .NET doit être dans le flux');
+  assert.match(item._titleFr, /Comment installer le SDK \.NET/);
+  assert.match(item._descriptionFr, /entreprise/);
+  assert.match(item._urlFr, /\/fr\/blog\/cai-dotnet-sdk-khong-admin/);
+  assert.match(item._titleZhCN, /^如何在没有管理员权限的机器上安装/);
+  assert.match(item._urlZhCN, /\/zh-CN\/blog\//);
+});
+
+test('la page d’accueil lit les champs localisés du flux, pas seulement _titleEn', () => {
+  const src = read(path.join('public', 'app.js'));
+  assert.match(src, /_title\$\{suffix\}/, 'le titre doit être choisi selon la langue courante');
+  assert.match(src, /_description\$\{suffix\}/, 'le résumé doit être choisi selon la langue courante');
+  assert.match(src, /_url\$\{suffix\}/, 'le lien doit rester dans la langue courante');
+  assert.match(src, /'zh-CN': 'ZhCN'/, 'les suffixes doivent couvrir zh-CN');
 });
 
 test('les cartes d’articles passent à une colonne sur téléphone', () => {

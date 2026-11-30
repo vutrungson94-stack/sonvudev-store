@@ -157,16 +157,10 @@ const blogLanguageCombobox = (slug, currentLang, languageLabel = "Language") => 
   </div>
 </div>`;
 };
+const BLOG_SUFFIX = { vi: 'Vi', en: 'En', de: 'De', es: 'Es', fr: 'Fr', ja: 'Ja', 'zh-CN': 'ZhCN' };
+const blogSuffix = (lang) => BLOG_SUFFIX[lang] || 'En';
 const blogField = (post, lang, base) => {
-  const suffix = lang === 'vi' ? 'Vi'
-    : lang === 'en' ? 'En'
-    : lang === 'de' ? 'De'
-    : lang === 'es' ? 'Es'
-    : lang === 'fr' ? 'Fr'
-    : lang === 'ja' ? 'Ja'
-    : lang === 'zh-CN' ? 'ZhCN'
-    : 'En';
-  const key = base + suffix;
+  const key = base + blogSuffix(lang);
   if (post[key]) return post[key];
   // Fallback chain: En -> Vi
   if (post[base + 'En']) return post[base + 'En'];
@@ -514,6 +508,17 @@ export function renderBlogFeed(posts) {
     const date = new Date(post.published || post.modified || Date.now())
       .toISOString()
       .slice(0, 10);
+    // JSON Feed allows `_`-prefixed extension fields. The homepage cards read
+    // these for locale-correct title/description/link instead of showing the
+    // English fallback to every non-Vietnamese reader. Reuse blogField() so the
+    // feed and /<lang>/blog cannot drift apart.
+    const localized = {};
+    for (const code of BLOG_LOCALES) {
+      const suffix = blogSuffix(code);
+      localized[`_title${suffix}`] = blogField(post, code, "title");
+      localized[`_description${suffix}`] = (blogField(post, code, "description") || "").replace(/\s+/g, " ").trim();
+      localized[`_url${suffix}`] = absolute(blogUrl(post.slug, code));
+    }
     return {
       position: i + 1,
       url: viUrl,
@@ -521,13 +526,7 @@ export function renderBlogFeed(posts) {
       description: desc,
       date,
       alternate: enUrl,
-      // JSON Feed allows `_`-prefixed extension fields; the homepage cards read
-      // these for locale-correct title/description instead of showing the
-      // Vietnamese fallback to English readers.
-      _titleVi: post.titleVi || "",
-      _titleEn: post.titleEn || "",
-      _descriptionVi: (post.descriptionVi || "").replace(/\s+/g, " ").trim(),
-      _descriptionEn: (post.descriptionEn || "").replace(/\s+/g, " ").trim(),
+      ...localized,
     };
   });
   return {

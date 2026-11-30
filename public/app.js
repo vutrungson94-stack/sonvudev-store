@@ -890,16 +890,16 @@ if (blogCards) {
       .slice(0, 3);
     blogCards.innerHTML = sorted.length
       ? sorted.map(post => {
-          const title = lang !== 'vi'
-            ? (post._titleEn || post._titleVi || post.title || '')
-            : (post._titleVi || post._titleEn || post.title || '');
-          const desc = lang !== 'vi'
-            ? (post._descriptionEn || post._descriptionVi || post.description || '')
-            : (post._descriptionVi || post._descriptionEn || post.description || '');
+          // The feed carries _title/_description/_url for every shipped locale.
+          // Picking only En here made every non-Vietnamese homepage read English
+          // blog cards even though /fr/blog and /zh-CN/blog were translated.
+          const suffix = ({ vi: 'Vi', en: 'En', de: 'De', es: 'Es', fr: 'Fr', ja: 'Ja', 'zh-CN': 'ZhCN' })[lang] || 'En';
+          const title = post[`_title${suffix}`] || post._titleEn || post._titleVi || post.title || '';
+          const desc = post[`_description${suffix}`] || post._descriptionEn || post._descriptionVi || post.description || '';
           const date = post.date
-            ? new Date(post.date).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+            ? new Date(post.date).toLocaleDateString(lang === 'vi' ? 'vi-VN' : lang, { month: 'short', day: 'numeric', year: 'numeric' })
             : '';
-          const href = lang !== 'vi' && post.alternate ? post.alternate : post.url || '#';
+          const href = post[`_url${suffix}`] || (lang !== 'vi' && post.alternate ? post.alternate : post.url) || '#';
           const safeTitle = esc(title);
           const safeDesc = desc.length > 120 ? `${esc(desc.slice(0, 120))}…` : esc(desc);
           return `<a class="blog-card" href="${esc(href)}"><div class="blog-card-meta"><span>${esc(date)}</span><span>${esc(T('blog.readMore'))}</span></div><h3>${safeTitle}</h3>${safeDesc ? `<p>${safeDesc}</p>` : ''}</a>`;
