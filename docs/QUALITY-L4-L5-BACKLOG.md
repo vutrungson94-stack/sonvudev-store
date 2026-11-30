@@ -127,6 +127,22 @@ L5-local**, chưa có SCAMPI và chưa có chu kỳ đo cải tiến đầy đ�
       `npm test` 735/735 (109 file); `_Tests/gtest.ps1`, `_Build/gbuild.ps1`,
       `_Sync -DryRun` xanh. Chi tiết: `docs/CHANGE-PLAN-2026-11-29-ARCHIVE-CONSISTENCY.md`.
 
+## Đợt 2026-12-01 — fallback grid + mồi free + cơ chế quan sát (rev 1–3)
+
+- [x] **Fallback grid** (`public/app.js`): fetch `/api/products` lỗi không còn xóa thẻ SSR; đánh dấu `document.body.dataset.catalogue = "degraded"` và toast nhẹ. Test `test/product-grid-fallback.test.js` (3 test).
+- [x] **Mồi miễn phí** (`/free`, `/api/free-download`): landing SSR 7 locale, email + consent rõ ràng, presigned R2 URL, `free_leads` table với outbox fallback, email chào mừng qua Resend/outbox, rate limit riêng. Không đụng `/api/checkout` hay `/?buy=`.
+- [x] **Báo cáo quan sát trung thực**: `scripts/lib/slo.mjs` có `summarizeSLOs()` (`ok/degraded/breach`); `sla-monitor.mjs` dùng chung; `car-gate.mjs` fail các CAR mới quá 14 ngày và grandfather 4 record legacy; CI chạy `slo:check`, `sla:check`, `car:check`, `artifact:budget`.
+- [x] **Capacity/paid-ready**: `config/capacity.json` + `scripts/lib/capacity.mjs`, tier đang `free`, adapter Redis/queue/autoscale khai báo sẵn nhưng không gọi.
+- [x] **Dọn artifact**: 29 zip release + 12 Lighthouse JSON thử nghiệm bị xóa, giữ `package-0.0.0-2147a47.*` và `lh-final.json`; `.gitignore` chặn tái xuất hiện.
+- [x] **Blog ảnh**: bài USB capacity thêm 4 ảnh WebP (`public/img/spark-capacity-tester/SCT1..4.webp`) minh họa giao diện và các menu tùy chọn; ảnh chụp từ TrueCapacityTester (`src/images/SCT1..4.gif`, 766×832), chuyển sang WebP lossless (~209 KB/ảnh).
+
+## Owner tasks còn mở (không làm bằng code)
+
+- [ ] Gán label `escaped-defect`/`caught-defect` cho GitHub Issues và đóng 4 CAR Open + postmortem GMC.
+- [ ] Apply `acquire_sweeper_lock()` lên Supabase và bật `ORDER_SWEEPER_LOCK_ENABLED=1`.
+- [ ] GSC Validate fix, GMC verification, fix blog `/fr/`.
+- [ ] Chọn 1 tool free để phân phối cộng đồng sau khi có mồi.
+
 ## Vẫn còn mở sau 2026-11-29
 
 - [ ] 5 GitHub secrets, MX `hello@sonvudev.com`, rotate Cloudflare token đã lộ,
