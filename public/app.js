@@ -885,7 +885,11 @@ if (blogCards) {
   // locale fields were added. A fresh query key makes every load read the
   // current feed; the feed is small and the origin now answers no-store.
   fetch('/blog.json?v=' + Date.now()).then(r => r.ok ? r.json() : { items: [] }).then(data => {
-    const lang = currentLang();
+    // i18n.js adopts the URL prefix on DOMContentLoaded, but a cached feed can
+    // resolve before that event and currentLang() would still be the stored
+    // default. The URL is the contract, so read it here directly.
+    const pathLang = (window.location.pathname.match(/^\/(vi|en|de|es|fr|ja|zh-CN)(\/|$)/) || [])[1];
+    const lang = pathLang || currentLang();
     const posts = Array.isArray(data) ? data : (data.items || []);
     const sorted = posts
       .filter(p => p._titleVi || p._titleEn || p.title)
