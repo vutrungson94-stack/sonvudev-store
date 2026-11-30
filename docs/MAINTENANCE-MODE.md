@@ -55,7 +55,7 @@ Render Hobby and Fly Free. No plan change is required for this mechanism.
 
 ## Third origin (live)
 
-A GCP Always Free `e2-micro` is live as the third origin. `ORIGINS` contains **Fly + Render + `http://gcp.sonvudev.com`**; the hostname is required because fetching the raw VM IP made Cloudflare return error 1003. The VM auto-updates to `origin/main` every 30 minutes via a local cron, so no GitHub secret or workflow change was needed. See `docs/THIRD-ORIGIN-GCP.md` for the full configuration, Free Tier limits and stop condition.
+A GCP Always Free `e2-micro` is live as the third origin. `ORIGINS` contains **Fly + Render + `http://gcp.sonvudev.com`**; the hostname is required because fetching the raw VM IP made Cloudflare return error 1003. GCP now has two auto-update layers: a `deploy-gcp` job in `checks.yml` deploys on every main push via SSH secrets, and the VM's 30-minute cron remains as fallback. Fly and Render keep their existing paths. See `docs/THIRD-ORIGIN-GCP.md` for the full configuration, Free Tier limits and stop condition.
 
 ## Caveats
 

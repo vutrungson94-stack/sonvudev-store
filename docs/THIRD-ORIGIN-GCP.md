@@ -13,7 +13,7 @@
 | External IP | `34.59.167.197` |
 | Origin URL | **`http://gcp.sonvudev.com`** (DNS-only A record, grey cloud) |
 | Container | `sonvudev-store`, built with `--build-arg GIT_COMMIT=<sha>`, `-p 80:3000`, `--env-file /opt/sonvudev/.env` |
-| Auto-update | root cron `*/30 * * * * /opt/sonvudev/deploy-latest.sh` pulls `origin/main`, rebuilds and restarts only when the sha changed |
+| Auto-update | Two layers: GitHub `deploy-gcp` job on every main push (SSH + `deploy-latest.sh`), and root cron `*/30 * * * * /opt/sonvudev/deploy-latest.sh` as fallback |
 | Firewall | `allow-http-sonvudev` (Cloudflare IPv4 ranges) + `allow-http-sonvudev-v6` (Cloudflare IPv6 ranges), both `tcp:80`, tag `sonvudev-origin` |
 | Live health at setup | `ok:true`, commit `377b7480c006ab328df3dd1b1f908e031c8ba025` |
 
@@ -64,7 +64,14 @@ Fly and Render already provide two-way failover. A third independent host lowers
 2. compares `HEAD` with `origin/main`;
 3. only when different, `git merge --ff-only`, rebuilds the image with `GIT_COMMIT=<sha>`, recreates the container, and appends to `/opt/sonvudev/deploy.log`.
 
-This deliberately avoids GitHub `GCP_HEALTH_URL` / SSH secrets: no CI change, no new secret, no extra cost. Fly and Render keep their existing `auto-heal.yml` path.
+There are **two layers** now:
+
+1. **Push deploy** — `.github/workflows/checks.yml` has a `deploy-gcp` job after `checks`. It reads `GCP_SSH_KEY`, `GCP_VM_IP` and `GCP_VM_USER` from GitHub Secrets (no values in the repo), connects with plain `ssh`, and runs `sudo /opt/sonvudev/deploy-latest.sh`. The VM has a NOPASSWD sudoers entry limited to that one script. `deployed-site` waits for this job too.
+2. **Cron fallback** — the VM's root cron still runs the same script every 30 minutes. If CI or the SSH key fails, GCP self-heals within 30 minutes.
+
+The first attempt failed with `Permission denied (publickey)` because the generated SSH key accidentally had a literal `""` passphrase. It was regenerated with a real empty passphrase, the public key was replaced in `authorized_keys`, the GitHub secret was updated, and a rerun of `deploy-gcp` succeeded.
+
+`GCP_HEALTH_URL` was **not** added: `auto-heal.yml` still covers only Fly and Render. The VM script covers GCP without a CI-side health probe.
 
 ## Recovery / stop condition
 
