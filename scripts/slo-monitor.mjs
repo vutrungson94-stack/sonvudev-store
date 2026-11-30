@@ -17,7 +17,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SLOS, measureSLOs } from './lib/slo.mjs';
+import { SLOS, measureSLOs, summarizeSLOs } from './lib/slo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sloFile = path.join(root, 'metrics-slo.json');
@@ -37,15 +37,15 @@ const readJsonOrDefault = async (file, def) => {
 const measurements = await measureSLOs(root, SLOS);
 
 const corrective = (await readJsonOrDefault(correctiveFile, {}));
-const unresolvedBreaches = Object.values(measurements).filter(
-  (m) => m.breached && !corrective[m.id],
-);
-const unresolvedBreachCount = unresolvedBreaches.length;
+const summary = summarizeSLOs(measurements, corrective);
+const unresolvedBreaches = summary.unresolvedBreaches.map((id) => measurements[id]);
+const unresolvedBreachCount = summary.unresolvedBreachCount;
 
 const result = {
   generatedAt: now,
-  overall:
-    unresolvedBreachCount === 0 ? 'ok' : 'breach',
+  overall: summary.overall,
+  gaps: summary.gaps,
+  observedMisses: summary.observedMisses,
   measurements,
   unresolvedBreachCount,
 };
@@ -60,6 +60,13 @@ if (unresolvedBreaches.length > 0) {
   );
   exitCode = 1;
 } else {
+  // A sampled value outside target is evidence even when the window is partial.
+  // The headline must say so without turning it into a certified breach.
+  if (summary.observedMisses.length > 0) {
+    console.log(
+      `[slo] DEGRADED: observed value outside target (not a certified breach): ${summary.observedMisses.join(', ')}`,
+    );
+  }
   // A partial window has a value but no "ok" status (see measureSLOs). Counting
   // gaps by value alone would still report "4/7 measured" while the evidence
   // file says two of those four are unknown — the same false confidence this

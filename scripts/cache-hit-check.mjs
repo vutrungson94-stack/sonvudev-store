@@ -6,13 +6,18 @@
 // site twice per path so a first MISS followed by a HIT is recorded as such,
 // and writes the result to metrics-cache-hit.json for the daily series.
 //
-// Usage: npm run cache:check [-- --strict]
-// `--strict` exits 1 while any reading is not HIT; the default only measures.
+// Usage: npm run cache:check [-- --samples=3] [-- --strict]
+// `--samples=N` reads each path N times (default 3); one read primes the edge,
+// the last one answers the repeat-visitor question. `--strict` exits 1 while
+// any steady-state reading is not HIT or any reading is a 5xx; the default only
+// measures. The arithmetic lives in scripts/lib/cache.mjs so the CLI and its
+// tests cannot disagree.
 import "dotenv/config";
 import process from "node:process";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { summarizeCacheResults } from "./lib/cache.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const appUrl = (process.env.APP_URL || "").trim();
@@ -35,11 +40,14 @@ try {
   // No catalogue available: measure the pages that do not depend on it.
 }
 
+const samplesArg = process.argv.find((a) => a.startsWith("--samples="));
+const samples = samplesArg ? Math.max(2, Number(samplesArg.slice("--samples=".length)) || 3) : 3;
+
 const targets = ["/", "/en/", "/styles.min.css", ...(productPath ? [productPath] : [])];
 const results = [];
 for (const target of targets) {
   const readings = [];
-  for (let i = 0; i < 2; i += 1) {
+  for (let i = 0; i < samples; i += 1) {
     const response = await fetch(new URL(target, origin), {
       signal: AbortSignal.timeout(20000),
     });
@@ -56,29 +64,27 @@ for (const target of targets) {
   console.log(`[cache:check] ${target}: ${readings.map((r) => r.cache).join(" -> ")}`);
 }
 
-const hits = results.reduce((n, r) => n + r.readings.filter((x) => x.cache === "HIT").length, 0);
-const total = results.reduce((n, r) => n + r.readings.length, 0);
 // The first request primes the edge: a MISS then HIT is a working cache, not a
-// broken one. Counting only the second read answers the question the SLO asks
-// ("does a repeat visitor get a cached response"), while the raw hitRate above
-// stays in the file so the priming cost remains visible.
-const steady = results.map((r) => r.readings[r.readings.length - 1]);
-const steadyHits = steady.filter((x) => x.cache === "HIT").length;
+// broken one. Counting only the last read answers the question the SLO asks
+// ("does a repeat visitor get a cached response"), while the raw hitRate stays
+// in the file so the priming cost remains visible. A 5xx is never a HIT.
+const summary = summarizeCacheResults(results);
 const snapshot = {
   generatedAt: new Date().toISOString(),
   origin,
-  hitRate: Number((hits / total).toFixed(3)),
-  hits,
-  total,
-  steadyStateHitRate: Number((steadyHits / steady.length).toFixed(3)),
-  steadyStateHits: steadyHits,
-  steadyStateTotal: steady.length,
+  samples,
+  ...summary,
   results,
 };
 await writeFile(path.join(root, "metrics-cache-hit.json"), `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
 console.log(
-  `[cache:check] HIT ${hits}/${total} (cold reads included); `
-  + `steady-state ${steadyHits}/${steady.length} (${(snapshot.steadyStateHitRate) * 100}%) -> metrics-cache-hit.json`,
+  `[cache:check] ${summary.status}: HIT ${summary.hits}/${summary.total} (cold reads included); `
+  + `steady-state ${summary.steadyStateHits}/${summary.steadyStateTotal} `
+  + `(${Math.round(summary.steadyStateHitRate * 100)}%); 5xx ${summary.errors} `
+  + `-> metrics-cache-hit.json`,
 );
 
-if (process.argv.includes("--strict") && hits < total) process.exit(1);
+if (process.argv.includes("--strict")
+  && (summary.errors > 0 || summary.steadyStateHits < summary.steadyStateTotal)) {
+  process.exit(1);
+}

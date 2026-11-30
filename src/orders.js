@@ -1,6 +1,7 @@
 import { env } from "./config.js";
 import { getOrder, isClosed, isUnpaid, listExpiringOrders, paymentDeadline, recordOrderPaymentOnce, updateOrder } from "./store.js";
 import { notifyOrder } from "./notify.js";
+import { leaseConfig, withLease } from "./lease.mjs";
 
 // A store has to answer two questions the raw status column cannot: when does an
 // unpaid order stop being payable, and who is allowed to grant the download
@@ -230,7 +231,17 @@ export const sweeperRunning = () => Boolean(timer);
 async function tick() {
   if (running) return;
   running = true;
-  try { await sweepOrders(); } catch (error) { console.error(`[orders] sweep failed: ${error.message}`); } finally { running = false; }
+  try {
+    // Multi-origin safety. Off by default: a single-origin host behaves exactly
+    // as before. When enabled, only the origin holding the shared lease sweeps,
+    // and a lock-source error skips this tick instead of duplicating the work.
+    const outcome = await withLease(leaseConfig.name, () => sweepOrders());
+    if (!outcome.ran && outcome.reason !== 'disabled') {
+      console.log(`[orders] sweep skipped: ${outcome.reason}`);
+    }
+  } catch (error) {
+    console.error(`[orders] sweep failed: ${error.message}`);
+  } finally { running = false; }
 }
 
 /**

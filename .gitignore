@@ -113,3 +113,14 @@ coverage.xml
 
 # --- added by gsync security gate ---
 package-lock.json
+
+# Historical release packages and experiment reports are not deploy inputs.
+# Keep exactly one released set and the canonical Lighthouse report.
+release/*.zip
+release/*.zip.json
+release/*.zip.sha256
+!release/package-0.0.0-2147a47.zip
+!release/package-0.0.0-2147a47.zip.json
+!release/package-0.0.0-2147a47.zip.sha256
+build-reports/lh-*.json
+!build-reports/lh-final.json

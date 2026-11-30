@@ -288,3 +288,59 @@ export async function measureSLOs(root, slos = SLOS) {
   }
   return measurements;
 }
+
+/**
+ * Aggregate individual measurements into a report-level state.
+ *
+ * The reporter used to set `overall` from `unresolvedBreachCount` alone. A
+ * partial window withdraws `breached` by design, so 92.64% availability against
+ * a 99.5% target printed "ok" — evidence was visible in the measurements but
+ * invisible in the headline. That is the same false confidence this module was
+ * written to remove (see the header comment).
+ *
+ * Three states, in increasing severity:
+ *   ok        every objective is measured and within target
+ *   degraded  a gap (unknown/null) or an observed miss exists, but no confirmed
+ *             unresolved breach — a signal to investigate, not a gate failure
+ *   breach    a full-window breach has no corrective action on file
+ *
+ * An observed miss compares the sampled value with the target even when the
+ * window is partial. The measurement status stays `unknown` (the window cannot
+ * certify a breach); the aggregate still refuses to call it `ok`.
+ *
+ * @param {Record<string, object>} measurements output of measureSLOs
+ * @param {Record<string, unknown>} corrective corrective-action file
+ * @returns {{overall: string, gaps: string[], observedMisses: string[], unresolvedBreaches: string[], unresolvedBreachCount: number}}
+ */
+export function summarizeSLOs(measurements, corrective = {}) {
+  const values = Object.values(measurements || {});
+
+  const gaps = values
+    .filter((m) => m.status === 'unknown' || m.value === null || m.value === undefined)
+    .map((m) => m.id);
+
+  const observedMisses = values
+    .filter((m) => {
+      if (m.value === null || m.value === undefined) return false;
+      const numeric = Number(m.value);
+      if (!Number.isFinite(numeric)) return false;
+      return m.want === 'up' ? numeric < m.target : numeric > m.target;
+    })
+    .map((m) => m.id);
+
+  const unresolvedBreaches = values
+    .filter((m) => m.breached && !corrective[m.id])
+    .map((m) => m.id);
+
+  const overall = unresolvedBreaches.length > 0
+    ? 'breach'
+    : (gaps.length > 0 || observedMisses.length > 0 ? 'degraded' : 'ok');
+
+  return {
+    overall,
+    gaps,
+    observedMisses,
+    unresolvedBreaches,
+    unresolvedBreachCount: unresolvedBreaches.length,
+  };
+}

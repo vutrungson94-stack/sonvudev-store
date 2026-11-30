@@ -106,6 +106,14 @@ jobs:
       - name: workflows
         run: npm run workflow
 
+      # Artifact bytes are a real gate, not a report that says 100%. Release
+      # zips and experimental Lighthouse JSON are not deploy inputs, but they
+      # used to add ~32 MB to every clone. The budget is measured from disk
+      # against config/capacity.json; setup-node's `cache: npm` above already
+      # caches downloads, so no duplicate cache step is added here.
+      - name: artifact byte budget
+        run: npm run artifact:budget
+
       - name: metrics
         run: npm run metrics
 

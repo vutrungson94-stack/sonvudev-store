@@ -42,6 +42,39 @@ create index if not exists orders_customer_email_idx on public.orders(customer_e
 create index if not exists orders_provider_order_id_idx on public.orders(provider_order_id);
 create index if not exists products_status_idx on public.products(status);
 
+-- Shared lease for work that exactly one origin must do (the order sweeper).
+-- An advisory lock is session-scoped and PostgREST can use a different connection
+-- per request, so a row with an expiry is used instead. One statement claims or
+-- renews it atomically; no unique constraint violation is treated as an error.
+create table if not exists public.sweeper_locks (
+  name text primary key,
+  owner text not null,
+  expires_at timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.acquire_sweeper_lock(p_name text, p_ttl_seconds integer)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  with claimed as (
+    insert into public.sweeper_locks (name, owner, expires_at, updated_at)
+    values (p_name, gen_random_uuid()::text, now() + (p_ttl_seconds || ' seconds')::interval, now())
+    on conflict (name) do update
+      set owner = excluded.owner,
+          expires_at = excluded.expires_at,
+          updated_at = now()
+      where public.sweeper_locks.expires_at <= now()
+    returning true
+  )
+  select coalesce((select true from claimed), false);
+$$;
+
+-- The service role owns the function; anon/authenticated must never claim it.
+revoke all on function public.acquire_sweeper_lock(text, integer) from public, anon, authenticated;
+
 -- These two were sitting inside the create table block above, where Postgres was
 -- still reading column definitions and gave up at the word "table". A constraint
 -- can only be attached after the table it belongs to has been closed.

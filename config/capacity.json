@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "tier": "free",
+  "description": "Capacity and artifact budgets. Free is the active tier; paid is a declared adapter, not a call to a paid service.",
+  "free": {
+    "origins": 3,
+    "sweeperLock": "supabase-table",
+    "cacheSamples": 3,
+    "autoscale": false
+  },
+  "paid": {
+    "enabled": false,
+    "redisUrlEnv": "REDIS_URL",
+    "emailQueueUrlEnv": "EMAIL_QUEUE_URL",
+    "autoscale": {
+      "enabled": false,
+      "minMachines": 1,
+      "maxMachines": 2,
+      "metric": "cpu"
+    },
+    "premiumOrigins": [],
+    "notes": "Flip tier to paid and set enabled:true only after Redis/queue/autoscale credentials exist. No code path contacts a paid service while tier is free."
+  },
+  "artifactBudgetKB": {
+    "releaseTrackedKB": 3072,
+    "lighthouseJsonTrackedKB": 1024,
+    "shippedAssetsKB": 5000
+  }
+}
