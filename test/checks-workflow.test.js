@@ -123,3 +123,15 @@ test('không job nào có thể bỏ qua lỗi để báo xanh', async () => {
   assert.doesNotMatch(yaml, /\|\|\s*true/,
     'không được dùng `|| true` trong run step — nó nuốt exit code của chính lệnh đó');
 });
+
+test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo', async () => {
+  const yaml = await workflow();
+  assert.match(yaml, /deploy-gcp:/, 'phải có job deploy GCP song song với Fly/Worker');
+  assert.match(yaml, /secrets\.GCP_SSH_KEY/, 'private key chỉ được đọc từ Secret');
+  assert.match(yaml, /secrets\.GCP_VM_IP/, 'IP VM chỉ được đọc từ Secret');
+  assert.match(yaml, /secrets\.GCP_VM_USER/, 'user VM chỉ được đọc từ Secret');
+  assert.match(yaml, /sudo \/opt\/sonvudev\/deploy-latest\.sh/, 'job phải gọi script deploy có sẵn trên VM');
+  assert.match(yaml, /needs:\s*\[checks, deploy-fly, deploy-worker, deploy-gcp\]/,
+    'deployed-site phải đợi cả GCP, nếu không seo:check có thể audit sha cũ');
+  assert.doesNotMatch(yaml, /34\.59\.167\.197/, 'IP thật không được gõ vào workflow');
+});

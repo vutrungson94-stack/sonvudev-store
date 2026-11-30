@@ -312,6 +312,35 @@ jobs:
         # deploy, so nothing has to be clicked in the dashboard.
         run: npx --yes wrangler@4.165.0 deploy --config cloudflare/origin-balancer/wrangler.jsonc
 
+  # Deploy GCP on every main push. The VM also runs deploy-latest.sh from cron
+  # every 30 minutes as a fallback, but this job makes the third origin immediate
+  # and keeps it on the same sha as Fly and Render. No key or address is committed:
+  # the SSH material lives in GitHub Secrets and the VM has a NOPASSWD sudoers
+  # entry for this one script.
+  deploy-gcp:
+    needs: checks
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-gcp-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: deploy latest commit to GCP VM
+        env:
+          GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+          GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+          GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
+        run: |
+          test -n "$GCP_SSH_KEY" || { echo '::error::Thiếu GCP_SSH_KEY trong Secrets and variables'; exit 1; }
+          test -n "$GCP_VM_IP" || { echo '::error::Thiếu GCP_VM_IP trong Secrets and variables'; exit 1; }
+          test -n "$GCP_VM_USER" || { echo '::error::Thiếu GCP_VM_USER trong Secrets and variables'; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
+          chmod 600 ~/.ssh/gcp_ci
+          ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
+            "$GCP_VM_USER@$GCP_VM_IP" 'sudo /opt/sonvudev/deploy-latest.sh'
+
   # The live site, checked the way a crawler sees it. Runs after the checks so it
   # never audits a commit that cannot build, and it waits for the deploy to serve
   # this exact commit before scoring anything - before, this job raced the Render
@@ -319,7 +348,7 @@ jobs:
   # reported as a failure against it. The Worker is in the dependency chain too:
   # without it the purge and the SEO audit would measure a stale edge script.
   deployed-site:
-    needs: [checks, deploy-fly, deploy-worker]
+    needs: [checks, deploy-fly, deploy-worker, deploy-gcp]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     # Only on the branch that is live. Every other run would report against a URL
