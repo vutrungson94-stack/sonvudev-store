@@ -53,9 +53,9 @@ with seven locale strings (vi/en/de/es/fr/ja/zh-CN). URL prefix wins over
 Cost envelope: Cloudflare free Worker requests, GitHub free scheduled minutes,
 Render Hobby and Fly Free. No plan change is required for this mechanism.
 
-## Third origin (in progress)
+## Third origin (live)
 
-A GCP Always Free `e2-micro` is being prepared as an optional third origin. Billing was reopened and a $1 alerts-only budget exists, but **no VM is serving yet** — see `docs/THIRD-ORIGIN-GCP.md` for the exact remaining steps and stop condition. Until that document says the VM is live, `ORIGINS` contains Fly + Render only.
+A GCP Always Free `e2-micro` is live as the third origin. `ORIGINS` contains **Fly + Render + `http://gcp.sonvudev.com`**; the hostname is required because fetching the raw VM IP made Cloudflare return error 1003. The VM auto-updates to `origin/main` every 30 minutes via a local cron, so no GitHub secret or workflow change was needed. See `docs/THIRD-ORIGIN-GCP.md` for the full configuration, Free Tier limits and stop condition.
 
 ## Caveats
 

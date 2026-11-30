@@ -1,52 +1,73 @@
-# Third origin: GCP Always Free e2-micro (in progress, 2026-11-28)
+# Third origin: GCP Always Free e2-micro — LIVE (2026-11-30)
 
-Status at end of day: **billing account reopened, $1 alerts-only budget created, VM NOT created yet.** Do not treat GCP as an active origin until a VM answers `/api/health` and its URL is added to the Worker `ORIGINS` secret.
+## Status
+
+**Live.** `sonvudev-store` is a GCP Always Free `e2-micro` in `us-central1-a`, serving the shop through the edge Worker as the third origin alongside Fly and Render.
+
+| Item | Value |
+|---|---|
+| GCP project | `system-build-sync-test` (ID `system-build-sync-test`) |
+| Billing account | `billingAccounts/018CA7-B91F93-FC5404`, linked to the project |
+| Budget | `sonvudev-zero-cost-guard`, **alerts only**, $1/month, 50/90/100% on Actual, email to billing admins |
+| VM | `sonvudev-store`, `e2-micro`, Debian 12, 10 GB `pd-standard`, ephemeral external IP |
+| External IP | `34.59.167.197` |
+| Origin URL | **`http://gcp.sonvudev.com`** (DNS-only A record, grey cloud) |
+| Container | `sonvudev-store`, built with `--build-arg GIT_COMMIT=<sha>`, `-p 80:3000`, `--env-file /opt/sonvudev/.env` |
+| Auto-update | root cron `*/30 * * * * /opt/sonvudev/deploy-latest.sh` pulls `origin/main`, rebuilds and restarts only when the sha changed |
+| Firewall | `allow-http-sonvudev` (Cloudflare IPv4 ranges) + `allow-http-sonvudev-v6` (Cloudflare IPv6 ranges), both `tcp:80`, tag `sonvudev-origin` |
+| Live health at setup | `ok:true`, commit `377b7480c006ab328df3dd1b1f908e031c8ba025` |
+
+## Critical: use the hostname, not the IP
+
+Adding `http://34.59.167.197` directly to the Worker `ORIGINS` made Cloudflare return **403 `error code: 1003`** to visitors. Cloudflare Workers cannot fetch a raw IP as an origin in this setup. The fix is the DNS-only record `gcp.sonvudev.com` → `34.59.167.197`; the Worker then fetches `http://gcp.sonvudev.com`.
+
+Do **not** set the record to “Proxied” (orange cloud): that would send the Worker back to Cloudflare instead of the VM. Keep it **DNS only**.
+
+## Current `ORIGINS` secret
+
+```
+https://sonvudev-store.fly.dev https://sonvudev-store.onrender.com http://gcp.sonvudev.com
+```
+
+Verified with cache-busting requests:
+
+- `/` → `X-SVD-Origin: sonvudev-store.fly.dev`
+- `/api/health` → `X-SVD-Origin: sonvudev-store.onrender.com`
+- `/de/` → `X-SVD-Origin: gcp.sonvudev.com`
+
+All three returned HTTP 200. Failover is three-way; when all origins are down the Worker still serves stale cache or the localized maintenance page.
 
 ## Why a third origin
 
-Fly and Render currently provide two-way failover through the edge Worker. A third independent host lowers the chance that both free tiers are unavailable at once. Oracle Cloud Always Free was tried first and its card verification failed with the same VCB Visa that Fly/Render accepted; GCP Free Tier is the next candidate.
-
-## What is already done
-
-- GCP billing account `01BCA7-…` was **closed**; it was reopened in Account management (the Budgets console is reachable again).
-- Budget `sonvudev-zero-cost-guard`: **Alerts only**, **Monthly**, **Specified amount $1**, thresholds 50/90/100% on Actual spend, email to billing admins. Chosen deliberately: **spend caps only cover Gemini/Vertex/Cloud Run/functions — not Compute Engine**, and they do not pause an already-running VM. Alerts-only is the only useful guard for an e2-micro VM.
-- Card verification on GCP may create a temporary $0–$1 hold (not a charge), same pattern as Render/Fly.
+Fly and Render already provide two-way failover. A third independent host lowers the chance that both free tiers are unavailable at once. Oracle Cloud Always Free was tried first; its card verification failed with the same VCB Visa that Fly/Render accepted, so GCP Free Tier was used instead.
 
 ## Free Tier limits that must not be exceeded
 
-From Google Cloud Free Tier (Compute Engine):
+- **1 non-preemptible `e2-micro` VM**, only in `us-west1`, `us-central1`, or `us-east1`. Limits are by hours, combined across those regions.
+- **30 GB-month** standard persistent disk. This VM uses 10 GB.
+- **1 GB outbound data/month** from North America. Cloudflare edge caching keeps origin egress low.
+- No GPU, extra disks, snapshots, reserved/static IP, or snapshots. Ephemeral external IP is free while the VM runs.
+- Google can change the Free Tier with 30 days' notice.
 
-- **1 non-preemptible `e2-micro` VM**, only in `us-west1` (Oregon), `us-central1` (Iowa), `us-east1` (South Carolina). Limits are by **hours**, combined across those regions.
-- **30 GB-month** standard persistent disk.
-- **1 GB outbound data/month** from North America (excluding China/Australia). Cloudflare edge caching keeps origin egress low.
-- No GPU, no extra disks, no snapshots, no reserved/static IP. Ephemeral external IP is free while the VM runs.
-- Free Tier has no end date today, but Google can change it with 30 days notice.
+## Cost checks
 
-## Next steps (tomorrow)
+- Billing → Reports must show **$0** for the month.
+- `gcloud compute instances list` → exactly one `e2-micro`.
+- `gcloud compute disks list` → exactly one 10 GB `pd-standard` disk.
+- An email from the $1 alerts-only budget means a resource outside Free Tier is running — stop and inspect, do not ignore.
 
-1. Create the VM (Cloud Shell or console):
-   ```bash
-   gcloud compute instances create sonvudev-store \
-     --zone=us-central1-a \
-     --machine-type=e2-micro \
-     --image-family=debian-12 \
-     --image-project=debian-cloud \
-     --boot-disk-size=10GB \
-     --boot-disk-type=pd-standard \
-     --tags=http-server,https-server \
-     --scopes=cloud-platform
-   ```
-2. Get the ephemeral IP, SSH in, install Docker, deploy the same `sonvudev-store` image with the real env (copy `.env` via `scp`; never paste secrets into chat). Serve HTTP on port 80; Cloudflare terminates TLS.
-3. Verify `curl http://<IP>/api/health` returns `ok:true`.
-4. Add `http://<IP>` to the Worker secret `ORIGINS`:
-   ```powershell
-   npx wrangler secret put ORIGINS --config cloudflare/origin-balancer/wrangler.jsonc
-   # keep BOTH existing origins and append the GCP URL
-   ```
-5. Add GitHub secret `GCP_HEALTH_URL=http://<IP>/api/health`, then extend `scripts/origin-commit.mjs` + `.github/workflows/auto-heal.yml` to probe and deploy GCP alongside Fly/Render.
-6. Restrict port 80 to Cloudflare IP ranges once the Worker is serving through it.
-7. Update `BAN-GIAO` and `docs/MAINTENANCE-MODE.md` with the third origin's live state.
+## Auto-update detail
 
-## Stop condition
+`deploy-latest.sh` lives on the VM, not in the repo. It:
 
-If VM creation or billing still fails with the VCB Visa, stop. Fly + Render already satisfy the zero-cost goal: two-way failover, friendly maintenance page, and auto-heal of a recovered origin's latest commit.
+1. `git fetch origin` in `/home/vutrungson94/sonvudev-store`;
+2. compares `HEAD` with `origin/main`;
+3. only when different, `git merge --ff-only`, rebuilds the image with `GIT_COMMIT=<sha>`, recreates the container, and appends to `/opt/sonvudev/deploy.log`.
+
+This deliberately avoids GitHub `GCP_HEALTH_URL` / SSH secrets: no CI change, no new secret, no extra cost. Fly and Render keep their existing `auto-heal.yml` path.
+
+## Recovery / stop condition
+
+- If the VM is recreated, the external IP changes: update the DNS A record `gcp.sonvudev.com`, then re-run the container build, and re-check `ORIGINS`.
+- If GCP billing or card verification fails again, remove `http://gcp.sonvudev.com` from `ORIGINS` and keep Fly + Render. They already satisfy the zero-cost goal.
+- If visitors ever see `error code: 1003`, the raw IP is back in `ORIGINS` — replace it with the hostname immediately.
