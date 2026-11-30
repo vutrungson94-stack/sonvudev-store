@@ -134,9 +134,17 @@ async function loadProducts() {
     products = data.products || [];
     render();
     if (pendingBuyId) { const id = pendingBuyId; pendingBuyId = null; openPurchaseForm(id); }
-  } catch (error) {
-    grid.innerHTML = `<div class="empty-state"><b>${esc(T('products.loadError'))}</b><p>${esc(error.message)}</p></div>`;
-    count.textContent = T('products.loadErrorText');
+  } catch {
+    // The server already rendered the catalogue — names, prices and buy links —
+    // into this page. Replacing the grid with an error used to throw away working
+    // cards when one fetch failed (Render waking up, an empty body behind a 502,
+    // a JSON parse error at the edge). That turned a slow API into an empty shop
+    // and made every other improvement pointless. Keep the SSR DOM intact: a
+    // real catalogue from the server is better for a buyer than a blank grid.
+    // Mark the degraded state for observability and say so quietly; a reload or
+    // a later successful load still refreshes the list and opens queued ?buy.
+    if (document.body) document.body.dataset.catalogue = 'degraded';
+    toastMsg(T('products.loadError'), true);
   }
 }
 

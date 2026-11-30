@@ -494,7 +494,6 @@
   "products.intro2": "Todo es fácil para empezar.",
   "products.loading": "Cargando productos...",
   "products.loadError": "No se puede descargar el producto",
-  "products.loadErrorText": "Error al cargar datos",
   "products.new": "Nuevo",
   "products.noRelated": "Aún no hay productos relacionados.",
   "products.searchLabel": "encontrar productos",

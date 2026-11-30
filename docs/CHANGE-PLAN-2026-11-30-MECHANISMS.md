@@ -171,3 +171,52 @@ verified:
     result: "PASS — 775/775 tests (118 files), coverage 85.55/73.82/82.13; the deprecated flag string was also removed from this plan because the guard scans docs"
 ```
 
+## rev 3 — product grid degrades instead of emptying
+
+```yaml
+task: "Keep the server-rendered product grid visible when the catalogue refresh fails"
+
+scope:
+  - file: public/app.js
+    region: "loadProducts() catch block"
+  - file: test/product-grid-fallback.test.js
+    region: "new: JSON parse error and 502 keep SSR cards; healthy API still refreshes"
+  - file: public/i18n.js
+    region: "remove orphan key products.loadErrorText from vi + en tables"
+  - file: public/locales/{vi,en,de,es,fr,ja,zh-CN}.json
+    region: "remove the same orphan key from all 7 locale assets"
+  - file: docs/CHANGE-PLAN-2026-11-30-MECHANISMS.md
+    region: "this rev 3 section, including the re-plan for the orphan cleanup"
+
+why: |
+  A buyer-side review reported "Failed to load data / Could not load products"
+  and an empty store. Live checks showed /api/products returning 8 products and
+  the homepage rendering them, so the report was a transient failure — but the
+  root cause was real: loadProducts()'s catch replaced the already-rendered grid
+  with an error panel. One failed fetch therefore turned a working catalogue
+  into an empty shop.
+
+invariants_checked:
+  routing: "no route change"
+  checkout: "no payment change; queued ?buy is left intact for a later good load"
+  catalog: "n/a (no catalog change, no ops:catalog:apply needed)"
+  styles: "no stylesheet change"
+  metrics: "no self-certifying value; degraded state is marked on document.body for observability"
+
+tests:
+  existing: "npm test baseline before edit (see baseline log)"
+  added: [test/product-grid-fallback.test.js]
+  changed: none
+
+risk:
+  wrong_behavior: "buyer sees an empty grid or stale prices presented as fresh"
+  detection: "negative-control tests with JSON.parse failure and 502; healthy-API regression test"
+
+verified:
+  - cmd: "targeted: node --test test/product-grid-fallback.test.js test/storefront-i18n.test.js + lint/audit/case/workflow"
+    result: "first run: 33/33 but audit failed — products.loadErrorText became orphan; removed from public/i18n.js and all 7 locale JSONs (re-plan above), not weakened"
+  - cmd: "full verify (npm test + coverage + build)"
+    result: "PASS — 778/778 tests (119 files), coverage 85.55/73.82/82.13, build 227 deploy files"
+```
+
+
