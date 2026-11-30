@@ -487,7 +487,9 @@ const trustBlock = (product, copy) => {
 // no per-request cost.
 const aiSummaryBlock = (product, lang, copy) => {
   const entry = AI_SUMMARIES[product.slug];
-  const text = entry?.[lang === "vi" ? "vi" : "en"] || entry?.vi || entry?.en;
+  // Every shipped locale now has a reviewed summary. The English/Vietnamese
+  // fallback stays only for a future locale added before its summary is written.
+  const text = entry?.[lang] || entry?.en || entry?.vi;
   if (!text) return "";
   return `<section class="detail-block ai-summary" aria-labelledby="ai-summary-title">
     <div class="ai-summary-head"><h2 id="ai-summary-title">${esc(copy.aiSummary)}</h2><span class="ai-badge">${esc(copy.aiGenerated || "AI")}</span></div>

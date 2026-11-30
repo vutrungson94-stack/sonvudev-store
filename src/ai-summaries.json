@@ -1,34 +1,74 @@
 {
   "pc-cleanup": {
     "vi": "PC Cleanup là ứng dụng dọn dẹp đa nền tảng (Windows, macOS, Linux), xóa file tạm, cache trình duyệt, cache npm/NuGet, cache cập nhật OS và thùng rác. Chạy portable, không cần cài đặt, giao diện Việt/Anh.",
-    "en": "PC Cleanup is a cross-platform desktop cleaner (Windows, macOS, Linux) that removes temp files, browser cache, npm/NuGet cache, OS update cache and the recycle bin. It runs portable with no installation and a Vietnamese/English interface."
+    "en": "PC Cleanup is a cross-platform desktop cleaner (Windows, macOS, Linux) that removes temp files, browser cache, npm/NuGet cache, OS update cache and the recycle bin. It runs portable with no installation and a Vietnamese/English interface.",
+    "de": "PC Cleanup ist ein plattformübergreifender Desktop-Reiniger (Windows, macOS, Linux), der temporäre Dateien, Browser-Cache, npm/NuGet-Cache, OS-Update-Cache und den Papierkorb entfernt. Portabel, ohne Installation, mit vietnamesischer/englischer Oberfläche.",
+    "es": "PC Cleanup es un limpiador de escritorio multiplataforma (Windows, macOS, Linux) que elimina archivos temporales, caché del navegador, caché npm/NuGet, caché de actualizaciones del sistema y la papelera. Se ejecuta sin instalación y con interfaz vietnamita/inglés.",
+    "fr": "PC Cleanup est un nettoyeur de bureau multiplateforme (Windows, macOS, Linux) qui supprime les fichiers temporaires, le cache du navigateur, le cache npm/NuGet, le cache des mises à jour du système et la corbeille. Portable, sans installation, avec une interface vietnamienne/anglaise.",
+    "ja": "PC Cleanup は Windows、macOS、Linux 対応のデスクトップクリーナーで、一時ファイル、ブラウザーのキャッシュ、npm/NuGet キャッシュ、OS 更新キャッシュ、ごみ箱を削除します。インストール不要のポータブル版で、ベトナム語/英語のインターフェースを備えています。",
+    "zh-CN": "PC Cleanup 是跨平台桌面清理工具（Windows、macOS、Linux），可清理临时文件、浏览器缓存、npm/NuGet 缓存、系统更新缓存和回收站。便携运行，无需安装，提供越南语/英语界面。"
   },
   "mousewheel-vba": {
     "vi": "MouseWheel for VBA là module VBA tự nhúng, bật cuộn con lăn cho ListBox, ComboBox, Frame và UserForm. Chỉ cần import một file .bas và thêm hai dòng lệnh; hỗ trợ Office 32/64-bit, không phụ thuộc thư viện MSForms.",
-    "en": "MouseWheel for VBA is a self-contained VBA module that enables mouse-wheel scrolling for ListBox, ComboBox, Frame and UserForm. Import one .bas file and add two lines; it supports 32/64-bit Office with no MSForms dependency."
+    "en": "MouseWheel for VBA is a self-contained VBA module that enables mouse-wheel scrolling for ListBox, ComboBox, Frame and UserForm. Import one .bas file and add two lines; it supports 32/64-bit Office with no MSForms dependency.",
+    "de": "MouseWheel for VBA ist ein eigenständiges VBA-Modul, das das Mausrad-Scrollen für ListBox, ComboBox, Frame und UserForm aktiviert. Eine .bas-Datei importieren und zwei Zeilen hinzufügen; unterstützt Office 32/64-Bit ohne MSForms-Abhängigkeit.",
+    "es": "MouseWheel for VBA es un módulo VBA autónomo que activa el desplazamiento con la rueda del ratón en ListBox, ComboBox, Frame y UserForm. Importa un archivo .bas y añade dos líneas; compatible con Office de 32/64 bits sin dependencia de MSForms.",
+    "fr": "MouseWheel for VBA est un module VBA autonome qui active le défilement à la molette pour ListBox, ComboBox, Frame et UserForm. Importez un fichier .bas et ajoutez deux lignes ; prend en charge Office 32/64 bits sans dépendance MSForms.",
+    "ja": "MouseWheel for VBA は、ListBox、ComboBox、Frame、UserForm でマウスホイールスクロールを有効にする単体の VBA モジュールです。.bas ファイルを 1 つ読み込み、2 行追加するだけ。32/64 ビット Office に対応し、MSForms ライブラリに依存しません。",
+    "zh-CN": "MouseWheel for VBA 是独立的 VBA 模块，可为 ListBox、ComboBox、Frame 和 UserForm 启用鼠标滚轮滚动。导入一个 .bas 文件并添加两行代码即可；支持 32/64 位 Office，不依赖 MSForms。"
   },
   "ramcleaner-personal": {
     "vi": "RAMCleaner Personal giải phóng RAM standby/modified, nén bộ nhớ và dọn file tạm sau phiên làm việc dài. Chạy portable trên Windows, Linux và macOS; giấy phép cá nhân 1 thiết bị, cập nhật trọn đời.",
-    "en": "RAMCleaner Personal frees standby/modified RAM, compresses memory and cleans temp files after long sessions. It runs portable on Windows, Linux and macOS; the personal licence covers one device with lifetime updates."
+    "en": "RAMCleaner Personal frees standby/modified RAM, compresses memory and cleans temp files after long sessions. It runs portable on Windows, Linux and macOS; the personal licence covers one device with lifetime updates.",
+    "de": "RAMCleaner Personal befreit Standby-/Modified-RAM, komprimiert Speicher und löscht temporäre Dateien nach langen Sitzungen. Portabel unter Windows, Linux und macOS; die persönliche Lizenz gilt für ein Gerät mit Lifetime-Updates.",
+    "es": "RAMCleaner Personal libera RAM standby/modified, comprime la memoria y limpia archivos temporales tras sesiones largas. Portátil en Windows, Linux y macOS; licencia personal para un dispositivo con actualizaciones de por vida.",
+    "fr": "RAMCleaner Personal libère la RAM standby/modified, compresse la mémoire et nettoie les fichiers temporaires après une longue session. Portable sur Windows, Linux et macOS ; licence personnelle pour un appareil avec mises à jour à vie.",
+    "ja": "RAMCleaner Personal はスタンバイ/変更済み RAM を解放し、メモリを圧縮し、長時間の作業後に一時ファイルを掃除します。Windows、Linux、macOS でポータブルに動作し、個人ライセンスは 1 台、生涯アップデート付きです。",
+    "zh-CN": "RAMCleaner Personal 可释放待机/修改内存、压缩内存，并在长时间会话后清理临时文件。在 Windows、Linux 和 macOS 上便携运行；个人授权覆盖一台设备，含终身更新。"
   },
   "ramcleaner-earlybird": {
     "vi": "RAMCleaner Early Bird là giấy phép của RAMCleaner Personal với đầy đủ tính năng và cập nhật trọn đời, dùng trên Windows, Linux và macOS.",
-    "en": "RAMCleaner Early Bird is a RAMCleaner Personal licence with all features and lifetime updates, for Windows, Linux and macOS."
+    "en": "RAMCleaner Early Bird is a RAMCleaner Personal licence with all features and lifetime updates, for Windows, Linux and macOS.",
+    "de": "RAMCleaner Early Bird ist eine RAMCleaner-Personal-Lizenz mit allen Funktionen und Lifetime-Updates für Windows, Linux und macOS.",
+    "es": "RAMCleaner Early Bird es una licencia de RAMCleaner Personal con todas las funciones y actualizaciones de por vida para Windows, Linux y macOS.",
+    "fr": "RAMCleaner Early Bird est une licence RAMCleaner Personal avec toutes les fonctionnalités et les mises à jour à vie, pour Windows, Linux et macOS.",
+    "ja": "RAMCleaner Early Bird は、すべての機能と生涯アップデートを含む RAMCleaner Personal のライセンスです。Windows、Linux、macOS に対応します。",
+    "zh-CN": "RAMCleaner Early Bird 是 RAMCleaner Personal 的授权，包含全部功能和终身更新，适用于 Windows、Linux 和 macOS。"
   },
   "ramcleaner-business": {
     "vi": "RAMCleaner Business dành cho doanh nghiệp quản lý bộ nhớ trên nhiều máy: giấy phép 10 thiết bị, file cấu hình tập trung, script triển khai hàng loạt và hỗ trợ ưu tiên 1 năm.",
-    "en": "RAMCleaner Business is for enterprises managing memory across multiple machines: a 10-device licence, centralised config file, mass-deployment scripts and one year of priority support."
+    "en": "RAMCleaner Business is for enterprises managing memory across multiple machines: a 10-device licence, centralised config file, mass-deployment scripts and one year of priority support.",
+    "de": "RAMCleaner Business ist für Unternehmen, die Speicher auf mehreren Rechnern verwalten: Lizenz für 10 Geräte, zentrale Konfigurationsdatei, Skripte für die Massenbereitstellung und ein Jahr Prioritäts-Support.",
+    "es": "RAMCleaner Business está pensado para empresas que gestionan memoria en varios equipos: licencia para 10 dispositivos, archivo de configuración centralizado, scripts de despliegue masivo y un año de soporte prioritario.",
+    "fr": "RAMCleaner Business s'adresse aux entreprises qui gèrent la mémoire sur plusieurs machines : licence pour 10 appareils, fichier de configuration centralisé, scripts de déploiement de masse et un an de support prioritaire.",
+    "ja": "RAMCleaner Business は複数台のメモリを管理する企業向けです。10 台ライセンス、集中設定ファイル、一括展開スクリプト、1 年間の優先サポートが含まれます。",
+    "zh-CN": "RAMCleaner Business 面向管理多台机器内存的企业：10 台设备授权、集中配置文件、批量部署脚本和一年优先支持。"
   },
   "dotnet-sdk-portable-updater": {
     "vi": "Công cụ cài .NET SDK ở phạm vi người dùng, không cần quyền Administrator: tự đặt DOTNET_ROOT/PATH, xác minh SHA-512, kiểm tra chữ ký Authenticode và dọn SDK cũ.",
-    "en": "A user-scope .NET SDK installer that needs no Administrator rights: it sets DOTNET_ROOT/PATH, verifies SHA-512, checks the Authenticode signature and prunes old SDKs."
+    "en": "A user-scope .NET SDK installer that needs no Administrator rights: it sets DOTNET_ROOT/PATH, verifies SHA-512, checks the Authenticode signature and prunes old SDKs.",
+    "de": "Ein .NET-SDK-Installer im Benutzerbereich ohne Administratorrechte: Er setzt DOTNET_ROOT/PATH, prüft SHA-512 und die Authenticode-Signatur und entfernt alte SDKs.",
+    "es": "Un instalador de .NET SDK a nivel de usuario que no necesita permisos de administrador: configura DOTNET_ROOT/PATH, verifica SHA-512, comprueba la firma Authenticode y elimina SDK antiguos.",
+    "fr": "Un installateur de SDK .NET au niveau utilisateur, sans droits administrateur : il définit DOTNET_ROOT/PATH, vérifie SHA-512 et la signature Authenticode, et supprime les anciens SDK.",
+    "ja": "管理者権限不要でユーザー範囲にインストールする .NET SDK インストーラーです。DOTNET_ROOT/PATH を設定し、SHA-512 と Authenticode 署名を検証し、古い SDK を削除します。",
+    "zh-CN": "一款用户范围的 .NET SDK 安装工具，无需管理员权限：自动设置 DOTNET_ROOT/PATH，验证 SHA-512 和 Authenticode 签名，并清理旧版 SDK。"
   },
   "excel-trusted-locations-setup": {
     "vi": "Tiện ích thêm thư mục bạn chọn vào Trusted Locations của Excel để mở macro .xlsm bị chặn, có dry-run, hoàn tác, audit log và danh sách trusted-locations trực tiếp; không cần quyền Administrator.",
-    "en": "A utility that adds the folders you choose to Excel Trusted Locations to unblock macros in .xlsm files, with dry-run, undo, an audit log and a live trusted-locations list; no Administrator rights needed."
+    "en": "A utility that adds the folders you choose to Excel Trusted Locations to unblock macros in .xlsm files, with dry-run, undo, an audit log and a live trusted-locations list; no Administrator rights needed.",
+    "de": "Ein Hilfsprogramm, das ausgewählte Ordner zu den Trusted Locations von Excel hinzufügt, um blockierte .xlsm-Makros freizuschalten – mit Dry-Run, Rückgängig, Audit-Log und Live-Liste; keine Administratorrechte nötig.",
+    "es": "Una utilidad que añade las carpetas que elijas a las ubicaciones de confianza de Excel para desbloquear macros .xlsm, con vista previa, deshacer, registro de auditoría y lista en vivo; sin permisos de administrador.",
+    "fr": "Un utilitaire qui ajoute les dossiers choisis aux emplacements approuvés d'Excel pour débloquer les macros .xlsm, avec aperçu, annulation, journal d'audit et liste en direct ; aucun droit administrateur requis.",
+    "ja": "選択したフォルダーを Excel の信頼できる場所に追加し、ブロックされた .xlsm マクロを解除するユーティリティです。ドライラン、元に戻す、監査ログ、ライブ一覧を備え、管理者権限は不要です。",
+    "zh-CN": "一款将选定文件夹加入 Excel 受信任位置以解锁 .xlsm 宏的工具，支持预演、撤销、审计日志和实时列表；无需管理员权限。"
   },
   "spark-capacity-tester-pro": {
     "vi": "Spark Capacity Tester đo dung lượng thật của USB, thẻ nhớ và ổ đĩa bằng cách ghi rồi đọc lại dữ liệu và dò ranh giới; 5 chế độ test, kết luận PASS/FAIL và chứng nhận TCT_CERT. Portable Windows 10/11 x64, không cần cài đặt.",
-    "en": "Spark Capacity Tester measures the real capacity of USB sticks, memory cards and disks by writing and reading data back and probing boundaries; five test modes, a PASS/FAIL verdict and a TCT_CERT certificate. Portable Windows 10/11 x64, no installation."
+    "en": "Spark Capacity Tester measures the real capacity of USB sticks, memory cards and disks by writing and reading data back and probing boundaries; five test modes, a PASS/FAIL verdict and a TCT_CERT certificate. Portable Windows 10/11 x64, no installation.",
+    "de": "Spark Capacity Tester misst die echte Kapazität von USB-Sticks, Speicherkarten und Laufwerken durch Schreiben und Rücklesen sowie Grenztests; fünf Testmodi, PASS/FAIL-Ergebnis und TCT_CERT-Bescheinigung. Portabel für Windows 10/11 x64, keine Installation.",
+    "es": "Spark Capacity Tester mide la capacidad real de USB, tarjetas de memoria y discos escribiendo y leyendo datos y sondeando límites; cinco modos, resultado PASS/FAIL y certificado TCT_CERT. Portátil para Windows 10/11 x64, sin instalación.",
+    "fr": "Spark Capacity Tester mesure la capacité réelle des clés USB, cartes mémoire et disques en écrivant puis relisant des données et en sondant les limites ; cinq modes, verdict PASS/FAIL et certificat TCT_CERT. Portable Windows 10/11 x64, sans installation.",
+    "ja": "Spark Capacity Tester は、データの書き込みと読み戻し、境界のプローブによって USB メモリ、メモリーカード、ディスクの実容量を測定します。5 つのテストモード、PASS/FAIL 判定、TCT_CERT 証明書を備えた Windows 10/11 x64 用ポータブル版で、インストールは不要です。",
+    "zh-CN": "Spark Capacity Tester 通过写入并回读数据、探测边界来测量 U 盘、存储卡和磁盘的真实容量；提供五种测试模式、PASS/FAIL 结论和 TCT_CERT 证书。Windows 10/11 x64 便携版，无需安装。"
   }
 }
