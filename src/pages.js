@@ -689,20 +689,110 @@ const breadcrumbSchema = (product, lang = "vi") => {
  * highest-yield thing on the page for an assistant: it is the shape of text these
  * systems quote, and it is the shape they can verify against the page itself.
  */
+// Product-page FAQ prose per shipped locale. The locale assets' faq.q*/faq.a*
+// keys describe a different set of questions (how to buy, lost lookup code), so
+// reusing them here would answer the wrong question. These five questions are the
+// ones a buyer asks before paying; every locale gets its own wording rather than
+// an English/Vietnamese fallback under localized chrome.
+const PRODUCT_FAQ_TEXT = {
+  vi: {
+    q1: "Tôi nhận hàng bằng cách nào?",
+    a1: () => "PayPal: mã tra cứu và link tải gửi qua email ngay. Chuyển khoản: gửi sau khi giao dịch được xác nhận, thường trong giờ làm việc.",
+    q2: "Tải được mấy lần?",
+    a2: () => "Bạn tự tạo link tải mới bất cứ lúc nào bằng mã tra cứu. Link có thời hạn ngắn nhưng không giới hạn số lần tạo.",
+    q3: "Phần mềm chạy trên nền tảng nào?",
+    a3: (product) => `${product.platform || "Windows"}. ${product.requirements || ""}`.trim(),
+    q4: "Nếu file lỗi?",
+    a4: () => `Liên hệ ${env.email.supportEmail} kèm mã đơn. Chúng tôi hoàn tiền hoặc gửi lại bản sửa theo chính sách hoàn tiền.`,
+    q5: "Tôi có bao lâu để thanh toán?",
+    a5: (hours) => `Đơn chưa thanh toán bị hủy sau ${hours} giờ, nên thanh toán trong khoảng đó là an toàn.`,
+  },
+  en: {
+    q1: "How do I receive the file?",
+    a1: () => "PayPal: the lookup code and download link are emailed immediately. Bank transfer: sent once the transfer is confirmed, usually within business hours.",
+    q2: "How many times can I download it?",
+    a2: () => "As many as you like. The lookup code in your email makes a fresh download link on demand; links expire quickly, the number of downloads does not.",
+    q3: "Which platforms does it run on?",
+    a3: (product) => `${product.platform || "Windows"}. ${product.requirements || ""}`.trim(),
+    q4: "What if the file is broken?",
+    a4: () => `Email ${env.email.supportEmail} with your order code and the file is replaced or refunded under the Refund Policy.`,
+    q5: "How long do I have to pay?",
+    a5: (hours) => `An unpaid order is cancelled after ${hours} hours, so pay inside that window and nothing happens to it.`,
+  },
+  de: {
+    q1: "Wie erhalte ich die Datei?",
+    a1: () => "PayPal: Suchcode und Download-Link werden sofort per E-Mail gesendet. Bei Banküberweisung erfolgen sie nach Bestätigung der Überweisung, üblicherweise zu Geschäftszeiten.",
+    q2: "Wie oft kann ich die Datei herunterladen?",
+    a2: () => "So oft Sie möchten. Der Suchcode in Ihrer E-Mail erstellt bei Bedarf einen neuen Download-Link. Links laufen schnell ab, die Anzahl der Downloads nicht.",
+    q3: "Auf welchen Plattformen läuft die Software?",
+    a3: (product) => `${product.platform || "Windows"}. ${product.requirements || ""}`.trim(),
+    q4: "Was, wenn die Datei defekt ist?",
+    a4: () => `Senden Sie eine E-Mail an ${env.email.supportEmail} mit Ihrem Bestellcode; die Datei wird ersetzt oder gemäß der Rückerstattungsrichtlinie erstattet.`,
+    q5: "Wie lange habe ich Zeit zu zahlen?",
+    a5: (hours) => `Eine unbezahlte Bestellung wird nach ${hours} Stunden storniert — zahlen Sie innerhalb dieser Frist, dann passiert nichts.`,
+  },
+  es: {
+    q1: "¿Cómo recibo el archivo?",
+    a1: () => "PayPal: el código de consulta y el enlace de descarga se envían de inmediato por correo. Transferencia bancaria: se envían cuando se confirma la transferencia, normalmente en horario laboral.",
+    q2: "¿Cuántas veces puedo descargarlo?",
+    a2: () => "Tantas como quieras. El código de consulta de tu correo crea un enlace de descarga nuevo cuando lo necesites; los enlaces caducan pronto, el número de descargas no.",
+    q3: "¿En qué plataformas funciona?",
+    a3: (product) => `${product.platform || "Windows"}. ${product.requirements || ""}`.trim(),
+    q4: "¿Qué pasa si el archivo está dañado?",
+    a4: () => `Escribe a ${env.email.supportEmail} con tu código de pedido; sustituimos el archivo o reembolsamos según la política de reembolso.`,
+    q5: "¿Cuánto tiempo tengo para pagar?",
+    a5: (hours) => `Un pedido sin pagar se cancela a las ${hours} horas; paga dentro de ese plazo y no pasará nada.`,
+  },
+  fr: {
+    q1: "Comment recevez-vous le fichier ?",
+    a1: () => "PayPal : le code de recherche et le lien de téléchargement sont envoyés immédiatement par e-mail. Virement bancaire : envoyés une fois le virement confirmé, généralement pendant les heures ouvrées.",
+    q2: "Combien de fois puis-je télécharger ?",
+    a2: () => "Autant de fois que vous le souhaitez. Le code de recherche dans votre e-mail crée un nouveau lien de téléchargement à la demande ; les liens expirent rapidement, pas le nombre de téléchargements.",
+    q3: "Sur quelles plateformes fonctionne-t-il ?",
+    a3: (product) => `${product.platform || "Windows"}. ${product.requirements || ""}`.trim(),
+    q4: "Que faire si le fichier est défectueux ?",
+    a4: () => `Envoyez un e-mail à ${env.email.supportEmail} avec votre code de commande ; le fichier sera remplacé ou remboursé selon la politique de remboursement.`,
+    q5: "Combien de temps ai-je pour payer ?",
+    a5: (hours) => `Une commande non payée est annulée après ${hours} heures : payez dans ce délai et rien ne sera annulé.`,
+  },
+  ja: {
+    q1: "ファイルはどう受け取りますか？",
+    a1: () => "PayPal：照会コードとダウンロードリンクはすぐにメールで送信されます。銀行振込：振込が確認され次第、通常の営業時間内に送信します。",
+    q2: "何回ダウンロードできますか？",
+    a2: () => "何回でも可能です。メールの照会コードでいつでも新しいダウンロードリンクを作成できます。リンクは短期間で失効しますが、ダウンロード回数に制限はありません。",
+    q3: "どのプラットフォームで動きますか？",
+    a3: (product) => `${product.platform || "Windows"}. ${product.requirements || ""}`.trim(),
+    q4: "ファイルが壊れていたら？",
+    a4: () => `注文コードを添えて ${env.email.supportEmail} までメールしてください。返金ポリシーに従って交換または返金します。`,
+    q5: "支払い期限はどのくらいですか？",
+    a5: (hours) => `未払いの注文は ${hours} 時間後にキャンセルされます。期限内に支払えば何も起こりません。`,
+  },
+  "zh-CN": {
+    q1: "我如何收到文件？",
+    a1: () => "PayPal：查询码和下载链接会立即通过邮件发送。银行转账：转账确认后发送，通常在工作时间内。",
+    q2: "可以下载多少次？",
+    a2: () => "不限次数。邮件中的查询码可随时生成新的下载链接；链接很快过期，但下载次数不限。",
+    q3: "支持哪些平台？",
+    a3: (product) => `${product.platform || "Windows"}. ${product.requirements || ""}`.trim(),
+    q4: "文件损坏怎么办？",
+    a4: () => `请将订单代码发送至 ${env.email.supportEmail}，我们会按退款政策更换文件或退款。`,
+    q5: "我需要多久内付款？",
+    a5: (hours) => `未付款订单将在 ${hours} 小时后取消；请在期限内付款，订单不会受影响。`,
+  },
+};
+
 const faqSchema = (product, lang = "vi") => {
+  const table = PRODUCT_FAQ_TEXT[lang] || PRODUCT_FAQ_TEXT.en;
+  // Use the same localized product the page body renders: a French answer must
+  // not quote the Vietnamese requirements column after a French question.
+  const shown = localize(product, lang);
   const window = env.orders.paymentWindowHours;
-  const entries = lang === "vi" ? [
-    ["Tôi nhận hàng bằng cách nào?", "PayPal: mã tra cứu và link tải gửi qua email ngay. Chuyển khoản: gửi sau khi giao dịch được xác nhận, thường trong giờ làm việc."],
-    ["Tải được mấy lần?", "Bạn tự tạo link tải mới bất cứ lúc nào bằng mã tra cứu. Link có thời hạn ngắn nhưng không giới hạn số lần tạo."],
-    ["Phần mềm chạy trên nền tảng nào?", `${product.platform || "Windows"}. ${product.requirements || ""}`.trim()],
-    ["Nếu file lỗi?", `Liên hệ ${env.email.supportEmail} kèm mã đơn. Chúng tôi hoàn tiền hoặc gửi lại bản sửa theo chính sách hoàn tiền.`],
-    ["Tôi có bao lâu để thanh toán?", `Đơn chưa thanh toán bị hủy sau ${window} giờ, nên thanh toán trong khoảng đó là an toàn.`],
-  ] : [
-    ["How do I receive the file?", "PayPal: the lookup code and download link are emailed immediately. Bank transfer: sent once the transfer is confirmed, usually within business hours."],
-    ["How many times can I download it?", "As many as you like. The lookup code in your email makes a fresh download link on demand; links expire quickly, the number of downloads does not."],
-    ["Which platforms does it run on?", `${product.platform || "Windows"}. ${product.requirements || ""}`.trim()],
-    ["What if the file is broken?", `Email ${env.email.supportEmail} with your order code and the file is replaced or refunded under the Refund Policy.`],
-    ["How long do I have to pay?", `An unpaid order is cancelled after ${window} hours, so pay inside that window and nothing happens to it.`],
+  const entries = [
+    [table.q1, table.a1()],
+    [table.q2, table.a2()],
+    [table.q3, table.a3(shown)],
+    [table.q4, table.a4()],
+    [table.q5, table.a5(window)],
   ];
   return {
     "@type": "FAQPage",
@@ -2366,9 +2456,10 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   };
   // Non-vi pages render the USD-converted price so a foreign reader sees the
   // amount in the currency they expect to pay in. VND shelf price never moves.
-  const priceLabel = lang !== "vi" && product.currency === "VND"
-    ? money(Number(product.price) / usdRate(), "USD")
-    : money(product.price, product.currency);
+  const displayPrice = (item) => lang !== "vi" && item.currency === "VND"
+    ? money(Number(item.price) / usdRate(), "USD")
+    : money(item.price, item.currency);
+  const priceLabel = displayPrice(product);
   // The headline leads with what someone types into a search box, not with the
   // product's own name, which nobody outside this site has heard of. The two are
   // the same sentence read differently: "bật macro Excel" is the problem, "Excel
@@ -2459,7 +2550,7 @@ ${faq.mainEntity.map((entry) => `<dt>${esc(entry.name)}</dt><dd>${esc(entry.acce
 </section>
 ${reviews.length ? `<section class="detail-block reviews"><h2>${esc(copy.reviewsHeading)}</h2><ul class="review-list">${reviews.map((review) => `<li><p>${esc(review.body)}</p><small>${esc(review.authorName || copy.anonymous)}</small></li>`).join("")}</ul></section>` : ""}
 </article>
-${related && related.length ? `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${related.map((entry) => `<a class="related-card" href="${esc(absolute(productUrl(entry.slug, lang)))}"><b>${esc(entry.name)}</b><span>v${esc(entry.version)} · ${esc(entry.platform || "Windows")}</span><span>${esc(money(entry.price, entry.currency))}</span></a>`).join("")}</div></section>` : `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${esc(copy.loading)}</div></section>`}
+${related && related.length ? `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${related.map((entry) => { const shown = localize(entry, lang); return `<a class="related-card" href="${esc(absolute(productUrl(entry.slug, lang)))}"><b>${esc(shown.name)}</b><span>v${esc(shown.version)} · ${esc(shown.platform || "Windows")}</span><span>${esc(displayPrice(entry))}</span></a>`; }).join("")}</div></section>` : `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${esc(copy.loading)}</div></section>`}
 </main>
 ${footerBar("", copy, homePrefix, lang)}
 <!-- related-loader: client fallback only; the server renders real cards above -->
