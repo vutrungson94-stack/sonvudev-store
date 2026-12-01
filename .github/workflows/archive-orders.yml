@@ -4,8 +4,9 @@
 #
 # Chạy vào lúc 00:00 UTC hằng ngày. Cần repo variable:
 #   ORDERS_URL = https://<domain>/api/admin/orders  (không kèm query string)
-# Cần repo secret:
-#   ADMIN_API_TOKEN = token admin gọi API
+# Cần repo secrets:
+#   RENDER_API_KEY, RENDER_SERVICE_ID - ADMIN_API_TOKEN được đọc từ Render lúc
+#   chạy (rotate-admin-token.yml xoay hằng tháng), không lưu thành GitHub secret.
 #
 # Thứ tự bắt buộc: fetch đủ các trang -> lọc -> đăng Release -> XOÁ. Nếu bước đăng
 # Release fail, job dừng và KHÔNG xoá gì (xem test/order-archive.test.js).
@@ -31,8 +32,18 @@ jobs:
     timeout-minutes: 10
     env:
       ORDERS_URL: ${{ vars.ORDERS_URL }}
-      ADMIN_API_TOKEN: ${{ secrets.ADMIN_API_TOKEN }}
+      # Render is the source of truth: rotate-admin-token.yml rolls the token
+      # there monthly. A GitHub secret goes stale after the first rotation and
+      # made ops:catalog:apply fail with 401; read the current value instead.
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
     steps:
+      - uses: actions/checkout@v5
+      - name: read the current admin token from Render
+        env:
+          KEY: ADMIN_API_TOKEN
+          OUTPUT_NAME: ADMIN_API_TOKEN
+        run: node scripts/gha-read-render-secret.mjs --required
       - name: Kiểm tra biến/bí mật bắt buộc
         run: |
           if [ -z "${ORDERS_URL:-}" ]; then

@@ -71,3 +71,13 @@ verified:
   - cmd: "_Build/gbuild.ps1 -Project . -NonInteractive"
     result: "PASS exit 0; security/SAST/policy; artifact"
   - note: "KHÔNG claim L4/L5 đạt; KHÔNG claim `rate_limit_touch` đã apply/verify trên Supabase live; fallback an toàn; owner cần db:migrate:apply + test staging."
+
+## Addendum 2026-12-01 — các wave sau plan gốc
+
+Các wave tiếp theo trong ngày vẫn đi chung nguyên tắc của plan này (không hạ gate, không tự chứng nhận, bằng chứng bằng lệnh chạy được):
+
+- **Free product flow:** `isFreeProduct`/`freeLabel` là nguồn duy nhất cho giá và luồng mua. `price: 0`/`free: true` → "Miễn phí/Free" trên grid, trang sản phẩm, related, OG; CTA và `?buy=` deep link → `/free`; paid vẫn `/?buy=<id>` → PayPal/MoMo. `spark-capacity-tester-pro` đã set `price: 0`, `free: true`.
+- **GMC feed:** dùng cùng cờ free (`0.00 <currency>`), TTL edge route `/merchant-feed.tsv` giảm 3600 → 60s. Live feed đã trả `0.00 VND`.
+- **Auto catalogue sync:** job `sync-catalog` (`checks.yml`) chạy `ops:catalog:apply` → `catalog:parity` → `cache:purge` trên `main`, trước `deployed-site`. PR là no-op. `archive-orders.yml` dùng cùng cơ chế đọc token.
+- **Token rotation:** `rotate-admin-token.yml` giữ nguyên, vẫn xoay/verify/rollback trên Render. CI không còn đọc GitHub secret `ADMIN_API_TOKEN` (bị cũ gây 401 lần đầu); cả hai job đọc token từ Render bằng `gha-read-render-secret.mjs --required`.
+- **Verification cuối ngày:** `npm test` 824/824 (126 file); lint 274; audit 35 nhóm/0; case 498/289; workflow 9; `npm run build` PASS; `_Tests`/`_Build` exit 0; `npm run catalog:parity` PASS trên live (8 sản phẩm). Không claim L4/L5 đạt.

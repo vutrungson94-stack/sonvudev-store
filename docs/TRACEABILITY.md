@@ -14,7 +14,7 @@ ghi thẳng khi chưa có test.
 | 5 | Giá trong feed/schema = giá niêm yết VND của sản phẩm, không quy đổi USD hardcode (`AGENTS.md` §4, GMC) | `test/merchant-policy.test.js`, `test/merchant-feed.test.js` | — |
 | 6 | Không `AggregateRating`/sao tự thu thập (`AGENTS.md` §4, `docs/ADR/0003`) | `test/review.test.js` | — |
 | 7 | `merchant-policy`: không scarcity/discount claims trong product data/blog/locales; checkout hiển thị giá trước khi cam kết (`AGENTS.md` §4) | `test/merchant-policy.test.js` | — |
-| 8 | Repo ↔ live parity: product data/copy phải kết thúc bằng `ops:catalog:apply` (`WORKFLOW §7.6`, `AGENTS.md` §4) | quy trình §7.6; không có test tự động (cần admin token live) | Lý do không test: test sẽ ghi live thật; thay bằng bước bắt buộc trong WORKFLOW |
+| 8 | Repo ↔ live parity: product data/copy phải được apply lên Supabase (`WORKFLOW §7.6`, `AGENTS.md` §4) | `test/catalog-parity.test.js`, `npm run catalog:parity`, job `sync-catalog` trong `checks.yml` | Từ 2026-12-01 CI tự apply trên `main`, verify giá repo/live rồi purge edge; local chỉ dry-run bằng `npm run ops:catalog` |
 | 9 | Refund story một câu chuyện: contact/FAQ/checkout không hứa hoàn tiền "mua nhầm" khác `refund.html` (`AGENTS.md` §4) | `test/merchant-policy.test.js`, `test/refund.test.js` | — |
 | 10 | Không redirect theo ngôn ngữ trình duyệt; locale prefix thắng storage (`WORKFLOW.md` §7.5) | `test/blog.test.js` | — |
 | 11 | Stylesheet được inline; preload font đúng 4 subset; `font-display: optional` (`WORKFLOW.md` §7.5) | `test/pwa-and-fonts.test.js`, `test/font-preload.test.js`, `test/font-coverage.test.js`, `test/styles-min.test.js` | — |
@@ -30,6 +30,9 @@ ghi thẳng khi chưa có test.
 | 21 | Mọi link trong chrome đã localized phải có route `/<lang>/…` trả 200 và render đúng ngôn ngữ từ server, kể cả khối liên hệ trong footer/about (`AGENTS.md` §4, `WORKFLOW.md` §7.5) | `test/static-localized.test.js`, `test/footer-contact-i18n.test.js`, `test/contact-i18n.test.js` | Bao gồm `/en/lookup` (từng 404) và đoạn `about.contactNote` (từng là tiếng Việt trên trang Anh) |
 | 22 | Chỉ xoá đơn hàng sau khi bản lưu GitHub Release đã tạo; xoá phải admin-only và idempotent (`QUALITY-L4-L5-BACKLOG`, 2026-11-29) | `test/order-archive.test.js` | Test tĩnh đọc workflow để khoá thứ tự release → delete |
 | 23 | SLO có một nguồn (`scripts/lib/slo.mjs`), không được có số 99.9%/500 ms đi ngang (`SLA.md`, `services/sonvudev-store.json`) | `npm run catalog:check`, `npm run slo:check` | Gate/artifact, chưa có unit test riêng; artifact `metrics-service-catalog.json` được sinh lại từ `services/` |
+| 24 | Sản phẩm `price: 0`/`free` hiển thị "Miễn phí/Free" ở grid, trang sản phẩm, related và OG, và CTA dẫn tới `/free` (`HANDOFF-2026-12-01`) | `test/free-price.test.js`, `test/purchase-link-contract.test.js` | Paid product vẫn dùng `/?buy=<id>` → PayPal/MoMo; `?buy=<free-id>` redirect `/free` |
+| 25 | Giá trong `/merchant-feed.tsv` lấy từ cùng cờ free với web; cache edge ngắn để GMC thấy giá mới (`docs/HANDOFF-2026-12-01.md`) | `test/merchant-feed.test.js`, `test/free-price.test.js` | Feed free = `0.00 VND`; nếu GMC từ chối giá 0 → quyết định loại sản phẩm mồi khỏi feed |
+| 26 | CI đọc `ADMIN_API_TOKEN` hiện tại từ Render, không dùng GitHub secret đã cũ sau khi xoay (`rotate-admin-token.yml`) | `test/checks-workflow.test.js` |Áp dụng cho `sync-catalog` và `archive-orders`; Rotate vẫn xoay/verify/rollback trên Render như cũ |
 
 ## Vòng phản hồi lỗi → phòng ngừa
 

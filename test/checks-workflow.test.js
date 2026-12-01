@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 // The shop's test environment, applied before anything imports src/ — config.js
@@ -151,4 +151,14 @@ test('sync-catalog lấy admin token từ Render, không dùng GitHub secret đ�
   assert.match(yaml, /npm run ops:catalog:apply/);
   assert.match(yaml, /npm run catalog:parity/);
   assert.match(yaml, /npm run cache:purge/);
+});
+
+test('không workflow nào dùng GitHub secret ADMIN_API_TOKEN đã cũ sau khi xoay', async () => {
+  const dir = path.join(root, '.github', 'workflows');
+  const files = (await readdir(dir)).filter((name) => name.endsWith('.yml'));
+  for (const name of files) {
+    const source = await readFile(path.join(dir, name), 'utf8');
+    assert.doesNotMatch(source, /ADMIN_API_TOKEN:\s*\$\{\{\s*secrets\.ADMIN_API_TOKEN\s*\}\}/,
+      `${name}: GitHub secret ADMIN_API_TOKEN cũ sau khi rotate-admin-token.yml xoay trên Render`);
+  }
 });

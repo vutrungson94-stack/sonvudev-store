@@ -116,9 +116,10 @@ Before `_Sync`/push you MUST read this list. Anything on it is a past production
 - **No redirect based on browser language.** `public/lang-detect.js` follows only a **stored** choice (`sonvudev_lang`, set when the reader picks a language) and never `navigator.language`. The browser-language version answered the first request from a fresh en-US browser — every crawler, Lighthouse and PageSpeed Insights run — with a redirect from `/blog` to `/en/blog`, so the Vietnamese page could not be audited and hreflang's `x-default` disagreed with what the tool saw. A locale-prefixed URL always wins over storage. `test/blog.test.js` covers the three cases (fresh browser, stored choice, prefixed URL).
 - **Localized chrome links must have a matching localized route and server-rendered copy.** `headerNav()`/`footerLinks()` prefix every internal link with the page's locale, so a page that is linked from a localized footer has to exist under `/<lang>/…`: `/en/lookup` used to 404 because only `/lookup` was registered. A localized static page also has to be in **both** `STATIC_PAGES` and `STATIC_META` in `src/pages.js`, otherwise `localizeStaticHtml()` skips it and the server sends Vietnamese bytes for i18n.js to replace after load (layout shift plus a translated URL with untranslated HTML). Product-page footers take the locale as an explicit argument — never infer it from the copy object. Kept by `test/static-localized.test.js` and `test/footer-contact-i18n.test.js`.
 - **Repo ↔ live parity.** Product data/copy lives in two places: `data/products.json`
-  (repo) and Supabase (live). Any edit to product data/copy must end with
-  `npm run ops:catalog:apply` and a live check (`GET /api/products`, product page,
-  `/merchant-feed.tsv`). See §7.6.
+  (repo) and Supabase (live). On `main` the `sync-catalog` CI job now applies the
+  repo catalogue automatically, verifies price parity (`npm run catalog:parity`)
+  and purges the edge so pages and `/merchant-feed.tsv` stop serving old prices.
+  Locally you can still dry-run with `npm run ops:catalog`; see §7.6.
 - **A metric that is not measured is `null`, not `0`.** `scripts/metrics.mjs` used to coerce a missing value to `0`, which reported a perfect escape rate and an instant lead time on a project that had measured neither. A `null` is skipped in the baseline comparison and printed as "chua do duoc". Never reintroduce `?? 0` for a measurement.
 - **CSP keeps a fresh per-response nonce in `script-src`, never `unsafe-inline`.** When Bot Management's JavaScript Detections are on, Cloudflare injects an inline loader into HTML; its hash embeds the ray id, so it cannot be allowlisted. Cloudflare parses the nonce from the CSP response header and stamps it onto the injected script. `test/ai-discovery.test.js` fails without the nonce or if it repeats across responses. Do not add inline `<script>` to a template and do not disable the nonce to "simplify" the header. Since 2026-11-20 JSD is off at the zone (`bot_management.enable_js=false`), so public HTML is not injected and stays Brotli-compressible; the nonce remains as defence in depth for any response where Cloudflare still injects.
 
@@ -135,11 +136,17 @@ prices, features, requirements, images — you MUST:
 
 1. Edit the source of truth: `data/products.json` (and the locale assets). Never
    hand-edit Supabase or the admin panel first; the repo stays the authority.
-2. Run `npm run ops:catalog` (dry-run) and read the diff it prints.
-3. Run `npm run ops:catalog:apply` to push the same data to the live admin API.
+2. Locally run `npm run ops:catalog` (dry-run) and read the diff it prints.
+3. On `main`, the `sync-catalog` CI job (in `checks.yml`) does the apply, the parity
+   gate and the purge for you. It reads the **current** `ADMIN_API_TOKEN` from
+   Render — not the GitHub secret, which goes stale after the monthly rotation —
+   and fails loudly if that read fails. `deployed-site` waits for this job before
+   running `seo:check`.
 4. Verify the live result matches the repo, field for field:
    - `GET /api/products` — badge/shortDescription/seoDescription/features/version/price.
    - The rendered product page and `/merchant-feed.tsv`.
+   - `npm run catalog:parity` compares every active product's price between the
+     repo and `/api/products` and fails on a mismatch or missing live product.
    If any field differs, do not stop — resolve it or write down exactly what
    diverges and why, in the change-plan.
 5. If the change is not product data (stylesheet, routes, infra), say

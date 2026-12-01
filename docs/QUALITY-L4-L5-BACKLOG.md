@@ -141,14 +141,22 @@ L5-local**, chưa có SCAMPI và chưa có chu kỳ đo cải tiến đầy đ�
 - [ ] Gán label `escaped-defect`/`caught-defect` cho GitHub Issues và đóng 4 CAR Open + postmortem GMC.
 - [ ] Apply `acquire_sweeper_lock()` lên Supabase và bật `ORDER_SWEEPER_LOCK_ENABLED=1`.
 - [ ] GSC Validate fix, GMC verification, fix blog `/fr/`.
-- [ ] Chọn 1 tool free để phân phối cộng đồng sau khi có mồi.
+- [ ] Quyết định distribution/nurture cho free tool: email capture đã live, vẫn cần kênh phân phối + chuỗi email — việc chủ sở hữu.
+- [ ] Rotate Cloudflare token đã bị in ra log ngày 2026-12-01 (Render/CI đọc giá trị mới sau khi roll).
 
-## Vẫn còn mở sau 2026-11-29
+## Đợt 2026-12-01 (sau handoff) — đã đóng bằng code
 
-- [ ] 5 GitHub secrets, MX `hello@sonvudev.com`, rotate Cloudflare token đã lộ,
-      xác minh GMC/GSC, upgrade Render/starter, SMTP, code signing — việc chủ sở hữu.
+- [x] **L4 burn-rate/error budget**: `summarizeErrorBudget`, `npm run slo:burn-rate`, CI + metrics-trends; unknown/partial vẫn unknown.
+- [x] **L5 CAR strictness**: `lintCarRecords`, `requireFields`, legacy grandfathered, car-gate bật.
+- [x] **Scaling**: shared rate-limit nguyên tử (`rate_limit_touch` + fallback), Permissions-Policy mở rộng, CI wiring cho spc/defect/postmortem/golden/catalog.
+- [x] **Free product flow**: `isFreeProduct`/`freeLabel` dùng chung; giá "Miễn phí/Free" + CTA `/free` ở grid/trang sản phẩm/related/OG; `?buy=<free-id>` redirect `/free`; `spark-capacity-tester-pro` set `price: 0`, `free: true`.
+- [x] **GMC feed**: giá free = `0.00 VND`, cache route 60s thay vì 3600s.
+- [x] **Repo → Supabase auto-sync**: job `sync-catalog` trên `main` chạy `ops:catalog:apply` → `catalog:parity` → `cache:purge`, đọc admin token từ Render (không dùng GitHub secret đã cũ), `deployed-site` đợi job này; `archive-orders.yml` cũng đọc từ Render. Rotation giữ nguyên trên Render.
+
+## Vẫn còn mở sau 2026-11-29 (cập nhật 2026-12-01)
+
+- [ ] MX `hello@sonvudev.com`, SMTP, code signing, upgrade Render/starter, xác minh GMC/GSC — việc chủ sở hữu. **Không cần GitHub secret `ADMIN_API_TOKEN` nữa** vì CI đọc từ Render.
 - [ ] `npm run slo:ingest` thật (cần `RENDER_API_KEY`/`RENDER_SERVICE_ID`);
       5/7 SLO vẫn `unknown`; SPC `n=12` < 25; escape rate vẫn `null`.
-- [ ] Tách `app.js` (dynamic import), shared rate-limit nguyên tử, invalidation
-      tập trung giữa Fly/Render — làm wave riêng, có smoke mua hàng trên staging.
+- [ ] Tách `app.js` (dynamic import), invalidation tập trung giữa Fly/Render — làm wave riêng, có smoke mua hàng trên staging. (Shared rate-limit nguyên tử đã làm; restore drill đã chạy PASS.)
 - [ ] SCAMPI độc lập + chủ dự án thứ hai ratify baseline — rào tổ chức, không phải code.

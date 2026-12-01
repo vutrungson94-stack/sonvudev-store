@@ -31,8 +31,8 @@ Chi tiết: `docs/rca/2026-11-14-gmc-misrepresentation.md`, `postmortems/2026-11
 
 **Hành động bắt buộc sau khi deploy code:**
 
-1. `npm run ops:catalog` (dry-run, đọc diff) rồi `npm run ops:catalog:apply`.
-2. Đối chiếu live: `GET /api/products` khớp `data/products.json` từng field (badge, shortDescription, seoDescription, features, version, price); kiểm tra `/merchant-feed.tsv` và trang sản phẩm live.
+1. `npm run ops:catalog` (dry-run, đọc diff). Từ 2026-12-01, trên `main` bước apply không còn là việc thủ công: job `sync-catalog` trong `checks.yml` chạy `ops:catalog:apply`, rồi `npm run catalog:parity` và purge edge trước khi `deployed-site`/`seo:check` chạy. Local vẫn có thể chạy `npm run ops:catalog:apply` bằng tay nếu cần (token admin đọc từ Render).
+2. Đối chiếu live: `GET /api/products` khớp `data/products.json` từng field (badge, shortDescription, seoDescription, features, version, price); kiểm tra `/merchant-feed.tsv` và trang sản phẩm live. Với giá, `npm run catalog:parity` là gate tự động so theo slug; sản phẩm free (`price: 0`) phải ra `0.00 VND` trong feed.
 3. GSC: Inspect URL + “Validate fix” cho 3 URL bị flag; chạy lại xác minh doanh nghiệp (`answer/17123828`). Chỉ kháng nghị khi các bước 1–3 xanh.
 4. Render env (ngoài repo, không đổi trong file gitignored): `SUPPORT_EMAIL=hello@sonvudev.com` phải khớp contact/schema/FAQ; `BRAND_LEGAL_ENTITY`, `BRAND_ADDRESS`, `BRAND_PHONE` khớp giấy tờ.
 

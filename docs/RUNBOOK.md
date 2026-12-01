@@ -272,7 +272,7 @@ Log Caddy và log ứng dụng nằm ngoài `ReadWritePaths`, hãy kiểm tra `d
      về token cũ + redeploy + email cảnh báo (email nói rõ rollback thành công hay thất bại).
   5. Sau email, cập nhật token trong admin panel / bookmark / script ở máy của bạn.
   6. Chạy thử trước khi tin cậy: Actions → `rotate-admin-token` → "Run workflow".
-     Kiểm tra `gh secret list` trước: repo hiện chỉ có `APP_URL`, còn 5 biến kia phải thêm.
+     Kiểm tra `gh secret list` trước: cần `RENDER_API_KEY`, `RENDER_SERVICE_ID`, `RESEND_API_KEY`, `APP_URL`, `SUPPORT_EMAIL`, `EMAIL_FROM` (xem bước 1). Từ 2026-12-01 không cần GitHub secret `ADMIN_API_TOKEN`: job `sync-catalog` và `archive-orders` đọc token hiện tại từ Render bằng `scripts/gha-read-render-secret.mjs --required` lúc chạy, đã mask.
 
 ### SLO 30 ngày từ Cloudflare Analytics
 
