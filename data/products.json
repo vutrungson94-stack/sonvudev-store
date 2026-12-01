@@ -361,7 +361,7 @@
     "category": "Công cụ",
     "platform": "Windows",
     "version": "1.5.0",
-    "price": 99000,
+    "price": 0,
     "priceUsd": 4,
     "currency": "VND",
     "badge": "Phát hành 1.5.0",
@@ -400,6 +400,7 @@
     "seoTitleEn": "Spark Capacity Tester — Real USB & SD Card Capacity Test | SonVuDev",
     "seoDescriptionEn": "Measure real capacity by writing and reading data and probing boundaries. Five test modes, PASS/FAIL verdict, TCT_CERT certificate. Windows 10/11 x64, portable.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 47731837
+    "fileSize": 47731837,
+    "free": true
   }
 ]

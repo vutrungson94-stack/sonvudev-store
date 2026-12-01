@@ -7,7 +7,7 @@ import { env } from "./config.js";
 import { dataDir } from "./store.js";
 import { esc } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
-import { analyticsMeta } from "./pages.js";
+import { analyticsMeta, isFreeProduct } from "./pages.js";
 import { assetUrl } from "./lib/assets.mjs";
 import { inlineBlogStyles } from "./lib/inline-styles.mjs";
 
@@ -46,26 +46,30 @@ function blogPath(slug) {
 // file) or the slug is unknown, the CTA falls back to the locale product page
 // (discovery) rather than inventing a broken buy link.
 const productsJsonPath = path.join(dataDir, "products.json");
-let slugToId = null;
-const productIdForSlug = (slug) => {
+let slugToProduct = null;
+const productForSlug = (slug) => {
   if (!slug) return null;
-  if (slugToId) return slugToId.get(slug) || null;
-  try {
-    const items = JSON.parse(readFileSync(productsJsonPath, "utf8"));
-    slugToId = new Map((Array.isArray(items) ? items : []).map((p) => [String(p.slug || ""), p.id]));
-    return slugToId.get(slug) || null;
-  } catch {
-    slugToId = new Map();
-    return null;
+  if (!slugToProduct) {
+    try {
+      const items = JSON.parse(readFileSync(productsJsonPath, "utf8"));
+      slugToProduct = new Map((Array.isArray(items) ? items : []).map((p) => [String(p.slug || ""), p]));
+    } catch {
+      slugToProduct = new Map();
+    }
   }
+  return slugToProduct.get(slug) || null;
 };
 const productPageHref = (slug, lang = "vi") => {
   const prefix = lang && lang !== "vi" ? `/${lang}` : "";
   return absolute(`${prefix}/product/${encodeURIComponent(String(slug || ""))}`);
 };
 const buyHref = (slug, lang = "vi") => {
-  const id = productIdForSlug(slug);
-  return id ? absolute(`/?buy=${encodeURIComponent(id)}#products`) : productPageHref(slug, lang);
+  const product = productForSlug(slug);
+  if (!product) return productPageHref(slug, lang);
+  // A free/0đ product is a lead magnet: its CTA goes to the free download page,
+  // never to a payment form. Paid products keep the canonical /?buy=<id> flow.
+  if (isFreeProduct(product)) return absolute("/free");
+  return absolute(`/?buy=${encodeURIComponent(product.id)}#products`);
 };
 
 // Parsed posts, keyed by the directory's mtime+size stamp.

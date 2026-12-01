@@ -469,6 +469,14 @@ function openPurchaseForm(idOrSlug) {
     toastMsg(T('products.loadError'), true);
     return;
   }
+  // A free/0đ product is a lead magnet, not a payment. Sending a `?buy=` deep
+  // link (or a stale cached buy button) here must land on the free download
+  // page instead of opening a PayPal/MoMo form for a zero-dong order.
+  if (isFreeProduct(raw)) {
+    pendingBuyId = null;
+    window.location.assign('/free');
+    return;
+  }
   pendingBuyId = null;
   currentOpenProduct = raw.id;
   stopWatch();

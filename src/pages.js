@@ -1698,7 +1698,15 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
     // navigate to /product/* from store/blog buy affordances). See docs/PURCHASE-LINK-RULES.md.
     // Keep an absolute product-page link for SEO/crawler discovery (no-JS fallback).
     const url = absolute(`/product/${encodeURIComponent(product.slug)}`);
-    const buyUrl = `/?buy=${encodeURIComponent(product.id)}`;
+    // Free / 0đ products are a lead magnet, not a payment: their buy affordance
+    // goes straight to the free download page. Paid products keep the canonical
+    // /?buy=<id> purchase form. Both come from the same isFreeProduct flag the
+    // price label uses, so a product flipped to free changes price and flow
+    // together, in every locale.
+    const homePrefix = localePrefix(lang);
+    const buyUrl = isFreeProduct(product)
+      ? (homePrefix ? `${homePrefix}/free` : "/free")
+      : `/?buy=${encodeURIComponent(product.id)}`;
     const badgeRaw = String(product.badge || "").trim();
     const badgeFilled = fillCopy(badgeRaw);
     const badgeVi = badgeFilled || "Mới";
@@ -2561,7 +2569,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 -->
 <div class="buy-price">${esc(priceLabel)}</div>
 <p class="buy-note">${esc(copy.buyNote)}</p>
-<a class="button button-primary button-wide buy-btn" href="${homePrefix}/?buy=${encodeURIComponent(product.id)}#products" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(copy.buyNow)} <span>→</span></a>
+<a class="button button-primary button-wide buy-btn" href="${isFreeProduct(product) ? (homePrefix ? `${homePrefix}/free` : "/free") : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(isFreeProduct(product) ? freeLabel(lang) : copy.buyNow)} <span>→</span></a>
 <ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>
 </div>
 </header>

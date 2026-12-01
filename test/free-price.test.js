@@ -42,3 +42,28 @@ test('freeLabel helper matches locale', () => {
   assert.equal(freeLabel('en'), 'Free');
   assert.equal(freeLabel('fr'), 'Free');
 });
+
+test('free product buy affordance goes to /free, paid product keeps /?buy=<id>', () => {
+  const freeGrid = renderIndexGrid([product(0, { id: 'free-1', slug: 'free-1' })], 'vi');
+  assert.match(freeGrid, /class="round-arrow buy-btn" href="\/free" rel="nofollow"/, 'free grid CTA -> /free');
+  assert.doesNotMatch(freeGrid, /\/\?buy=free-1/, 'free grid CTA must not open checkout');
+  const freeGridEn = renderIndexGrid([product(0, { id: 'free-1', slug: 'free-1' })], 'en');
+  assert.match(freeGridEn, /class="round-arrow buy-btn" href="\/en\/free" rel="nofollow"/, 'free grid CTA keeps locale');
+
+  const paidGrid = renderIndexGrid([product(99000, { id: 'paid-1', slug: 'paid-1' })], 'vi');
+  assert.match(paidGrid, /href="\/\?buy=paid-1"/, 'paid grid CTA -> /?buy=<id>');
+
+  const freePage = renderProductPage(product(0, { id: 'free-1', slug: 'free-1' }), 'vi', [], []);
+  assert.match(freePage, /class="button button-primary button-wide buy-btn" href="\/free"/, 'free product page CTA -> /free');
+  assert.match(freePage, />Miễn phí <span>/, 'free product page CTA label');
+  const paidPage = renderProductPage(product(99000, { id: 'paid-1', slug: 'paid-1' }), 'vi', [], []);
+  assert.match(paidPage, /href="\/\?buy=paid-1#products"/, 'paid product page CTA -> /?buy=<id>');
+});
+
+test('client `?buy` handler redirects a free product to /free instead of opening checkout', async () => {
+  const app = await (await import('node:fs/promises')).readFile(
+    new URL('../public/app.js', import.meta.url), 'utf8',
+  );
+  assert.match(app, /if \(isFreeProduct\(raw\)\) \{\s*pendingBuyId = null;\s*window\.location\.assign\('\/free'\);\s*return;\s*\}/,
+    '`?buy` on a free product must redirect to /free before openCheckout');
+});
