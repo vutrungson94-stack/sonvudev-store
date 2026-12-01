@@ -155,6 +155,41 @@ create table if not exists public.rate_limit_hits (
   updated_at timestamptz not null default now()
 );
 
+-- Atomic rate-limit increment (scaling; multi-origin shared rate limiting).
+-- One Postgres transaction locks the row, drops hits outside the window,
+-- appends now, writes back, and returns the in-window count. Two origins cannot
+-- read-modify-write the same key concurrently, so the limit cannot be exceeded
+-- by racing requests. The app falls back to non-atomic read-modify-write if
+-- this RPC is absent. Owner applies supabase/schema.sql to Supabase.
+create or replace function public.rate_limit_touch(p_key text, p_now_ms bigint, p_window_ms integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  existing jsonb;
+  kept jsonb;
+begin
+  select hits into existing from public.rate_limit_hits where key = p_key for update;
+  existing := coalesce(existing, '[]'::jsonb);
+
+  select coalesce(jsonb_agg(elem), '[]'::jsonb) into kept
+  from jsonb_array_elements(existing) as elem
+  where (elem #>> '{}')::numeric > (p_now_ms - p_window_ms);
+
+  kept := kept || to_jsonb(p_now_ms);
+
+  insert into public.rate_limit_hits (key, hits, updated_at)
+  values (p_key, kept, now())
+  on conflict (key) do update set hits = excluded.hits, updated_at = now();
+
+  return jsonb_array_length(kept);
+end;
+$$;
+
+revoke all on function public.rate_limit_touch(text, bigint, integer) from public, anon, authenticated;
+
 -- Order lifecycle. An unpaid order stops being payable at expires_at and is
 -- cancelled by the background sweep; a proven payment sets paid_at and bumps
 -- paid_count, and the release being handed over records delivered_at.

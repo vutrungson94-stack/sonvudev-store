@@ -19,6 +19,15 @@ export function createMemoryStore() {
     keys: () => map.keys(),
     clear: () => { map.clear(); },
     size: () => map.size,
+    // Atomic in-process read-modify-write: JS is single-threaded, so no other
+    // `touch` can interleave between the filter, push and store. Returns the
+    // post-insert count of hits still inside the window.
+    touch: (key, now, windowMs) => {
+      const recent = (map.get(key) || []).filter((time) => now - time < windowMs);
+      recent.push(now);
+      map.set(key, recent);
+      return recent.length;
+    },
   };
 }
 
@@ -42,6 +51,16 @@ export function createSupabaseStore() {
     keys: () => [],
     clear: () => {},
     size: () => 0,
+    // Atomic cross-origin variant via a single Postgres transaction. Falls back
+    // (in createRateLimiter) to the non-atomic read-modify-write if the RPC is
+    // unavailable - never weaker than before, best-effort on top.
+    touch: async (key, now, windowMs) => {
+      const count = await supabaseRequest("rpc/rate_limit_touch", {
+        method: "POST",
+        body: JSON.stringify({ p_key: key, p_now_ms: now, p_window_ms: windowMs }),
+      });
+      return Number(count);
+    },
   };
 }
 
@@ -57,12 +76,7 @@ export function resolveRateLimitStore() {
 
 export function createRateLimiter({ windowMs = WINDOW_MS, maxKeys = MAX_KEYS, store = null } = {}) {
   const attempts = store || resolveRateLimitStore();
-  const tooMany = async (key, limit) => {
-    const now = Date.now();
-    const stored = await Promise.resolve(attempts.get(key));
-    const recent = (Array.isArray(stored) ? stored : []).filter((time) => now - time < windowMs);
-    recent.push(now);
-    await Promise.resolve(attempts.set(key, recent));
+  const prune = async () => {
     const size = await Promise.resolve(attempts.size());
     if (size > maxKeys) {
       const keys = await Promise.resolve(attempts.keys());
@@ -70,6 +84,25 @@ export function createRateLimiter({ windowMs = WINDOW_MS, maxKeys = MAX_KEYS, st
       const oldest = it ? it.next() : { done: true };
       if (!oldest.done) await Promise.resolve(attempts.delete(oldest.value));
     }
+  };
+  const tooMany = async (key, limit) => {
+    const now = Date.now();
+    // Prefer an atomic `touch` (in-process or a shared DB transaction) so two
+    // origins cannot both read the same count and both admit a request. If it
+    // throws, fall back to the non-atomic read-modify-write - no worse than
+    // before, never a hard failure that would block all traffic.
+    if (typeof attempts.touch === "function") {
+      try {
+        const count = await Promise.resolve(attempts.touch(key, now, windowMs));
+        await prune();
+        return count > limit;
+      } catch { /* fall back below */ }
+    }
+    const stored = await Promise.resolve(attempts.get(key));
+    const recent = (Array.isArray(stored) ? stored : []).filter((time) => now - time < windowMs);
+    recent.push(now);
+    await Promise.resolve(attempts.set(key, recent));
+    await prune();
     return recent.length > limit;
   };
   const reset = () => { try { attempts.clear(); } catch {} };

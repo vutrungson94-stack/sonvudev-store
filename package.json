@@ -94,7 +94,8 @@
     "ops:bing": "node scripts/submit-bing-sitemap.mjs",
     "blog:translate": "node scripts/translate-blog.mjs",
     "blog:translate:apply": "node scripts/translate-blog.mjs --apply",
-    "translate:smoke": "node scripts/translate-smoke.mjs"
+    "translate:smoke": "node scripts/translate-smoke.mjs",
+    "slo:burn-rate": "node scripts/burn-rate.mjs"
   },
   "files": [
     "src",

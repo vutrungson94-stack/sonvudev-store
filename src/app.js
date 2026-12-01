@@ -297,7 +297,19 @@ app.use((req, res, next) => {
   res.setHeader("X-Frame-Options", "DENY");
   // API responses carry order data and one-time tokens; shared caches must not keep them.
   if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // Disable every powerful feature the app never uses, including the ad/attribution
+  // APIs browsers warn about, so no embedded content can opt into them. Policy
+  // intent is unchanged (these were already unavailable); this only silences
+  // warnings. Do not widen any feature without a product decision, and verify
+  // Cloudflare/edge Transform Rules add nothing. (docs/QUALITY-L4-L5-BACKLOG.md P2)
+  res.setHeader(
+    "Permissions-Policy",
+    [
+      "camera=()", "microphone=()", "geolocation=()",
+      "attribution-reporting=()", "private-aggregation=()",
+      "join-ad-interest-group=()", "run-ad-auction=()", "browsing-topics=()",
+    ].join(", "),
+  );
   // No third-party script host is allowed any more. GA4 and Cloudflare Web
   // Analytics are both gone (the reasons are written down in src/pages.js,
   // analyticsMeta), and a host that is allowed but never used is a hole with

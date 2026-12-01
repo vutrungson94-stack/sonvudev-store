@@ -344,3 +344,88 @@ export function summarizeSLOs(measurements, corrective = {}) {
     unresolvedBreachCount: unresolvedBreaches.length,
   };
 }
+
+/**
+ * Error-budget / burn-rate view of the window objectives (CMMI L4 evidence,
+ * docs/CMMI-L5-ROADMAP.md §3.1: signal when >50% of the error budget is
+ * consumed).
+ *
+ * Honesty rules, same as measureSLOs:
+ *   - only `basis === 'window'` objectives have an error budget;
+ *   - an objective with no value is `unknown`, never 0 and never `ok`;
+ *   - a partial window cannot certify ANY consumption, so it is `unknown`;
+ *   - the budget fraction is reported, not invented; `Infinity` (any breach on
+ *     a zero-budget objective) becomes `alert`, and `consumed` is null when
+ *     nothing was measured.
+ *
+ * `consumed` is the fraction of the full-window error budget already spent:
+ *   0 = perfectly on target, 0.5 = half the budget gone, >=1 = budget spent.
+ *
+ * @param {Record<string, object>} measurements output of measureSLOs
+ * @param {{warnAt?: number, alertAt?: number, minCoverageDays?: number}} [options]
+ *   warnAt/alertAt are budget fractions; minCoverageDays marks history shorter
+ *   than this as insufficient for a real burn-rate (still reported, not hidden)
+ * @returns {{overall: string, items: object[]}}
+ */
+export function summarizeErrorBudget(measurements, options = {}) {
+  const warnAt = Number.isFinite(options.warnAt) ? options.warnAt : 0.25;
+  const alertAt = Number.isFinite(options.alertAt) ? options.alertAt : 0.5;
+  const minCoverageDays = Number.isFinite(options.minCoverageDays) ? options.minCoverageDays : 7;
+
+  const items = [];
+  for (const m of Object.values(measurements || {})) {
+    if (!m || m.basis !== 'window') continue;
+    const target = Number(m.target);
+    const rawValue = m.value;
+    const value = rawValue === null || rawValue === undefined ? null : Number(rawValue);
+    const partialWindow = m.partialWindow === true;
+    const coverageDays = m.coverageDays == null ? null : Number(m.coverageDays);
+    const windowDays = m.windowDays == null ? null : Number(m.windowDays);
+    const insufficientHistory = coverageDays != null && Number.isFinite(coverageDays) && coverageDays < minCoverageDays;
+
+    let consumed = null;
+    let status = 'unknown';
+
+    const measurable = value !== null && Number.isFinite(value) && Number.isFinite(target);
+    if (measurable && !partialWindow) {
+      if (m.want === 'up') {
+        // e.g. availability: full budget is what is allowed to go missing.
+        const fullBudget = m.measure === 'percentage' ? (100 - target) : target;
+        const spent = Math.max(0, target - value);
+        consumed = fullBudget > 0 ? spent / fullBudget : (spent > 0 ? Infinity : 0);
+      } else {
+        // want 'down': full budget is how far above target is allowed.
+        const fullBudget = target;
+        const spent = Math.max(0, value - target);
+        consumed = fullBudget > 0 ? spent / fullBudget : (spent > 0 ? Infinity : 0);
+      }
+      status = consumed >= alertAt ? 'alert' : (consumed >= warnAt ? 'warn' : 'ok');
+    }
+
+    items.push({
+      id: m.id,
+      name: m.name || m.id,
+      unit: m.unit || '',
+      target: Number.isFinite(target) ? target : null,
+      value: value === null || Number.isNaN(value) ? null : value,
+      consumed: consumed === Infinity ? null : consumed,
+      consumedUnbounded: consumed === Infinity,
+      status,
+      partialWindow,
+      coverageDays: Number.isFinite(coverageDays) ? coverageDays : null,
+      windowDays: Number.isFinite(windowDays) ? windowDays : null,
+      // Honest: a short sample is evidence, not a certified 7-day burn-rate.
+      insufficientHistory,
+    });
+  }
+
+  const rank = { ok: 0, unknown: 1, warn: 2, alert: 3 };
+  let overall = 'ok';
+  for (const it of items) {
+    if (rank[it.status] > rank[overall]) overall = it.status;
+  }
+  // "unknown" must not read as success; but it is not a confirmed breach either.
+  if (items.length === 0) overall = 'unknown';
+
+  return { overall, items };
+}

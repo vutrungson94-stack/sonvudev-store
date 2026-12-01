@@ -26,11 +26,12 @@ try {
 } catch {
   text = '';
 }
-const result = checkCarRecords(parseCarRecords(text), now);
+const result = checkCarRecords(parseCarRecords(text), now, { requireFields: true });
 
 console.log(
   `[car] open=${result.open}, legacy=${result.legacy}, overdue=${result.overdue.length}, `
-  + `malformed=${result.malformed}, budget=${result.budgetDays}d from ${result.legacyBefore}`,
+  + `incomplete=${result.incomplete.length}, malformed=${result.malformed}, `
+  + `budget=${result.budgetDays}d from ${result.legacyBefore}`,
 );
 if (result.ok) {
   console.log('[car] PASS');
@@ -38,6 +39,9 @@ if (result.ok) {
 }
 for (const item of result.overdue) {
   console.error(`[car] OVERDUE: ${item.id} opened ${item.openedAt}`);
+}
+for (const item of result.incomplete) {
+  console.error(`[car] INCOMPLETE: ${item.id} missing ${item.missing.join(', ')} (L5: owner + dueDate + rootCause + prevention)`);
 }
 if (result.malformed) console.error(`[car] MALFORMED: ${result.malformed} record(s)`);
 process.exit(1);

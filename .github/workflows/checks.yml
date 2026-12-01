@@ -121,6 +121,12 @@ jobs:
       - name: slo check
         run: npm run slo:check
 
+      # L4 error-budget / burn-rate signal. Not `--strict`: `unknown` and
+      # `degraded` are reported honestly, only a confirmed alert would fail, and
+      # until 30-day edge data exists there is nothing confirmed to fail on.
+      - name: burn-rate / error budget
+        run: npm run slo:burn-rate
+
       - name: sla check
         run: npm run sla:check
 
