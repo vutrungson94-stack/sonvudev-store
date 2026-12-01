@@ -82,7 +82,16 @@
 
   // Mirrors public/app.js priceFor: non-vi readers see the USD figure PayPal
   // charges; without priceUsd the shelf number is shown (never an invented sum).
+  var isFreeProduct = function (p) {
+    if (!p) return false;
+    if (p.free === true || p.isFree === true || p.is_free === true) return true;
+    var raw = p.price;
+    if (raw === 'free' || raw === 'Free' || raw === 'FREE') return true;
+    if (raw === null || raw === undefined || raw === '') return false;
+    return Number(raw) === 0;
+  };
   var priceFor = function (p) {
+    if (isFreeProduct(p)) return lang === 'vi' ? 'Miễn phí' : 'Free';
     return lang !== 'vi' && p.priceUsd !== undefined && p.priceUsd !== null
       ? money(p.priceUsd, 'USD')
       : money(p.price, p.currency);

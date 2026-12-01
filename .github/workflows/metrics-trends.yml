@@ -56,6 +56,8 @@ jobs:
           npm run defect:check
           npm run sla:check
           npm run postmortem:check
+          npm run car:check
+          npm run slo:burn-rate
           npm run quality:report
           npm run cache:check
       - name: read Cloudflare token from Render

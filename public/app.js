@@ -409,7 +409,17 @@ function render() {
 // nobody pays and shows up first as a buyer who was quoted low at the payment
 // step. Without priceUsd the shelf price is shown: wrong for the language, but
 // never a number the buyer is not charged.
+function isFreeProduct(p) {
+  if (!p) return false;
+  if (p.free === true || p.isFree === true || p.is_free === true) return true;
+  const raw = p.price;
+  if (raw === 'free' || raw === 'Free' || raw === 'FREE') return true;
+  if (raw === null || raw === undefined || raw === '') return false;
+  return Number(raw) === 0;
+}
+function freeLabel() { return (window.I18N && window.I18N.lang === 'vi') ? 'Miễn phí' : 'Free'; }
 function priceFor(p) {
+  if (isFreeProduct(p)) return freeLabel();
   if (window.I18N && window.I18N.lang !== 'vi' && p.priceUsd !== undefined && p.priceUsd !== null) {
     return money(p.priceUsd, 'USD');
   }

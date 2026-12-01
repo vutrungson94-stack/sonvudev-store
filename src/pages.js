@@ -11,6 +11,20 @@ const AI_SUMMARIES = JSON.parse(
 import { env } from "./config.js";
 import { isSellable } from "./store.js";
 import { esc, money, formatBytes, initials } from "./format.js";
+
+// A product is "free" when the owner sets its price to 0 (or marks it free).
+// One definition shared by every render path, so flipping a product to 0/free
+// changes the homepage grid, the product page, the related cards and the OG
+// image together instead of leaving a stale price in one of them.
+export const isFreeProduct = (item) => {
+  if (!item) return false;
+  if (item.free === true || item.isFree === true || item.is_free === true) return true;
+  const raw = item.price;
+  if (raw === "free" || raw === "Free" || raw === "FREE") return true;
+  if (raw === null || raw === undefined || raw === "") return false;
+  return Number(raw) === 0;
+};
+export const freeLabel = (lang = "vi") => (lang === "vi" ? "Miễn phí" : "Free");
 import { commitHash } from "./lib/git.mjs";
 import { assetUrl } from "./lib/assets.mjs";
 import { CATEGORY_EN, normaliseCategory } from "./lib/categories.mjs";
@@ -1719,7 +1733,7 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
       <p data-vi="${descVi}" data-en="${descEn}">${esc(lang === "vi" ? fillCopy(product.shortDescription || product.description || "") : shown.shortDescription)}</p>
       <ul>${features}</ul>
       <div class="product-buy">
-        <strong>${esc(money(product.price, product.currency))}</strong>
+        <strong>${esc(isFreeProduct(product) ? freeLabel(lang) : money(product.price, product.currency))}</strong>
         <a class="round-arrow buy-btn" href="${esc(buyUrl)}" rel="nofollow" data-buy-id="${esc(product.id)}" data-i18n-attr="aria-label:products.buyAria" aria-label="Mua ${nameVi}">↗</a>
       </div>
     </div>
@@ -2471,9 +2485,11 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   };
   // Non-vi pages render the USD-converted price so a foreign reader sees the
   // amount in the currency they expect to pay in. VND shelf price never moves.
-  const displayPrice = (item) => lang !== "vi" && item.currency === "VND"
-    ? money(Number(item.price) / usdRate(), "USD")
-    : money(item.price, item.currency);
+  const displayPrice = (item) => isFreeProduct(item)
+    ? freeLabel(lang)
+    : (lang !== "vi" && item.currency === "VND"
+      ? money(Number(item.price) / usdRate(), "USD")
+      : money(item.price, item.currency));
   const priceLabel = displayPrice(product);
   // The headline leads with what someone types into a search box, not with the
   // product's own name, which nobody outside this site has heard of. The two are
@@ -2597,7 +2613,7 @@ ${footerBar("", copy, homePrefix, lang)}
   const copy = getCopy(lang);
   const price = product.price === undefined || product.price === null || product.price === ""
     ? ""
-    : `<text x="90" y="556" fill="#ffffff" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="600">${esc(money(product.price, product.currency))}</text>`;
+    : `<text x="90" y="556" fill="#ffffff" font-family="Helvetica, Arial, sans-serif" font-size="44" font-weight="600">${esc(isFreeProduct(product) ? freeLabel(lang) : money(product.price, product.currency))}</text>`;
   // The platform and version line exists because a product has both. The
   // shop-wide card has neither, and the fallbacks this replaces printed
   // "Windows · v1.0" — an invented platform and an invented version, on the one
