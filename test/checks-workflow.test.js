@@ -131,7 +131,11 @@ test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo
   assert.match(yaml, /secrets\.GCP_VM_IP/, 'IP VM chỉ được đọc từ Secret');
   assert.match(yaml, /secrets\.GCP_VM_USER/, 'user VM chỉ được đọc từ Secret');
   assert.match(yaml, /sudo \/opt\/sonvudev\/deploy-latest\.sh/, 'job phải gọi script deploy có sẵn trên VM');
-  assert.match(yaml, /needs:\s*\[checks, deploy-fly, deploy-worker, deploy-gcp\]/,
-    'deployed-site phải đợi cả GCP, nếu không seo:check có thể audit sha cũ');
+  // deployed-site must wait for every deploy, and since 2026-12-01 also for
+  // sync-catalog: the SEO gate has to audit a site whose catalogue/price was
+  // already pushed to Supabase and whose edge cache was purged. Accepting the
+  // extra job keeps the original GCP guarantee intact instead of weakening it.
+  assert.match(yaml, /needs:\s*\[checks, deploy-fly, deploy-worker, deploy-gcp(?:, sync-catalog)?\]/,
+    'deployed-site phải đợi cả GCP (và sync-catalog), nếu không seo:check có thể audit sha cũ');
   assert.doesNotMatch(yaml, /34\.59\.167\.197/, 'IP thật không được gõ vào workflow');
 });

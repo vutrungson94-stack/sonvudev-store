@@ -271,6 +271,44 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Repo -> Supabase catalogue sync on every main push, the same way Fly and
+  # Render deploy on push. Without this, a price edit in data/products.json
+  # (a product set to 0/free, for example) reaches the code but not the runtime
+  # store: the website and /merchant-feed.tsv keep quoting the old price until
+  # someone remembers to run ops:catalog:apply by hand. On pull requests the
+  # job is a no-op so the gate graph stays green; only main mutates live data.
+  sync-catalog:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ADMIN_API_TOKEN: ${{ secrets.ADMIN_API_TOKEN }}
+      APP_URL: ${{ secrets.APP_URL }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: apply the repo catalogue to Supabase
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ADMIN_API_TOKEN != ''
+        run: npm run ops:catalog:apply
+      - name: missing admin token is reported, not hidden
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ADMIN_API_TOKEN == ''
+        run: echo "::warning::ADMIN_API_TOKEN is not set - Supabase catalogue was not synced. Set the GitHub secret."
+      - name: read Cloudflare token from Render for the purge
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        run: node scripts/gha-read-cf-token.mjs
+      - name: verify repo/live price parity
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ADMIN_API_TOKEN != ''
+        run: npm run catalog:parity
+      - name: purge edge cache so pages and feed show the new catalogue
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ADMIN_API_TOKEN != ''
+        run: npm run cache:purge
+
   # Deploy Fly on every main push. Render auto-deploys from the same commit;
   # this job used to run only when Render was suspended, which left Fly stale
   # on ordinary pushes and made the deployed-site gate wait for a sha that
@@ -394,7 +432,7 @@ jobs:
   # reported as a failure against it. The Worker is in the dependency chain too:
   # without it the purge and the SEO audit would measure a stale edge script.
   deployed-site:
-    needs: [checks, deploy-fly, deploy-worker, deploy-gcp]
+    needs: [checks, deploy-fly, deploy-worker, deploy-gcp, sync-catalog]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     # Only on the branch that is live. Every other run would report against a URL
