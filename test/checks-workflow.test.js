@@ -139,3 +139,16 @@ test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo
     'deployed-site phải đợi cả GCP (và sync-catalog), nếu không seo:check có thể audit sha cũ');
   assert.doesNotMatch(yaml, /34\.59\.167\.197/, 'IP thật không được gõ vào workflow');
 });
+
+test('sync-catalog lấy admin token từ Render, không dùng GitHub secret đã cũ', async () => {
+  const yaml = await workflow();
+  assert.match(yaml, /gha-read-render-secret\.mjs --required/,
+    'phải đọc ADMIN_API_TOKEN hiện tại từ Render (rotate-admin-token.yml xoay hằng tháng)');
+  assert.match(yaml, /KEY:\s*ADMIN_API_TOKEN/);
+  assert.match(yaml, /OUTPUT_NAME:\s*ADMIN_API_TOKEN/);
+  assert.doesNotMatch(yaml, /ADMIN_API_TOKEN:\s*\$\{\{\s*secrets\.ADMIN_API_TOKEN\s*\}\}/,
+    'GitHub secret ADMIN_API_TOKEN đã gây 401 lần đầu - Render là nguồn sự thật');
+  assert.match(yaml, /npm run ops:catalog:apply/);
+  assert.match(yaml, /npm run catalog:parity/);
+  assert.match(yaml, /npm run cache:purge/);
+});

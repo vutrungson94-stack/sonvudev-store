@@ -281,8 +281,10 @@ jobs:
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    # Render is the source of truth for the admin token: rotate-admin-token.yml
+    # rotates it there monthly. Reading it here avoids the 401 caused by a stale
+    # GitHub secret (the first run of this job failed exactly that way).
     env:
-      ADMIN_API_TOKEN: ${{ secrets.ADMIN_API_TOKEN }}
       APP_URL: ${{ secrets.APP_URL }}
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
@@ -293,20 +295,26 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      # Current admin token from Render, masked, into GITHUB_ENV for the steps
+      # below. --required: a missing credential must fail loudly, not skip a
+      # catalogue sync and let the site keep quoting a stale price.
+      - name: read the current admin token from Render
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        env:
+          KEY: ADMIN_API_TOKEN
+          OUTPUT_NAME: ADMIN_API_TOKEN
+        run: node scripts/gha-read-render-secret.mjs --required
       - name: apply the repo catalogue to Supabase
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ADMIN_API_TOKEN != ''
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: npm run ops:catalog:apply
-      - name: missing admin token is reported, not hidden
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ADMIN_API_TOKEN == ''
-        run: echo "::warning::ADMIN_API_TOKEN is not set - Supabase catalogue was not synced. Set the GitHub secret."
       - name: read Cloudflare token from Render for the purge
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: node scripts/gha-read-cf-token.mjs
       - name: verify repo/live price parity
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ADMIN_API_TOKEN != ''
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: npm run catalog:parity
       - name: purge edge cache so pages and feed show the new catalogue
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && env.ADMIN_API_TOKEN != ''
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: npm run cache:purge
 
   # Deploy Fly on every main push. Render auto-deploys from the same commit;
