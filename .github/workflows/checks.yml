@@ -136,6 +136,25 @@ jobs:
       - name: metrics
         run: npm run metrics
 
+      # L4/L5 process signals: reported honestly. SPC warns (not fails) when
+      # fewer than 25 points exist; defect:check reports `unknown` until defects
+      # are labelled; postmortem:check fails only when an open incident has no
+      # report. None of them is weakened or silenced. (docs/CMMI-L5-ROADMAP.md)
+      - name: spc control chart
+        run: npm run spc:check
+
+      - name: defect escape (unknown until labelled)
+        run: npm run defect:check
+
+      - name: postmortem coverage
+        run: npm run postmortem:check
+
+      - name: golden path
+        run: npm run golden:check
+
+      - name: service catalog
+        run: npm run catalog:check
+
       - name: test
         run: npm test
 

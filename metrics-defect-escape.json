@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-11-25T11:56:59.117Z",
-  "status": "unknown",
-  "source": "no defect tracker; commit subjects are not a measurement",
-  "productionDefects": null,
-  "caughtDefects": null,
-  "total": null,
+  "generatedAt": "2026-12-01T09:30:14.649Z",
+  "status": "tracking",
+  "source": "github-issues (labels escaped-defect + caught-defect)",
+  "productionDefects": 0,
+  "caughtDefects": 0,
+  "total": 0,
   "escapeRate": null,
   "threshold": 0.05,
   "withinThreshold": null,
   "proxy": {
     "basis": "git commit subjects: ^(fix|hotfix|bug): vs ^test:",
-    "productionDefects": 0,
-    "caughtDefects": 0,
-    "escapeRate": null,
+    "productionDefects": 72,
+    "caughtDefects": 2,
+    "escapeRate": 0.972972972972973,
     "warning": "proxy only — a commit message is not a defect record"
   }
 }

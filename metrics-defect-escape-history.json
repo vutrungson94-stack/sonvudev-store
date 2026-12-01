@@ -216,6 +216,24 @@
         "escapeRate": null,
         "warning": "proxy only — a commit message is not a defect record"
       }
+    },
+    {
+      "generatedAt": "2026-12-01T09:30:14.649Z",
+      "status": "tracking",
+      "source": "github-issues (labels escaped-defect + caught-defect)",
+      "productionDefects": 0,
+      "caughtDefects": 0,
+      "total": 0,
+      "escapeRate": null,
+      "threshold": 0.05,
+      "withinThreshold": null,
+      "proxy": {
+        "basis": "git commit subjects: ^(fix|hotfix|bug): vs ^test:",
+        "productionDefects": 72,
+        "caughtDefects": 2,
+        "escapeRate": 0.972972972972973,
+        "warning": "proxy only — a commit message is not a defect record"
+      }
     }
   ]
 }
