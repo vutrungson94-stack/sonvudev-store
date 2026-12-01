@@ -769,7 +769,14 @@ app.get("/feed.json", async (_req, res, next) => {
 
 app.get("/merchant-feed.tsv", async (_req, res, next) => {
   try {
-    res.set("Cache-Control", "public, max-age=3600").type("text/plain; charset=utf-8")
+    // Keep the feed in step with the catalogue: the server cache already
+    // invalidates on a product edit (invalidatePages), and a short edge TTL
+    // means Google Merchant Center's next fetch - and any manual re-fetch -
+    // sees the new price instead of a value up to an hour old. A lead-magnet
+    // flipped to 0/free therefore reaches GMC on the next fetch, not after a
+    // purge someone has to remember to run.
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+      .type("text/plain; charset=utf-8")
       .send(await cachedText("merchant-feed", renderMerchantFeed));
   } catch (error) { next(error); }
 });

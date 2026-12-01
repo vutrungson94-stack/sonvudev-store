@@ -2791,7 +2791,12 @@ export function renderMerchantFeed(products) {
     // number that never moves is a number Merchant Center can match on the next
     // crawl.
     const currency = String(product.currency || "VND").toUpperCase();
-    const price = `${(Number(product.price) || 0).toFixed(2)} ${currency}`;
+    // Free / 0đ products keep a single source of truth: the same isFreeProduct
+    // flag the homepage grid, the product page and the related cards use. The
+    // feed therefore never quotes a stale shelf price for a product the owner
+    // just set to free - Google Merchant Center sees 0.00 in the product's own
+    // currency, matching the Vietnamese landing page and the JSON-LD Offer.
+    const price = `${(isFreeProduct(product) ? 0 : (Number(product.price) || 0)).toFixed(2)} ${currency}`;
     const mpn = String(product.id || product.slug);
 
     return [
