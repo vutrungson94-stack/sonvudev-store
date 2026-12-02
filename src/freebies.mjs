@@ -30,10 +30,19 @@ export function validFreeRequest(body) {
   const email = String(body.email || '').trim().toLowerCase();
   const slug = String(body.slug || '');
   const lang = String(body.lang || 'vi');
+  // Optional: which free product the visitor picked on /free. The `slug: 'free'`
+  // marker stays mandatory; without a productSlug the request keeps the legacy
+  // behaviour (the original tool). No per-product config is needed.
+  const productSlug = String(body.productSlug || '').trim();
   if (slug !== FREE_MAGNET.route.slice(1)) return null;
+  if (productSlug && !/^[a-z0-9][a-z0-9_-]{0,79}$/i.test(productSlug)) return null;
   if (!EMAIL.test(email) || email.length > 254) return null;
   if (body.consent !== true) return null;
-  return { email, slug, lang: ['vi', 'en', 'de', 'es', 'fr', 'ja', 'zh-CN'].includes(lang) ? lang : 'vi' };
+  return {
+    email, slug,
+    ...(productSlug ? { productSlug } : {}),
+    lang: ['vi', 'en', 'de', 'es', 'fr', 'ja', 'zh-CN'].includes(lang) ? lang : 'vi',
+  };
 }
 
 /**
@@ -42,8 +51,8 @@ export function validFreeRequest(body) {
  * the source is named honestly in the response. Never fails the download: a
  * broken lead store must not punish a visitor who only wanted a free tool.
  */
-export async function recordFreeLead({ email, slug, lang }) {
-  const entry = { email, slug, lang, consent: true, createdAt: new Date().toISOString() };
+export async function recordFreeLead({ email, slug, lang, productSlug = FREE_MAGNET.productSlug }) {
+  const entry = { email, slug, productSlug, lang, consent: true, createdAt: new Date().toISOString() };
   if (isConfigured.supabase) {
     try {
       await supabaseRequest(env.freeDownload.leadTable, { method: 'POST', body: JSON.stringify(entry) });

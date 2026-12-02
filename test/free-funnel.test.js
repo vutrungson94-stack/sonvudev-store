@@ -36,7 +36,11 @@ test.before(async () => {
     slug: 'spark-capacity-tester-pro',
     name: 'Spark Capacity Tester',
     status: 'active',
-    price: 99000,
+    // The free funnel now verifies the product really is free before serving a
+    // download. The old 99000 fixture only passed because the endpoint ignored
+    // the catalogue; a "free download" test must use a free product.
+    price: 0,
+    free: true,
     currency: 'VND',
     fileKey: 'products/spark-capacity-tester-pro/1.5.0/test.zip',
   });

@@ -113,6 +113,30 @@ export const freeGuideHref = (lang = DEFAULT_LOCALE) => {
   const post = (loadBlogPosts() || []).find((item) => item && item.slug === "kiem-tra-dung-luong-usb");
   return absolute(post ? `${prefix}/blog/${encodeURIComponent(post.slug)}` : `${prefix}/blog`);
 };
+
+/**
+ * Every free product the admin has published, rendered from the live catalogue.
+ * Marking a product `price: 0` (or `free: true`) is the only action needed — no
+ * template, list or config edit. The download link carries the product's slug so
+ * the form returns that product's file, not a hard-coded one.
+ */
+export const renderFreeProductsList = (products, lang = DEFAULT_LOCALE, homePrefix = "") => {
+  const free = (products || []).filter(isSellable).filter(isFreeProduct);
+  if (!free.length) return "";
+  const json = loadLocaleJson(lang);
+  const heading = String((json && json["free.eyebrow"]) || "Công cụ miễn phí");
+  const cta = String((json && json["free.cta"]) || "Tải miễn phí");
+  const base = homePrefix ? `${homePrefix}/` : "/";
+  const items = free.map((product) => {
+    const shown = localize(product, lang);
+    const slug = encodeURIComponent(product.slug);
+    const name = esc(String(shown.name || product.name || ""));
+    const desc = esc(String(shown.shortDescription || shown.description || product.shortDescription || "").replace(/\s+/g, " ").trim().slice(0, 160));
+    return `<li><a class="text-link" href="${esc(absolute(productUrl(product.slug, lang)))}">${name} <span>→</span></a><br><small>${desc}</small><br>`
+      + `<a class="text-link" href="${esc(absolute(`${base}free?product=${slug}`))}">${esc(cta)} ↓</a></li>`;
+  }).join("\n");
+  return `<section class="detail-block free-products"><h2>${esc(heading)}</h2><ul class="feature-grid">${items}</ul></section>`;
+};
 import { commitHash } from "./lib/git.mjs";
 import { assetUrl } from "./lib/assets.mjs";
 import { CATEGORY_EN, normaliseCategory } from "./lib/categories.mjs";
@@ -1238,7 +1262,7 @@ export const PAGE_TOKENS = [
   "localeRegistry",
   "reviewMinLength", "reviewMaxLength", "year", "legalEntityLine", "businessContactHtml", "jsonLd", "iconLinks", "cssVersion",
   "policyUpdated", "policyUpdatedDisplay", "headerNav", "footerLinks", "founder", "brandPhone", "brandAddress",
-  "contactPhoneCardAttr", "contactAddressCardAttr", "freeGuideHref",
+  "contactPhoneCardAttr", "contactAddressCardAttr", "freeGuideHref", "freeProductsHtml",
 ];
 /**
  * The date printed at the top of the refund policy.
@@ -1332,8 +1356,10 @@ export function pageTokenValues({ products = [], reviewLimits = null, page = "",
     // inside its own language.
     headerNav: headerNav(route, null, prefix),
     footerLinks: footerLinks(route, null, prefix),
-    // The /free page closes the loop with the guide that already links to it.
+    // The /free page closes the loop with the guide that already links to it,
+    // and lists every free product the admin published — no code edit needed.
     freeGuideHref: freeGuideHref(lang),
+    freeProductsHtml: renderFreeProductsList(products, lang, prefix),
     cssVersion,
     founder: esc(env.brand.founderName || env.brand.name),
     brandPhone: esc(env.brand.phone || ''),
@@ -2946,8 +2972,10 @@ export function renderMerchantFeed(products) {
  * NOT for Google Merchant Center shopping ads: GMC `merchant-feed.tsv` requires
  * a positive `price`. Free products are not sellable shopping items, but they
  * should remain discoverable. This feed keeps `price=0.00`, links to the
- * product page, and points readers to `/free`. `isSellable` + `isFreeProduct`
- * are the same source of truth as `/free`, the homepage, product pages and GMC.
+ * product page, and points readers to `/free?product=<slug>` so a second free
+ * product lands on its own download instead of the first one's file.
+ * `isSellable` + `isFreeProduct` are the same source of truth as `/free`, the
+ * homepage, product pages and GMC.
  */
 export function renderFreeProductsFeed(products) {
   const header = [
@@ -2991,7 +3019,7 @@ export function renderFreeProductsFeed(products) {
       "0.00",
       currency,
       "true",
-      absolute("/free"),
+      absolute(`/free?product=${encodeURIComponent(product.slug)}`),
     ].join("\t");
   });
   return [header, ...rows].join("\n") + "\n";

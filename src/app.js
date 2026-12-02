@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { isVersionedRequest } from "./lib/assets.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
@@ -498,7 +498,9 @@ const indexablePages = {
   "refund.html": {},
   "about.html": {},
   "contact.html": {},
-  "free.html": {},
+  // /free lists every free product the admin published, so it needs the same
+  // live catalogue as the homepage. Adding a price-0 product is the only step.
+  "free.html": { catalog: true },
 };
 // The pages a buyer reaches after paying. Not indexable, so no ownership tag and
 // no catalogue, but they quote the support address and that has to come from
@@ -1388,8 +1390,11 @@ app.post("/api/free-download", json, async (req, res) => {
     if (await freeDownloadThrottled(req, request.email)) {
       return res.status(429).json(refuse("api.err.rateLimited", "Quá nhiều yêu cầu. Vui lòng thử lại sau.", 429));
     }
-    const product = await getProductBySlug(FREE_MAGNET.productSlug);
-    if (!product || !product.fileKey) {
+    // The form carries the slug chosen on /free. Only a catalogue product that
+    // is actually free can be downloaded; a paid or invented slug is refused.
+    const productSlug = request.productSlug || FREE_MAGNET.productSlug;
+    const product = await getProductBySlug(productSlug);
+    if (!product || !product.fileKey || !isFreeProduct(product)) {
       return res.status(503).json(refuse("api.err.productNotSellable", "Sản phẩm chưa sẵn sàng để nhận thanh toán", 503));
     }
     const lead = await recordFreeLead(request);

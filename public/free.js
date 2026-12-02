@@ -9,6 +9,9 @@
   const download = document.getElementById('free-download');
   const link = document.getElementById('free-download-link');
   const t = (key, fallback) => (window.I18N && window.I18N.t ? window.I18N.t(key, fallback) : fallback);
+  // The product is chosen by the link the visitor clicked on this page. No form
+  // field to maintain: adding a free product to the catalogue is enough.
+  const productSlug = new URLSearchParams(window.location.search).get('product') || '';
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -24,6 +27,7 @@
           email: email.value,
           consent: consent.checked,
           slug: 'free',
+          ...(productSlug ? { productSlug } : {}),
           lang: (window.I18N && window.I18N.lang) || document.documentElement.lang || 'vi',
         }),
       });
