@@ -603,6 +603,20 @@ jobs:
             exit 1
           fi
 
+      # Fail here, with the browser's own version, instead of letting
+      # chrome-launcher wait for a debugging port that never appears. A missing
+      # or non-executable Chrome is a runner problem, not a site regression.
+      - name: check Chrome on the runner
+        env:
+          CHROME_PATH: /usr/bin/google-chrome-stable
+        run: |
+          set -eu
+          if [ ! -x "$CHROME_PATH" ]; then
+            echo "::error::Chrome không có tại $CHROME_PATH — chrome-launcher sẽ chờ cổng debug đến hết giờ. Kiểm tra runner image."
+            exit 1
+          fi
+          "$CHROME_PATH" --version
+
       - name: measure the packaged artifact
         env:
           # Chrome is preinstalled on the runner; the path is named explicitly so

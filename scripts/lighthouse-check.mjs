@@ -87,6 +87,13 @@ const chromeFlags = [
   // "unused JavaScript" finding on a page that ships 180 KB of JavaScript.
   "--disable-extensions",
   "--disable-background-networking",
+  // GitHub ubuntu runners have a small /dev/shm. Without this Chrome can hang
+  // before printing the "DevTools listening" line and chrome-launcher times out
+  // waiting for its dynamic debugging port — the run fails before any report or
+  // score exists, which looks like a site failure but is a browser failure.
+  "--disable-dev-shm-usage",
+  "--no-first-run",
+  "--no-default-browser-check",
 ].join(" ");
 
 const run = (command, args) => new Promise((resolve, reject) => {
@@ -113,20 +120,30 @@ const lighthouseArgs = [
   "--quiet",
 ];
 
-const lighthouseRun = existsSync(npmCli)
+const runLighthouse = async () => (existsSync(npmCli)
   ? await run(process.execPath, [npmCli, "exec", "--yes", `--package=lighthouse@${LIGHTHOUSE_VERSION}`, "--", "lighthouse", url, ...lighthouseArgs])
-  : await run("npx", ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, url, ...lighthouseArgs]);
+  : await run("npx", ["--yes", `lighthouse@${LIGHTHOUSE_VERSION}`, url, ...lighthouseArgs]));
 
-let lhr = null;
-try {
-  lhr = JSON.parse(await readFile(reportPath, "utf8"));
-} catch {
-  // Fall through to the error below, with the CLI's own words attached.
+const readReport = async () => {
+  try { return JSON.parse(await readFile(reportPath, "utf8")); } catch { return null; }
+};
+
+let lighthouseRun = await runLighthouse();
+let lhr = await readReport();
+if (!lhr) {
+  // Retry only a missing report — a transient Chrome startup failure on a busy
+  // runner. A report that exists is judged once against the same thresholds;
+  // a bad score is never retried into a green one.
+  console.warn("[lighthouse] no report on the first attempt; retrying once with the same flags.");
+  console.warn(lighthouseRun.stderr.trim().split("\n").slice(-8).join("\n"));
+  lighthouseRun = await runLighthouse();
+  lhr = await readReport();
 }
 await rm(reportPath, { force: true });
 
 if (!lhr) {
   console.error(`[lighthouse] FAIL: không lấy được báo cáo từ ${url}`);
+  console.error(`CHROME_PATH=${process.env.CHROME_PATH || "(unset)"}`);
   console.error(lighthouseRun.stderr.trim().split("\n").slice(-8).join("\n"));
   process.exit(1);
 }
