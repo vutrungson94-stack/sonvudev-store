@@ -119,7 +119,10 @@ function request(method, pathName, body = null) {
       signal: AbortSignal.timeout(30000),
     });
     const raw = await response.text().catch(() => "");
-    if (!response.ok) throw new Error(`HTTP ${response.status}: ${raw.slice(0, 300)}`);
+    if (!response.ok) {
+      const origin = response.headers.get("x-svd-origin") || "";
+      throw new Error(`HTTP ${response.status}${origin ? ` origin=${origin}` : ""}: ${raw.slice(0, 300)}`);
+    }
     try { return JSON.parse(raw); } catch { return raw; }
   })();
 }
