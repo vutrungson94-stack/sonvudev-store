@@ -326,7 +326,7 @@ app.use((req, res, next) => {
   const scriptSrc = ["'self'", `'nonce-${cspNonce}'`];
   const connectSrc = ["'self'", "https://*.r2.cloudflarestorage.com"];
   const imgSrc = ["'self'", "data:", "https://img.vietqr.io"];
-  res.setHeader("Content-Security-Policy", `default-src 'self'; script-src ${scriptSrc.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src ${imgSrc.join(" ")}; connect-src ${connectSrc.join(" ")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
+  res.setHeader("Content-Security-Policy", `default-src 'self'; script-src ${scriptSrc.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${imgSrc.join(" ")}; connect-src ${connectSrc.join(" ")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   next();
 });
