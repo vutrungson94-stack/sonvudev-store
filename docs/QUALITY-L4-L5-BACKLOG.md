@@ -36,7 +36,7 @@
 - [ ] Kiểm tra `public/related.js` (client fallback “other products”) dùng link mua hay discovery — phải khớp invariant discovery.
 
 ## P2 (governance / rủi ro)
-- [ ] **Permissions-Policy warnings** (`attribution-reporting`, `private-aggregation`, `join-ad-interest-group`, `run-ad-auction`, `browsing-topics`): app chỉ set policy tối thiểu; kiểm tra **Cloudflare/edge Transform Rules/Response Headers**. Chỉ sửa app nếu chủ đích chính sách thay đổi.
+- [x] **Permissions-Policy warnings** (`attribution-reporting`, `private-aggregation`, `join-ad-interest-group`, `run-ad-auction`, `browsing-topics`): app no longer emits those Chrome-unrecognized features; current app header `camera=(), microphone=(), geolocation=()`. Production `/free` verified no `permissions-policy` extras; `checks` `46862004698` green. Still check **Cloudflare/edge Transform Rules/Response Headers** if warnings reappear; only change policy intentionally.
 - [x] **`ERR_BLOCKED_BY_CLIENT` cho `cloudflareinsights.com` beacon**: *đã xử lý 2026-11-10 — **bỏ hẳn beacon**, không còn `public/cf-beacon.js`.* Nó là 10 KB JavaScript bên thứ ba có polyfill `Array.prototype.at/findLast/includes` (Lighthouse: "Legacy JavaScript") và cache TTL 1 ngày ("Use efficient cache lifetimes"). RUM của chính shop (`public/quality.js` → `/api/quality`, `navigator.sendBeacon`) đếm lượt xem trên **cùng origin**, chống được proxy/VPN và trình chặn tracker. Muốn đưa lại: thêm tag vào `analyticsMeta()` (`src/pages.js`) + mở lại `static.cloudflareinsights.com` trong CSP (`src/app.js`) + `CF_WEB_ANALYTICS_TOKEN` trong env. Giá: hai cảnh báo Lighthouse quay lại.
 - [x] **GA4 `www.googletagmanager.com/gtag/js` và `public/ga.js`**: *đã bỏ hẳn 2026-11-10.* 499 là mã "client đã đóng request" (nginx/Cloudflare dùng khi trình duyệt ngắt kết nối); request analytics phát trong lúc trang còn tải bị hủy khi khách bấm sang trang khác. Trì hoãn tới sau `load` không giải quyết được `ERR_BLOCKED_BY_CLIENT` của trình chặn tracker. `test/analytics-defer.test.js` giờ kiểm tra điều ngược lại: trang **không** nạp script bên thứ ba và CSP không mở cho `googletagmanager.com`. Đừng khôi phục `GA4_MEASUREMENT_ID` trong `.env.example` hay `docs/OWNER-CHECKLIST.md`.
 - [ ] **Hardcode governance**: tập trung endpoint/CSP allowlist/brand defaults vào config có schema/contract test; giữ hardcode không thể dynamic an toàn. Thêm gate phát hiện secret-like/domain bypass mới khi có thiết kế rõ.
@@ -48,8 +48,10 @@
 - [ ] **Nền L5**: causal analysis sau defect escape, SPC/control limits cho quy trình chọn lọc, defect prevention actions có owner/date/evidence, tối ưu hóa dựa dữ liệu. Cần bằng chứng cấp tổ chức, không chỉ repo.
 
 ## Console errors (đã phân tích)
+- `Loading the font 'data:font/woff2;base64,...' violates font-src 'self'`: current CSP `font-src 'self' data:` because `public/styles.css` inlines fonts `data:font/woff2`; if console still shows old `font-src 'self'`, hard refresh/production redeploy.
+- `space-grotesk-latin.woff2 preloaded but not used`: external preload does not match inlined `@font-face src:data` on `public/styles.min.css`; it can remain a warning, but don't switch back to external-only fonts because CLS returns. `as=font`, `type=font/woff2`, `crossorigin` are correct.
 - Extension `cai-dotnet-sdk-khong-admin` connection error: ngoài app, không ảnh hưởng nghiệp vụ; chỉ noise debug.
-- Permissions-Policy unrecognized features: warning, khả năng từ edge; không ảnh hưởng mua hàng/render.
+- Permissions-Policy unrecognized features: removed from app `src/app.js`; if warnings reappear, check Cloudflare/edge injection, not app code.
 - `cloudflareinsights` beacon `ERR_BLOCKED_BY_CLIENT`: chỉ mất analytics trên client chặn; không ảnh hưởng mua hàng.
 
 ## Đợt 2026-11-14 — GMC trust + repo↔live parity (L5 một phần)

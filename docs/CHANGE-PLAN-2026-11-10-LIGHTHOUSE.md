@@ -49,9 +49,8 @@ The build's cache-busting block rewrote `styles.css`, a file no page loads.
   Inline critical CSS was deliberately not introduced for the same reason.
 - **Absolute URLs:** all asset links stay absolute (`/…`) so locale prefixes
   cannot turn them into `/de/styles.min.css`.
-- **CSP:** self-hosted fonts need only `font-src 'self'`; the dynamically
-  inserted beacon stays inside the existing `script-src`/`connect-src` hosts.
-- **`display=optional`:** kept everywhere; the product page's `swap` is gone.
+- **CSP:** self-hosted + inlined fonts require `font-src 'self' data:`; `data:` is scoped to `font-src` only. Current analytics is `public/quality.js` → `/api/quality`, no third-party beacon.
+- **`font-display:optional`:** kept everywhere; the product page's `swap` is gone.
 - **Metrics:** `localizedPages` still counts the dictionary on the same pages.
 - **No self-certifying gate:** the manifest hashes bytes on disk.
 
@@ -87,6 +86,7 @@ The build's cache-busting block rewrote `styles.css`, a file no page loads.
 | `npm run build` | PASS — 81 required files, 171 file đóng gói |
 | `npm run check:publish-output` | PASS — 139 file khớp artifact |
 | smoke server (artifact) | `/` → 200, không còn tham chiếu `fonts.google*`; `/styles.min.css?v=…` → `public, max-age=31536000, immutable`; `/fonts/dm-sans-latin.woff2?v=…` → 200 `font/woff2`; CSP `font-src 'self'`; beacon render thành `<script defer src="/cf-beacon.js?v=…">` |
+| **Current 2026-12-02** | `/free` Lighthouse PASS, perf 100, CLS 0.006, LCP ~342ms, TBT 0; production CSP `font-src 'self' data:`; `public/styles.css` `@font-face src:data:font/woff2`; `Permissions-Policy` only `camera/microphone/geolocation=()`; analytics `public/quality.js` → `/api/quality`, no `cf-beacon`; `checks` `46862004698` green |
 
 ### Số đo trước / sau
 

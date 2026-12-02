@@ -55,9 +55,9 @@ xác định.
 
 | Việc | Kết quả |
 | --- | --- |
-| Font tự host (`public/fonts/*.woff2`), bỏ `fonts.googleapis.com` | Bỏ 2 request ra domain thứ hai + 2 bắt tay DNS/TLS, ~260 ms; CSP `font-src 'self'` |
-| `display=optional` thống nhất (trang sản phẩm dùng `swap`) | Đúng no-regress list |
-| Preload đúng 2 file font dùng trên màn hình đầu | Bỏ chuỗi HTML → CSS → woff2 |
+| Font tự host (`public/fonts/*.woff2`) + `@font-face` data URI, bỏ `fonts.googleapis.com` | Bỏ request ra domain thứ hai + DNS/TLS; CSP `font-src 'self' data:`; font inline `data:` không vi phạm CSP |
+| `font-display:optional` thống nhất + metric-matched fallback | Không late-swap CLS; `/free` Lighthouse PASS, perf 100, CLS 0.006, LCP ~342ms, TBT 0; không dùng `swap` |
+| Preload đúng 4 subset `crossorigin`, và chỉ preload khi `@font-face src` là URL đó | Bỏ chuỗi HTML → CSS → woff2 cho blog/external fonts; không preload `data:` font không khớp; `public/blog.min.css` dùng external `/fonts/*.woff2` |
 | Bỏ hẳn beacon Cloudflare (`public/cf-beacon.js`) và GA4 | Nhánh dài nhất của network tree (573 ms) biến mất; không còn `ERR_BLOCKED_BY_CLIENT`/499 từ script bên thứ ba, RUM chuyển hẳn về `/api/quality` |
 | Version asset theo **hash nội dung** (`asset-manifest.json` + `src/lib/assets.mjs`) | `Cache-Control: public, max-age=31536000, immutable` cho URL có `?v=`; trước đó cache 1 năm mà không có gì để vô hiệu hoá |
 | Minify JS bằng esbuild trong build | `app.js` 45.662 → 26.970 byte; `i18n.js` 118.087 → 109.479 byte (phần lớn là dữ liệu từ điển, không co lắm được) |

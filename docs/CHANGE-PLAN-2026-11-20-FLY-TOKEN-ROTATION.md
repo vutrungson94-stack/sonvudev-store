@@ -41,9 +41,9 @@ why: |
   for FLY_API_TOKEN; CI reads it at job time, like CLOUDFLARE_API_TOKEN.
 
 design:
-  - "new deploy token: createLimitedAccessToken { name, organizationId, profile:'deploy', profileParams:{ app_id }, expiry:'8760h' }"
+  - "new deploy token: use the Fly GraphQL token-creation mutation { name, organizationId, profile:'deploy', profileParams:{ app_id }, expiry:'8760h' }"
   - "verify with GraphQL app(name: appName) using the new token"
-  - "update Render env FLY_API_TOKEN, then revoke the old token by value via deleteLimitedAccessToken"
+  - "update Render env FLY_API_TOKEN, then revoke the old token by value via the Fly GraphQL token-revocation mutation"
   - "on any failure before revoke: revoke the replacement, restore Render env to the old value, mail failure; old token stays valid"
   - "monthly workflow reads FLY_ADMIN_TOKEN/FLY_ORG_ID/FLY_APP_NAME from Render via RENDER_API_KEY, then runs npm run fly:rotate"
   - "deploy-fly job uses gha-read-render-secret.mjs for FLY_API_TOKEN; GitHub secret FLY_API_TOKEN is deleted after the workflow is verified"

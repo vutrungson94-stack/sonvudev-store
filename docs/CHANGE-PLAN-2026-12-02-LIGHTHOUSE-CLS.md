@@ -57,7 +57,7 @@ why: |
 invariants_checked:
   fonts: "self-hosted, exactly four preloaded subsets, vietnamese rule last — unchanged"
   cache: "no cache header or asset-version rule is touched"
-  security: "camera/microphone/geolocation stay disabled; CSP, X-Frame-Options and Referrer-Policy unchanged"
+  security: "camera/microphone/geolocation stay disabled; X-Frame-Options and Referrer-Policy unchanged; current CSP adds `font-src 'self' data:` for inlined `@font-face data:font/woff2` + self-hosted fonts; `script-src` remains per-response nonce, no `unsafe-inline`"
   routing: "no route, purchase flow or product data is touched"
   i18n: "no dictionary or locale ownership change"
   no-regress: "font-display stays optional exactly as WORKFLOW §7.5 requires"
@@ -76,3 +76,7 @@ risk:
 verified:
   - cmd: npm run lighthouse:check -- https://sonvudev.com/free
     result: "FAIL baseline — performance 80, CLS 0.468, long task 65 ms, TBT 0 ms"
+  - cmd: npm run lighthouse:check -- http://localhost:3000/free
+    result: "PASS current 2026-12-02 — performance 100, CLS 0.006, LCP 342ms, TBT 0, four fonts"
+  - cmd: gh run watch 46862004698
+    result: "checks success — deploy-fly, deploy-gcp, deploy-worker, deployed-site, sync-catalog, release-tag; production `font-src 'self' data:`"
