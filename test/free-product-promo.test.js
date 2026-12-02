@@ -30,9 +30,7 @@ test('trang sản phẩm free có khối quảng cáo first-party dẫn vào /fr
   const promo = promoOf(html);
   assert.ok(promo, 'sản phẩm 0đ phải có khối promo');
   assert.match(promo, /href="\/free" rel="nofollow"/, 'CTA promo đi thẳng vào funnel /free, có rel=nofollow');
-  assert.match(promo, /data-i18n="free\.eyebrow"/);
-  assert.match(promo, /data-i18n="blog\.freeCta"/);
-  assert.match(promo, /data-i18n="free\.cta"/);
+  assert.doesNotMatch(promo, /data-i18n/, 'trang sản phẩm không được phụ thuộc i18n.js (test/seo.test.js)');
   assert.ok(promo.includes('Công cụ miễn phí'), 'bản vi phải render chữ Việt ngay trong HTML');
   assert.doesNotMatch(promo, /\/\?buy=/, 'sản phẩm free không được mở form thanh toán');
 });
@@ -46,9 +44,14 @@ test('khối promo không chèn script hay tag quảng cáo bên thứ ba', () =
   }
 });
 
-test('sản phẩm trả phí không có khối promo free', () => {
+test('trang sản phẩm trả phí có cross-promo tới công cụ free (nguồn traffic GMC)', () => {
   const html = renderProductPage(paidProduct, 'vi', [], []);
-  assert.equal(promoOf(html), undefined, 'promo chỉ dành cho sản phẩm free/0đ');
+  const promo = promoOf(html);
+  assert.ok(promo, 'SP trả phí phải cross-promo tới /free');
+  assert.match(promo, /href="\/free" rel="nofollow"/);
+  assert.doesNotMatch(promo, /\/\?buy=/, 'cross-promo không được mở form thanh toán của SP khác');
+  assert.match(html, /class="button button-primary button-wide buy-btn"[^>]*href="[^"]*\/\?buy=pc-cleanup#products"/,
+    'nút mua chính của SP trả phí vẫn dùng /?buy=<id>');
 });
 
 test('promo trên route ngôn ngữ khác dùng chữ của ngôn ngữ đó và link /<lang>/free', () => {

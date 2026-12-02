@@ -27,13 +27,15 @@ export const isFreeProduct = (item) => {
 export const freeLabel = (lang = "vi") => (lang === "vi" ? "Miễn phí" : "Free");
 
 /**
- * A first-party promo for a free / 0đ product: a server-rendered block that
- * points into the /free email funnel. There is deliberately no ad-network tag,
- * no extra request and no new script here — WORKFLOW.md §7.5 forbids third-party
- * scripts, and the price/GMC story must stay exactly as the landing page tells
- * it (a 1đ feed price against a "Miễn phí" page is the mismatch that got all 8
- * products disapproved on 14/11/2026). Revenue comes from the paid upsell the
- * /free funnel already offers, not from charging for the free tool.
+ * A first-party promo for the free tool: a server-rendered block that points
+ * into the /free email funnel. It is shown on free product pages (where the
+ * tool is the product) and on paid product pages (where it cross-sells free
+ * traffic from GMC into the same funnel). There is deliberately no ad-network
+ * tag, no extra request and no new script here — WORKFLOW.md §7.5 forbids
+ * third-party scripts, and the price/GMC story must stay exactly as the landing
+ * page tells it (a 1đ feed price against a "Miễn phí" page is the mismatch that
+ * got all 8 products disapproved on 14/11/2026). Revenue comes from the paid
+ * upsell the /free funnel already offers, not from charging for the free tool.
  *
  * The copy reuses keys that already ship in every locale, so the block is in the
  * reader's language even without JavaScript and needs no new dictionary entries.
@@ -45,10 +47,13 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "") => {
   const text = pick("blog.freeCta", "Bạn muốn làm nhanh? Tải công cụ miễn phí, không cần thanh toán.");
   const cta = pick("free.cta", "Tải miễn phí");
   const href = homePrefix ? `${homePrefix}/free` : "/free";
+  // Product pages carry no data-i18n: a crawler (and a reader without JS) must
+  // see real words, so the locale JSON is rendered here instead of being left
+  // for i18n.js. test/seo.test.js holds that contract.
   return `<section class="detail-block promo-free" aria-label="${esc(eyebrow)}">
-<h2 data-i18n="free.eyebrow">${esc(eyebrow)}</h2>
-<p data-i18n="blog.freeCta">${esc(text)}</p>
-<a class="button button-primary" href="${esc(href)}" rel="nofollow"><span data-i18n="free.cta">${esc(cta)}</span> <span>→</span></a>
+<h2>${esc(eyebrow)}</h2>
+<p>${esc(text)}</p>
+<a class="button button-primary" href="${esc(href)}" rel="nofollow">${esc(cta)} <span>→</span></a>
 </section>`;
 };
 import { commitHash } from "./lib/git.mjs";
@@ -2595,7 +2600,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 <ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>
 </div>
 </header>
-${isFreeProduct(product) ? renderFreePromo(lang, homePrefix) : ""}
+${renderFreePromo(lang, homePrefix)}
 ${aiSummaryBlock(product, lang, copy)}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}
