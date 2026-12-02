@@ -278,7 +278,7 @@ jobs:
   # someone remembers to run ops:catalog:apply by hand. On pull requests the
   # job is a no-op so the gate graph stays green; only main mutates live data.
   sync-catalog:
-    needs: [checks, deploy-fly]
+    needs: [checks, deploy-fly, deploy-gcp]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Render is the source of truth for the admin token: rotate-admin-token.yml
@@ -288,6 +288,11 @@ jobs:
       APP_URL: ${{ secrets.APP_URL }}
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+      GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+      GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+      GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
+      GCP_ENV_FILE: ${{ secrets.GCP_ENV_FILE }}
+      GCP_DEPLOY_SCRIPT: ${{ secrets.GCP_DEPLOY_SCRIPT }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -317,6 +322,9 @@ jobs:
         env:
           FLY_APP_NAME: sonvudev-store
         run: node scripts/sync-admin-token-fly.mjs
+      - name: keep GCP admin token identical to Render
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        run: node scripts/sync-admin-token-gcp.mjs
       - name: apply the repo catalogue to Supabase
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: npm run ops:catalog:apply

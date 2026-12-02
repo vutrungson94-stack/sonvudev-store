@@ -37,6 +37,11 @@ jobs:
       # made ops:catalog:apply fail with 401; read the current value instead.
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+      GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+      GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+      GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
+      GCP_ENV_FILE: ${{ secrets.GCP_ENV_FILE }}
+      GCP_DEPLOY_SCRIPT: ${{ secrets.GCP_DEPLOY_SCRIPT }}
     steps:
       - uses: actions/checkout@v5
       - name: read the current admin token from Render
@@ -53,6 +58,11 @@ jobs:
         env:
           FLY_APP_NAME: sonvudev-store
         run: node scripts/sync-admin-token-fly.mjs
+      - name: keep GCP admin token identical to Render
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: node scripts/sync-admin-token-gcp.mjs
       - name: Kiểm tra biến/bí mật bắt buộc
         run: |
           if [ -z "${ORDERS_URL:-}" ]; then
