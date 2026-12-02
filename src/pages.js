@@ -56,6 +56,33 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "") => {
 <a class="button button-primary" href="${esc(href)}" rel="nofollow">${esc(cta)} <span>→</span></a>
 </section>`;
 };
+
+/**
+ * A directly-sold sponsor slot: a first-party text link, not an ad-network tag.
+ * The owner sells the placement and pastes the advertiser's real details into
+ * SPONSOR_NAME / SPONSOR_TAGLINE / SPONSOR_URL. Nothing is rendered when they are
+ * empty — an ad is never fabricated from placeholder values. No script, pixel,
+ * iframe or external asset is added, so CSP, Permissions-Policy and the
+ * no-third-party rule in WORKFLOW.md §7.5 stay exactly as they are.
+ *
+ * `slot` is a parameter so the URL validation can be tested without a deploy;
+ * the page itself always passes the configured env.sponsor.
+ */
+export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slot = env.sponsor) => {
+  const name = String(slot?.name || "").trim();
+  const rawUrl = String(slot?.url || "").trim();
+  if (!name || !rawUrl) return "";
+  let url;
+  try { url = new URL(rawUrl); } catch { return ""; }
+  if (!/^https?:$/i.test(url.protocol)) return "";
+  const tagline = String(slot?.tagline || "").trim();
+  const label = String(copy?.sponsored || (lang === "vi" ? "Quảng cáo" : "Advertisement"));
+  const text = tagline ? `${name} — ${tagline}` : name;
+  return `<aside class="detail-block sponsor-ad" aria-label="${esc(label)}">
+<p class="eyebrow">${esc(label)}</p>
+<p><a href="${esc(url.toString())}" rel="sponsored nofollow noopener" target="_blank">${esc(text)}</a></p>
+</aside>`;
+};
 import { commitHash } from "./lib/git.mjs";
 import { assetUrl } from "./lib/assets.mjs";
 import { CATEGORY_EN, normaliseCategory } from "./lib/categories.mjs";
@@ -1924,6 +1951,7 @@ export const COPY_VI = {
   reviewsHeading: "Khách đã dùng",
   anonymous: "Khách hàng",
   related: "Sản phẩm khác",
+  sponsored: "Quảng cáo",
   loading: "Đang tải…",
   terms: "Điều khoản",
   refund: "Hoàn tiền",
@@ -1972,6 +2000,7 @@ export const COPY_EN = {
   reviewsHeading: "What customers say",
   anonymous: "Customer",
   related: "Other products",
+  sponsored: "Advertisement",
   loading: "Loading…",
   terms: "Terms",
   refund: "Refunds",
@@ -2013,6 +2042,7 @@ const COPY_DE = {
   reviewsHeading: "Was Kunden sagen",
   anonymous: "Kunde",
   related: "Weitere Produkte",
+  sponsored: "Anzeige",
   loading: "Wird geladen…",
   terms: "AGB",
   refund: "Erstattung",
@@ -2072,6 +2102,7 @@ const COPY_ES = {
   reviewsHeading: "Lo que dicen los clientes",
   anonymous: "Cliente",
   related: "Otros productos",
+  sponsored: "Publicidad",
   loading: "Cargando…",
   terms: "Términos",
   refund: "Reembolso",
@@ -2131,6 +2162,7 @@ const COPY_FR = {
   reviewsHeading: "Avis clients",
   anonymous: "Client",
   related: "Autres produits",
+  sponsored: "Publicité",
   loading: "Chargement…",
   terms: "Conditions",
   refund: "Remboursement",
@@ -2190,6 +2222,7 @@ const COPY_JA = {
   reviewsHeading: "お客様の声",
   anonymous: "顧客",
   related: "その他の製品",
+  sponsored: "広告",
   loading: "読み込み中…",
   terms: "利用規約",
   refund: "返金",
@@ -2249,6 +2282,7 @@ const COPY_ZH = {
   reviewsHeading: "客户评价",
   anonymous: "客户",
   related: "其他产品",
+  sponsored: "广告",
   loading: "加载中…",
   terms: "条款",
   refund: "退款",
@@ -2600,7 +2634,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 <ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>
 </div>
 </header>
-${isFreeProduct(product) ? renderFreePromo(lang, homePrefix) : ""}
+${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix)}${renderSponsorAd(lang, copy)}` : ""}
 ${aiSummaryBlock(product, lang, copy)}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}

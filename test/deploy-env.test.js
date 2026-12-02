@@ -63,6 +63,11 @@ const OPTIONAL = new Map(Object.entries({
   BANK_BIN: 'có mặc định 970436.',
   BANK_TRANSFER_NOTE_PREFIX: 'optional.',
   INDEXNOW_KEY: 'tắt IndexNow nếu trống.',
+  // Slot quảng cáo tự bán: thiếu thì không có banner, cửa hàng vẫn chạy bình thường.
+  // Đây là lựa chọn kinh doanh, không phải cấu hình bắt buộc như thanh toán.
+  SPONSOR_NAME: 'để trống thì không render banner; không bao giờ bịa advertiser.',
+  SPONSOR_TAGLINE: 'tuỳ chọn, chỉ là dòng mô tả thêm dưới tên sponsor.',
+  SPONSOR_URL: 'để trống thì không render banner; chỉ nhận http/https.',
   GOOGLE_SITE_VERIFICATION: 'chỉ cho Search Console.',
   BING_SITE_VERIFICATION: 'chỉ cho Bing Webmaster.',
   // Thiếu thì không có beacon, site vẫn chạy. Nhưng thiếu nó thì bảng lượt truy

@@ -225,6 +225,14 @@ export const env = {
     emailLimit: Math.max(1, numberValue("FREE_DOWNLOAD_EMAIL_LIMIT", 3)),
     leadTable: "free_leads",
   },
+  // First-party sponsor slot on free / 0đ product pages. The owner sells this
+  // placement directly, so there is no ad network, no tag and no extra request.
+  // Empty by default: a banner is never fabricated from placeholder values.
+  sponsor: {
+    name: value("SPONSOR_NAME"),
+    tagline: value("SPONSOR_TAGLINE"),
+    url: value("SPONSOR_URL"),
+  },
   email: {
     // Resend is a plain REST API, so no dependency and no SMTP server is needed.
     resendKey: value("RESEND_API_KEY"),
