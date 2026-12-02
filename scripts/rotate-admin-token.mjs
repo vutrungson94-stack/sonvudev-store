@@ -153,33 +153,22 @@ const shellQuote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 
 const setAdminTokenOnGcp = (candidate) => {
   if (!gcpConfigured) return;
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'svd-gcp-'));
-  const keyFile = path.join(dir, 'gcp_ssh');
-  try {
-    writeFileSync(keyFile, gcpSshKey.endsWith('\n') ? gcpSshKey : gcpSshKey + '\n', 'utf8');
-    chmodSync(keyFile, 0o600);
-    const remote = [
-      'set -eu',
-      `ENV_FILE=${shellQuote(gcpEnvFile)}`,
-      `TOKEN=${shellQuote(candidate)}`,
-      `DEPLOY=${shellQuote(gcpDeployScript)}`,
-      'mkdir -p "$(dirname "$ENV_FILE")"',
-      'touch "$ENV_FILE"',
-      `if grep -q '^ADMIN_API_TOKEN=' "$ENV_FILE"; then sed -i "s|^ADMIN_API_TOKEN=.*|ADMIN_API_TOKEN=$TOKEN|" "$ENV_FILE"; else printf '\\nADMIN_API_TOKEN=%s\\n' "$TOKEN" >> "$ENV_FILE"; fi`,
-      'sudo "$DEPLOY"',
-      '',
-    ].join('\n');
-    const result = spawnSync('ssh', [
-      '-i', keyFile,
-      '-o', 'StrictHostKeyChecking=accept-new',
-      `${gcpVmUser}@${gcpVmIp}`,
-      'sudo sh -s',
-    ], { input: remote, encoding: 'utf8' });
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`GCP ssh exited ${result.status}: ${String(result.stderr || '').slice(0, 300)}`);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  // Reuse the exact helper that sync-catalog verifies on the remote workflow.
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-admin-token-gcp.mjs')], {
+    env: {
+      ...process.env,
+      ADMIN_API_TOKEN: candidate,
+      GCP_SSH_KEY: gcpSshKey,
+      GCP_VM_IP: gcpVmIp,
+      GCP_VM_USER: gcpVmUser,
+      GCP_ENV_FILE: gcpEnvFile,
+      GCP_DEPLOY_SCRIPT: gcpDeployScript,
+    },
+    encoding: 'utf8',
+    stdio: 'inherit',
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`GCP sync exited ${result.status}`);
 };
 
 // One credential, one value, every origin. Rollback uses the same helper.
@@ -196,8 +185,12 @@ const adminWorksWith = async (candidate) => {
       headers: { 'x-admin-token': candidate, authorization: `Bearer ${candidate}` },
       signal: AbortSignal.timeout(10000),
     });
-    return response.status === 200;
-  } catch {
+    const origin = response.headers.get('x-svd-origin') || 'unknown';
+    const ok = response.status === 200;
+    if (!ok) console.log(`[rotate] verify HTTP ${response.status} origin=${origin}`);
+    return ok;
+  } catch (error) {
+    console.log(`[rotate] verify error ${error?.message || error}`);
     return false;
   }
 };
