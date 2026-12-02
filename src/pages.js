@@ -83,6 +83,36 @@ export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slo
 <p><a href="${esc(url.toString())}" rel="sponsored nofollow noopener" target="_blank">${esc(text)}</a></p>
 </aside>`;
 };
+
+/**
+ * A single inline link from a product page to the guide blog post that already
+ * names this product in its `relatedProductSlug`. The mapping ships in
+ * src/blog-posts/, so adding a guide never means editing a hand-written list
+ * here. Reuses .detail-block/.eyebrow/.text-link and the product.seeGuide key —
+ * no new CSS, no script, no data-i18n on a product page (test/seo.test.js).
+ */
+export const renderProductGuideLink = (product, lang = DEFAULT_LOCALE, homePrefix = "") => {
+  const post = (loadBlogPosts() || []).find((item) => item && item.relatedProductSlug === product?.slug);
+  if (!post) return "";
+  const slug = String(post.slug || "").trim();
+  if (!slug) return "";
+  const titleField = { vi: "titleVi", en: "titleEn", de: "titleDe", es: "titleEs", fr: "titleFr", ja: "titleJa", "zh-CN": "titleZhCN" }[lang] || "titleEn";
+  const title = String(post[titleField] || post.titleVi || post.titleEn || "Hướng dẫn sử dụng").trim();
+  const json = loadLocaleJson(lang);
+  const label = String((json && json["product.seeGuide"]) || "Xem hướng dẫn kèm theo");
+  const base = homePrefix ? `${homePrefix}/blog/` : "/blog/";
+  return `<section class="detail-block product-guide">
+<p class="eyebrow">${esc(label)}</p>
+<p><a class="text-link" href="${esc(absolute(`${base}${encodeURIComponent(slug)}`))}">${esc(title)} <span>→</span></a></p>
+</section>`;
+};
+
+/** Locale-prefixed href of the one guide that owns the free tool. */
+export const freeGuideHref = (lang = DEFAULT_LOCALE) => {
+  const prefix = lang === DEFAULT_LOCALE ? "" : `/${lang}`;
+  const post = (loadBlogPosts() || []).find((item) => item && item.slug === "kiem-tra-dung-luong-usb");
+  return absolute(post ? `${prefix}/blog/${encodeURIComponent(post.slug)}` : `${prefix}/blog`);
+};
 import { commitHash } from "./lib/git.mjs";
 import { assetUrl } from "./lib/assets.mjs";
 import { CATEGORY_EN, normaliseCategory } from "./lib/categories.mjs";
@@ -1208,7 +1238,7 @@ export const PAGE_TOKENS = [
   "localeRegistry",
   "reviewMinLength", "reviewMaxLength", "year", "legalEntityLine", "businessContactHtml", "jsonLd", "iconLinks", "cssVersion",
   "policyUpdated", "policyUpdatedDisplay", "headerNav", "footerLinks", "founder", "brandPhone", "brandAddress",
-  "contactPhoneCardAttr", "contactAddressCardAttr",
+  "contactPhoneCardAttr", "contactAddressCardAttr", "freeGuideHref",
 ];
 /**
  * The date printed at the top of the refund policy.
@@ -1302,6 +1332,8 @@ export function pageTokenValues({ products = [], reviewLimits = null, page = "",
     // inside its own language.
     headerNav: headerNav(route, null, prefix),
     footerLinks: footerLinks(route, null, prefix),
+    // The /free page closes the loop with the guide that already links to it.
+    freeGuideHref: freeGuideHref(lang),
     cssVersion,
     founder: esc(env.brand.founderName || env.brand.name),
     brandPhone: esc(env.brand.phone || ''),
@@ -2634,6 +2666,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 <ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>
 </div>
 </header>
+${renderProductGuideLink(product, lang, homePrefix)}
 ${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix)}${renderSponsorAd(lang, copy)}` : ""}
 ${aiSummaryBlock(product, lang, copy)}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}

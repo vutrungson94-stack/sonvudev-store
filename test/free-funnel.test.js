@@ -61,10 +61,14 @@ test('the free landing and its localized route render', async () => {
   assert.equal(vi.status, 200);
   const html = await vi.text();
   assert.match(html, /id="free-form"/);
+  assert.match(html, /href="https:\/\/shop\.example\/blog\/kiem-tra-dung-luong-usb"/, '/free phải dẫn tới bài hướng dẫn USB');
   assert.ok(!html.includes('{{'), 'tokens must be filled by the renderer');
   const en = await fetch(`${base}/en/free`);
   assert.equal(en.status, 200);
-  assert.match(await en.text(), /id="free-form"/);
+  const enHtml = await en.text();
+  assert.match(enHtml, /id="free-form"/);
+  assert.match(enHtml, /href="https:\/\/shop\.example\/en\/blog\/kiem-tra-dung-luong-usb"/, 'route /en/free phải giữ prefix');
+  assert.ok(!enHtml.includes('{{'), 'tokens must be filled on localized routes too');
 });
 
 test('the USB guide carries a crawlable free CTA, not a buy link', async () => {
