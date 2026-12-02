@@ -44,12 +44,9 @@ test('khối promo không chèn script hay tag quảng cáo bên thứ ba', () =
   }
 });
 
-test('trang sản phẩm trả phí có cross-promo tới công cụ free (nguồn traffic GMC)', () => {
+test('trang sản phẩm trả phí KHÔNG có khối promo (chỉ áp dụng cho SP 0đ/free)', () => {
   const html = renderProductPage(paidProduct, 'vi', [], []);
-  const promo = promoOf(html);
-  assert.ok(promo, 'SP trả phí phải cross-promo tới /free');
-  assert.match(promo, /href="\/free" rel="nofollow"/);
-  assert.doesNotMatch(promo, /\/\?buy=/, 'cross-promo không được mở form thanh toán của SP khác');
+  assert.equal(promoOf(html), undefined, 'promo chỉ dành cho sản phẩm free/0đ');
   assert.match(html, /class="button button-primary button-wide buy-btn"[^>]*href="[^"]*\/\?buy=pc-cleanup#products"/,
     'nút mua chính của SP trả phí vẫn dùng /?buy=<id>');
 });

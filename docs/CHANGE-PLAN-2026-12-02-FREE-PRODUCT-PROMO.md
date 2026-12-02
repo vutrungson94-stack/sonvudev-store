@@ -8,13 +8,18 @@ be a GMC shopping item; paid items remain in the feed at their real price and
 feed traffic is cross-promoted to the free tool. Explicitly excluded: a fake 1đ
 feed price (price mismatch → GMC disapproval/account suspension, cf. 14/11/2026)
 and any third-party ad/analytics tag (banned by WORKFLOW §7.5).
+rev: 3 — owner narrowed the scope again: promo on **free/0đ product pages only**.
+The paid-page cross-promo from rev 2 is reverted. GMC facts from rev 2 (price 0
+not accepted for software; feed price must equal landing page and checkout)
+remain valid and are kept in WORKFLOW.md §7.5; the owner does not want any ad
+spend, so the only monetisation is the existing paid upsell in `/free`.
 
 ```yaml
 task: "Show a first-party promo for free/0đ products that leads into the existing /free funnel"
 
 scope:
   - file: src/pages.js
-    region: "renderFreePromo() near freeLabel(); call it in renderProductPage() after the product hero on every product page (free tool CTA on free products, cross-promo on paid products)"
+    region: "renderFreePromo() near freeLabel(); call it in renderProductPage() after the product hero only when isFreeProduct(product) is true"
   - file: test/free-product-promo.test.js
     region: "new test file — server-rendered block, locale, /free link, no third-party tags"
   - file: WORKFLOW.md
@@ -31,10 +36,10 @@ why: |
   / CSP / Permissions-Policy forbid third-party scripts. A server-rendered promo
   is the remaining safe surface: it promotes the free tool without a tag, a new
   request, or a price change, and the visitor lands in the existing /free funnel
-  whose upsell already leads to paid products. Rev 2: GMC also forbids `price: 0`
-  for software, so the free item cannot be a shopping ad at all. Paid items stay
-  in the feed at their real price and the free tool is cross-promoted on their
-  product pages, which turns GMC traffic into leads without a price mismatch.
+  whose upsell already leads to paid products. GMC also forbids `price: 0` for
+  software, so the free item cannot be a shopping ad at all; paid items stay in
+  the feed at their real price and are NOT touched by this promo (rev 3 reverts
+  the rev-2 cross-promo). There is no ad spend anywhere in this change.
 
 invariants_checked:
   purchase_links: "promo CTA is 'Tải miễn phí' -> /free, the same destination as the existing free buy button; never /?buy= for a free product"
@@ -47,12 +52,12 @@ invariants_checked:
 tests:
   existing: "baseline before edit: npm test 832/832, audit 0, lint/case/workflow PASS, gtest 832/832 — all green"
   added:
-    - "test/free-product-promo.test.js — promo exists on both free and paid product pages, links to /free (locale-prefixed), carries the existing i18n keys, adds no third-party tag, and never replaces the paid product's own /?buy= button"
-  changed: "none — the rev-1 test that asserted no promo on paid products was corrected in the same change because rev 2 deliberately reverses that expectation; the production fix was written first and the old assertion then failed against it"
+    - "test/free-product-promo.test.js — promo exists only on free/0đ pages, links to /free (locale-prefixed), renders locale text server-side (no data-i18n), adds no third-party tag, paid pages keep their own /?buy= button and have no promo"
+  changed: "rev-3 production code was written first; the rev-2 test that expected a promo on paid pages then failed against it (actual=undefined, expected=true), so that assertion was corrected back to the rev-1 expectation. No gate was weakened."
 
 risk:
-  wrong_behavior: "the promo replaces the paid product's own /?buy= button, its CTA starts a checkout instead of /free, a non-VI route serves Vietnamese text, or data-i18n appears on a product page"
-  detection: "new test + seo.test.js + purchase-link-contract + static-localized + analytics-defer gates; live smoke on /product/pc-cleanup and /de/product/spark-capacity-tester-pro"
+  wrong_behavior: "the promo appears on a paid product, its CTA starts a checkout instead of /free, a non-VI route serves Vietnamese text, or data-i18n appears on a product page"
+  detection: "new test + seo.test.js + purchase-link-contract + static-localized + analytics-defer gates; live smoke on /product/spark-capacity-tester-pro and /de/product/spark-capacity-tester-pro"
 
 verified:
   - cmd: baseline (npm test / audit / lint / case / workflow / gtest), untouched tree
@@ -75,4 +80,10 @@ verified:
     result: "PASS — 836/836, exit 0"
   - cmd: _Build/gbuild.ps1 -Project . -NonInteractive
     result: "PASS — security 0 critical / 0 high / 0 vulnerabilities, SAST 0 findings, policy passed"
+  - cmd: rev-2 test against rev-3 production code (git show HEAD:test/free-product-promo.test.js)
+    result: "EXPECTED FAIL — rev-2 expected a promo on paid pages, actual=undefined; proves the rev-3 test edit is legitimate"
+  - cmd: node --test test/free-product-promo.test.js test/seo.test.js test/purchase-link-contract.test.js
+    result: "PASS — 34/34"
+  - cmd: npm test; npm run build; npm run lint; npm run workflow; _Tests/gtest.ps1; _Build/gbuild.ps1 (rev 3)
+    result: "ALL PASS — npm test 836/836 (127 files), build PASS, lint 277 files, workflow 9, gtest 836/836 exit 0, gbuild PASS with 0 critical/high/vuln and SAST 0 findings"
 ```
