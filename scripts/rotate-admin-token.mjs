@@ -58,7 +58,7 @@ const adminVarKey = 'ADMIN_API_TOKEN';
 const flyApiToken = value('FLY_API_TOKEN');
 const flyAppName = value('FLY_APP_NAME', 'sonvudev-store');
 // GCP origin is optional, but if any SSH material is supplied all of it must be.
-const gcpSshKey = value('GCP_SSH_KEY');
+const gcpSshKey = (process.env.GCP_SSH_KEY || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 const gcpVmIp = value('GCP_VM_IP');
 const gcpVmUser = value('GCP_VM_USER');
 const gcpEnvFile = value('GCP_ENV_FILE', '/opt/sonvudev/.env');
@@ -156,7 +156,7 @@ const setAdminTokenOnGcp = (candidate) => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'svd-gcp-'));
   const keyFile = path.join(dir, 'gcp_ssh');
   try {
-    writeFileSync(keyFile, gcpSshKey, 'utf8');
+    writeFileSync(keyFile, gcpSshKey.endsWith('\n') ? gcpSshKey : gcpSshKey + '\n', 'utf8');
     chmodSync(keyFile, 0o600);
     const remote = [
       'set -eu',

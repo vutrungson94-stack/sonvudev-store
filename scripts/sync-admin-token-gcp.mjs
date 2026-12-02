@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const value = String(process.env.ADMIN_API_TOKEN || '').trim();
-const sshKey = String(process.env.GCP_SSH_KEY || '').trim();
+const sshKey = String(process.env.GCP_SSH_KEY || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 const vmIp = String(process.env.GCP_VM_IP || '').trim();
 const vmUser = String(process.env.GCP_VM_USER || '').trim();
 const envFile = String(process.env.GCP_ENV_FILE || '/opt/sonvudev/.env').trim();
@@ -20,7 +20,7 @@ const shellQuote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
 const dir = mkdtempSync(path.join(os.tmpdir(), 'svd-gcp-'));
 const keyFile = path.join(dir, 'gcp_ssh');
 try {
-  writeFileSync(keyFile, sshKey, 'utf8');
+  writeFileSync(keyFile, sshKey.endsWith('\n') ? sshKey : sshKey + '\n', 'utf8');
   chmodSync(keyFile, 0o600);
   const remote = [
     'set -eu',
