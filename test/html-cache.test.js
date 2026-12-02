@@ -68,3 +68,22 @@ test('CSP nonce is still per response so caching HTML does not freeze one nonce 
   assert.ok(nonce(first), 'CSP must carry a nonce');
   assert.notEqual(nonce(first), nonce(second), 'each origin response must get a fresh nonce');
 });
+
+test('deferred loader forwards its build version to i18n.js and app.js', async () => {
+  const loader = await fs.readFile(new URL('../public/hydrate-storefront.js', import.meta.url), 'utf8');
+  assert.match(loader, /document\.currentScript/, 'loader must read its own script element to get its version');
+  assert.match(loader, /\[\?&\]v=/, 'loader must read the ?v= the build put on its own URL');
+  assert.match(loader, /s\.src = src \+ version/, 'both deferred scripts must receive that version');
+  assert.match(loader, /load\('\/i18n\.js'\)\.then\(function \(\) \{ return load\('\/app\.js'\); \}\)/,
+    'i18n.js must still load before app.js');
+});
+
+test('build hashes the hydration loader over itself and the two scripts it loads', async () => {
+  const build = await fs.readFile(new URL('../scripts/build-web.mjs', import.meta.url), 'utf8');
+  assert.match(build, /const loaderKey = '\/hydrate-storefront\.js';/,
+    'build must name the hydration loader');
+  assert.match(build, /const loaderParts = \[loaderKey, '\/i18n\.js', '\/app\.js'\]/,
+    'loader version must cover both scripts it loads');
+  assert.match(build, /assetManifest\[loaderKey\] = createHash\('sha256'\)/,
+    'loader manifest entry must become the combined hash');
+});

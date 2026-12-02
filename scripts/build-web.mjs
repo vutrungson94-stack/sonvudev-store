@@ -266,6 +266,19 @@ for (const file of artifactFiles) {
   if (!['.css', '.js', '.woff2'].includes(path.extname(relative))) continue;
   assetManifest[`/${relative}`] = await hashFile(absolute);
 }
+
+// The hydration loader names /i18n.js and /app.js from JavaScript, after
+// window.load, so the HTML rewriter below cannot version those two URLs. It
+// forwards its own version to them instead. That version must change when
+// either loaded file changes, or a browser keeps the old pair for a year: the
+// loader was published under its own hash and the unversioned app.js it loaded
+// was the one that still opened a zero-dong checkout for a free product.
+const loaderKey = '/hydrate-storefront.js';
+const loaderParts = [loaderKey, '/i18n.js', '/app.js'].map((key) => assetManifest[key]);
+if (loaderParts.every(Boolean)) {
+  assetManifest[loaderKey] = createHash('sha256').update(loaderParts.join('\n')).digest('hex').slice(0, 12);
+}
+
 await writeFile(path.join(publicRoot, 'asset-manifest.json'), `${JSON.stringify(assetManifest, null, 2)}\n`, 'utf8');
 
 for (const htmlFile of artifactFiles.filter((f) => f.endsWith('.html'))) {
