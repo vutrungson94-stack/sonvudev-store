@@ -48,13 +48,13 @@ test.before(async () => {
 });
 test.after(() => server?.close());
 
-// The four fonts a Vietnamese page uses, and the four it must preload.
+// The four fonts a Vietnamese blog page uses.
 //
-// A page that does not preload them discovers them only when the browser
-// reaches the @font-face rules, and the fonts then arrive a third of a second
-// after the HTML — the longest chain on the page. The blog pages were rendered
-// in code and had no preloads at all, so their fonts were the last thing to
-// arrive.
+// `public/styles.min.css` keeps `@font-face src:data:font/woff2`, so regular
+// pages must NOT add unused external `<link rel=preload as=font>` hints for the
+// same URLs; browser reports those external preloads as unused. Blog pages use
+// `public/blog.min.css`, which has external `@font-face src:/fonts/*.woff2`, so
+// exactly those four external subsets remain preloaded and `crossorigin`.
 const PRELOADS = [
   '/fonts/be-vietnam-pro-latin.woff2',
   '/fonts/be-vietnam-pro-vietnamese.woff2',
@@ -62,19 +62,29 @@ const PRELOADS = [
   '/fonts/space-grotesk-vietnamese.woff2',
 ];
 
-test('mọi trang đều preload đúng 4 file font thương hiệu', async () => {
-  const pages = ['/', '/blog', '/blog/mau-bai-viet', '/en/blog'];
+test('regular inlined pages do not preload unused external fonts', async () => {
+  const pages = ['/', '/free', '/en/free'];
+  for (const pathname of pages) {
+    const body = await (await fetch(`${base}${pathname}`, { redirect: 'manual' })).text();
+    assert.doesNotMatch(body, /<link rel="preload" as="font"/, `${pathname} không được preload external font khi @font-face đã inline data`);
+    assert.ok(body.includes("font-display:optional"), `${pathname} phải giữ font-display:optional`);
+  }
+});
+
+test('blog external-font pages preload exactly 4 matching subsets', async () => {
+  const pages = ['/blog', '/en/blog'];
   for (const pathname of pages) {
     const body = await (await fetch(`${base}${pathname}`, { redirect: 'manual' })).text();
     for (const font of PRELOADS) {
       assert.ok(
         body.includes(`<link rel="preload" as="font" type="font/woff2" href="${font}`),
-        `${pathname} phải preload ${font} — không có nó thì font chỉ được phát hiện khi trình duyệt đọc tới @font-face`,
+        `${pathname} phải preload ${font} cho @font-face src external trong public/blog.min.css`,
       );
     }
     // crossorigin is required on a font preload: the fetch is a CORS request
     // even on the same origin, and without it the preload is fetched twice.
     const preloads = [...body.matchAll(/<link rel="preload" as="font"[^>]*>/g)].map((m) => m[0]);
+    assert.equal(preloads.length, 4, `${pathname} phải đúng 4 font preload, không extra unused`);
     for (const tag of preloads) {
       assert.match(tag, /crossorigin/,
         `${pathname}: preload font phải có crossorigin, nếu không trình duyệt tải file đó hai lần`);

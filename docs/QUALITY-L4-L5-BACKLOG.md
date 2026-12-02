@@ -49,7 +49,7 @@
 
 ## Console errors (đã phân tích)
 - `Loading the font 'data:font/woff2;base64,...' violates font-src 'self'`: current CSP `font-src 'self' data:` because `public/styles.css` inlines fonts `data:font/woff2`; if console still shows old `font-src 'self'`, hard refresh/production redeploy.
-- `space-grotesk-latin.woff2 preloaded but not used`: external preload does not match inlined `@font-face src:data` on `public/styles.min.css`; it can remain a warning, but don't switch back to external-only fonts because CLS returns. `as=font`, `type=font/woff2`, `crossorigin` are correct.
+- `space-grotesk-latin.woff2 preloaded but not used`: removed external `<link rel=preload as=font>` from regular `public/styles.min.css` pages; `@font-face src` is `data:font/woff2`. Kept four matching `crossorigin` external preloads only on `public/blog.min.css` pages.
 - Extension `cai-dotnet-sdk-khong-admin` connection error: ngoài app, không ảnh hưởng nghiệp vụ; chỉ noise debug.
 - Permissions-Policy unrecognized features: removed from app `src/app.js`; if warnings reappear, check Cloudflare/edge injection, not app code.
 - `cloudflareinsights` beacon `ERR_BLOCKED_BY_CLIENT`: chỉ mất analytics trên client chặn; không ảnh hưởng mua hàng.

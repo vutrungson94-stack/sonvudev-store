@@ -37,10 +37,12 @@
 
   The Google Fonts stylesheet was a render-blocking request to a second origin,
   followed by a second origin for the woff2 files: HTML -> fonts CSS -> font, two
-  DNS/TLS handshakes deep. The preload and the stylesheet also disagreed about
-  `crossorigin`, so the CSS was fetched twice. These files are the exact latin,
-  latin-ext and vietnamese subsets Google served; keeping the unicode-range means
-  a browser still downloads only the subsets a page actually uses.
+  DNS/TLS handshakes deep. `@font-face src` is `data:font/woff2`, so regular
+  pages do not add external `<link rel=preload as=font>` hints for unused woff2
+  files; blog pages using `public/blog.min.css` preload the matching external
+  subsets. The shipped self-hosted woff2 files remain for `public/blog.min.css`
+  and `font-src 'self'`. These files are exact latin/vietnamese subsets; keeping
+  unicode-range avoids extra subsets.
 
   The body face is Be Vietnam Pro, not DM Sans. DM Sans ships only latin and
   latin-ext, and latin-ext stops at U+1E9F: the Vietnamese block (U+1EA0-1EF9 —

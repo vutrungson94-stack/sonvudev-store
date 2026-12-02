@@ -267,7 +267,7 @@ for (const [id, label] of [["legacy-javascript", "legacy JS"], ["unused-javascri
   if (unexpected.length > 0) {
     errors.push(`font: trang tải subset không nằm trong danh sách (${unexpected.join(", ")}) — mỗi subset thừa là 14-19 KB tải muộn trên critical path`);
   } else {
-    notes.push(`font: đúng 4 subset của shop (${fonts.length} file)`);
+    notes.push(`font: không có subset ngoài 4 subset của shop (${fonts.length} external request; inlined data:font/woff2 được phép)`);
   }
 }
 
