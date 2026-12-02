@@ -170,8 +170,13 @@ for (const [metric, limit] of Object.entries(THRESHOLDS.metrics)) {
     warnings.push(`${metric}: không đo được`);
     continue;
   }
-  if (value > limit) errors.push(`${metric}: ${value.toFixed(0)} > ngưỡng ${limit}`);
-  else notes.push(`${metric}: ${value.toFixed(0)} (ngưỡng ${limit})`);
+  // CLS is a fraction, not milliseconds. Rounding it to zero once made a real
+  // 0.468 print as `0` and the gate read `0 > 0.1` — a failure that looked
+  // impossible. Timings stay whole; CLS keeps three decimals.
+  const decimals = metric === "cumulative-layout-shift" ? 3 : 0;
+  const shown = value.toFixed(decimals);
+  if (value > limit) errors.push(`${metric}: ${shown} > ngưỡng ${limit}`);
+  else notes.push(`${metric}: ${shown} (ngưỡng ${limit})`);
 }
 
 // Render-blocking resources: the site's own stylesheet is allowed to block;
@@ -248,7 +253,7 @@ for (const [id, label] of [["legacy-javascript", "legacy JS"], ["unused-javascri
 // and reports them; the failure it raises is the site's own.
 {
   const requests = (lhr.audits?.["network-requests"]?.details?.items) || [];
-  const fonts = [...new Set(requests.filter((item) => item.resourceType === "Font").map((item) => item.url.split("/").pop().split("?")[0]))];
+  const fonts = [...new Set(requests.filter((item) => item.resourceType === "Font" && !item.url.startsWith("data:")).map((item) => item.url.split("/").pop().split("?")[0]))];
   // The shop ships two subsets per family and no more. Any other font file the
   // page fetches is a subset that was added without anyone deciding whether it
   // is needed — and it is fetched late, on the critical path.

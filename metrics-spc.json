@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T09:30:14.432Z",
+  "generatedAt": "2026-12-02T04:13:34.526Z",
   "metrics": {
     "tests": {
       "mean": 596.8333,
@@ -18,17 +18,6 @@
       "ucl": 144.2453,
       "lcl": 25.7547,
       "latest": 107,
-      "inControl": true,
-      "signals": [],
-      "n": 12,
-      "sufficient": false
-    },
-    "routes": {
-      "mean": 39.1667,
-      "stdev": 6.1215,
-      "ucl": 57.531,
-      "lcl": 20.8023,
-      "latest": 45,
       "inControl": true,
       "signals": [],
       "n": 12,

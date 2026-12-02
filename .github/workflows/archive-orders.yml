@@ -44,6 +44,15 @@ jobs:
           KEY: ADMIN_API_TOKEN
           OUTPUT_NAME: ADMIN_API_TOKEN
         run: node scripts/gha-read-render-secret.mjs --required
+      - name: read Fly token from Render for admin-token sync
+        env:
+          KEY: FLY_API_TOKEN
+          OUTPUT_NAME: FLY_API_TOKEN
+        run: node scripts/gha-read-render-secret.mjs --required
+      - name: keep Fly admin token identical to Render
+        env:
+          FLY_APP_NAME: sonvudev-store
+        run: node scripts/sync-admin-token-fly.mjs
       - name: Kiểm tra biến/bí mật bắt buộc
         run: |
           if [ -z "${ORDERS_URL:-}" ]; then

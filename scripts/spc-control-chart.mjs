@@ -29,6 +29,11 @@ const MIN_SAMPLE = 25;
 const trends = JSON.parse(await readFile(trendsFile, 'utf8'));
 const history = trends.history || [];
 
+// Inventory counters can grow intentionally; they still have a "must not go
+// down" check in metrics.mjs. SPC is for process stability, not for treating
+// every added route/product/locale as a special-cause regression.
+const NON_SPC_METRICS = new Set(['routes']);
+
 // Collect all metric keys from history.
 const allKeys = new Set();
 for (const h of history) {
@@ -38,6 +43,7 @@ for (const h of history) {
 const spc = { generatedAt: new Date().toISOString(), metrics: {} };
 
 for (const key of allKeys) {
+  if (NON_SPC_METRICS.has(key)) continue;
   const values = history
     .map((h) => h.measurements?.[key])
     .filter((v) => typeof v === 'number');

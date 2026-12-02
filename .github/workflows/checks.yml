@@ -278,7 +278,7 @@ jobs:
   # someone remembers to run ops:catalog:apply by hand. On pull requests the
   # job is a no-op so the gate graph stays green; only main mutates live data.
   sync-catalog:
-    needs: checks
+    needs: [checks, deploy-fly]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Render is the source of truth for the admin token: rotate-admin-token.yml
@@ -304,6 +304,19 @@ jobs:
           KEY: ADMIN_API_TOKEN
           OUTPUT_NAME: ADMIN_API_TOKEN
         run: node scripts/gha-read-render-secret.mjs --required
+      - name: read Fly token from Render for admin-token sync
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        env:
+          KEY: FLY_API_TOKEN
+          OUTPUT_NAME: FLY_API_TOKEN
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: node scripts/gha-read-render-secret.mjs --required
+      - name: keep Fly admin token identical to Render
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        env:
+          FLY_APP_NAME: sonvudev-store
+        run: node scripts/sync-admin-token-fly.mjs
       - name: apply the repo catalogue to Supabase
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: npm run ops:catalog:apply

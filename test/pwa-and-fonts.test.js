@@ -131,3 +131,51 @@ test('mỗi font có rule tiếng Việt đứng cuối, và không có rule tr�
       `${family} khai báo trùng file: ${sources.join(', ')}`);
   }
 });
+
+// `swap` paints the fallback text first and replaces it when the font arrives.
+// On /free that was CLS 0.468 and a Lighthouse performance score of 80; this is
+// the regression commit 40a502b reintroduced. `optional` gives the font one
+// short block window and then keeps the fallback for the rest of that page
+// load, so late bytes cannot move the article.
+test('mọi @font-face dùng font-display: optional', async () => {
+  const css = await readFile(path.join(root, 'public', 'styles.css'), 'utf8');
+  const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)];
+  assert.ok(faces.length >= 4, `phải có ít nhất 4 @font-face, đang có ${faces.length}`);
+  for (const match of faces) {
+    const body = match[1];
+    const family = body.match(/font-family:\s*'([^']+)'/)?.[1] || 'không rõ';
+    assert.match(body, /font-display:\s*optional/,
+      `${family} phải dùng font-display: optional — swap gây CLS khi font về muộn`);
+  }
+});
+
+// Chrome prints one Issues warning for every Permissions-Policy feature it does
+// not recognise: "Error with Permissions-Policy header: Unrecognized feature".
+// The five names below are Privacy Sandbox ad APIs the shop never used; Chrome
+// no longer implements them, so declaring them disabled nothing and only filled
+// the panel with noise. The three device features are the ones that still mean
+// something here.
+test('Permissions-Policy chỉ khai báo feature Chrome còn nhận ra', async () => {
+  const app = await createApp();
+  const server = app.listen(0);
+  const { port } = server.address();
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/`);
+    const policy = response.headers.get('permissions-policy') || '';
+    for (const feature of [
+      'attribution-reporting',
+      'private-aggregation',
+      'join-ad-interest-group',
+      'run-ad-auction',
+      'browsing-topics',
+    ]) {
+      assert.ok(!policy.includes(feature),
+        `Permissions-Policy không được khai báo ${feature}: Chrome báo "Unrecognized feature" và bỏ qua`);
+    }
+    for (const feature of ['camera', 'microphone', 'geolocation']) {
+      assert.ok(policy.includes(`${feature}=()`), `Permissions-Policy phải tắt ${feature}`);
+    }
+  } finally {
+    server.close();
+  }
+});

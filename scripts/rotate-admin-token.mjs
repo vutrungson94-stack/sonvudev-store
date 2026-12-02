@@ -23,11 +23,14 @@
 //   RENDER_API_KEY, RENDER_SERVICE_ID, RESEND_API_KEY, APP_URL
 //   SUPPORT_EMAIL, EMAIL_FROM
 import { randomBytes } from 'node:crypto';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync, appendFileSync } from 'node:fs';
+import { mkdirSync, appendFileSync, mkdtempSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import dotenv from 'dotenv';
 import { esc } from '../src/format.js';
+import { setFlySecret } from '../src/lib/cloudflare-rotation.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 dotenv.config({ path: path.join(root, '.env'), override: true });
@@ -49,6 +52,20 @@ const emailFrom = value('EMAIL_FROM');
 const api = 'https://api.render.com/v1';
 const adminVarKey = 'ADMIN_API_TOKEN';
 
+// Production has three origins. The same admin token must be present in all
+// of them; a token rotated only on Render while APP_URL reaches Fly/GCP is a
+// guaranteed 401. Fly secrets are write-only, so we always write the value.
+const flyApiToken = value('FLY_API_TOKEN');
+const flyAppName = value('FLY_APP_NAME', 'sonvudev-store');
+// GCP origin is optional, but if any SSH material is supplied all of it must be.
+const gcpSshKey = value('GCP_SSH_KEY');
+const gcpVmIp = value('GCP_VM_IP');
+const gcpVmUser = value('GCP_VM_USER');
+const gcpEnvFile = value('GCP_ENV_FILE', '/opt/sonvudev/.env');
+const gcpDeployScript = value('GCP_DEPLOY_SCRIPT', '/opt/sonvudev/deploy-latest.sh');
+const gcpConfigured = Boolean(gcpSshKey || gcpVmIp || gcpVmUser);
+const gcpPartial = gcpConfigured && !(gcpSshKey && gcpVmIp && gcpVmUser);
+
 const missing = [];
 if (!token) missing.push('RENDER_API_KEY');
 if (!serviceId) missing.push('RENDER_SERVICE_ID');
@@ -56,6 +73,9 @@ if (!resendKey) missing.push('RESEND_API_KEY');
 if (!appUrlRaw) missing.push('APP_URL');
 if (!supportEmail) missing.push('SUPPORT_EMAIL');
 if (!emailFrom) missing.push('EMAIL_FROM');
+if (!flyApiToken) missing.push('FLY_API_TOKEN');
+if (!flyAppName) missing.push('FLY_APP_NAME');
+if (gcpPartial) missing.push('GCP_SSH_KEY/GCP_VM_IP/GCP_VM_USER');
 if (missing.length && APPLY) {
   console.error(`[rotate] Thiếu env vars: ${missing.join(', ')}`);
   process.exit(2);
@@ -120,10 +140,60 @@ const triggerDeploy = async () => {
   await apiCall('POST', '/deploys', {});
 };
 
+const setAdminTokenOnFly = async (candidate) => {
+  await setFlySecret(fetch, {
+    apiToken: flyApiToken,
+    appName: flyAppName,
+    key: adminVarKey,
+    value: candidate,
+  });
+};
+
+const shellQuote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+
+const setAdminTokenOnGcp = (candidate) => {
+  if (!gcpConfigured) return;
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'svd-gcp-'));
+  const keyFile = path.join(dir, 'gcp_ssh');
+  try {
+    writeFileSync(keyFile, gcpSshKey, 'utf8');
+    chmodSync(keyFile, 0o600);
+    const remote = [
+      'set -eu',
+      `ENV_FILE=${shellQuote(gcpEnvFile)}`,
+      `TOKEN=${shellQuote(candidate)}`,
+      `DEPLOY=${shellQuote(gcpDeployScript)}`,
+      'mkdir -p "$(dirname "$ENV_FILE")"',
+      'touch "$ENV_FILE"',
+      `if grep -q '^ADMIN_API_TOKEN=' "$ENV_FILE"; then sed -i "s|^ADMIN_API_TOKEN=.*|ADMIN_API_TOKEN=$TOKEN|" "$ENV_FILE"; else printf '\\nADMIN_API_TOKEN=%s\\n' "$TOKEN" >> "$ENV_FILE"; fi`,
+      'sudo "$DEPLOY"',
+      '',
+    ].join('\n');
+    const result = spawnSync('ssh', [
+      '-i', keyFile,
+      '-o', 'StrictHostKeyChecking=accept-new',
+      `${gcpVmUser}@${gcpVmIp}`,
+      'sudo sh -s',
+    ], { input: remote, encoding: 'utf8' });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error(`GCP ssh exited ${result.status}: ${String(result.stderr || '').slice(0, 300)}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+// One credential, one value, every origin. Rollback uses the same helper.
+const applyAdminTokenEverywhere = async (candidate) => {
+  await putEnvVar(adminVarKey, candidate);
+  await setAdminTokenOnFly(candidate);
+  await setAdminTokenOnGcp(candidate);
+  await triggerDeploy();
+};
+
 const adminWorksWith = async (candidate) => {
   try {
     const response = await fetch(`${appUrl}/api/admin/products`, {
-      headers: { 'x-admin-token': candidate },
+      headers: { 'x-admin-token': candidate, authorization: `Bearer ${candidate}` },
       signal: AbortSignal.timeout(10000),
     });
     return response.status === 200;
@@ -207,11 +277,8 @@ try {
   }
 
   const newToken = randomBytes(32).toString('base64url');
-  await putEnvVar(adminVarKey, newToken);
-  logLine('[rotate] env-vars/ADMIN_API_TOKEN updated (single-variable PUT)');
-
-  await triggerDeploy();
-  logLine('[rotate] deploy triggered');
+  await applyAdminTokenEverywhere(newToken);
+  logLine('[rotate] ADMIN_API_TOKEN updated on Render + Fly' + (gcpConfigured ? ' + GCP' : '') + '; deploys triggered');
 
   // Đợi deploy xong: poll cho đến khi token mới hoạt động, tối đa ~10 phút.
   let live = false;
@@ -237,9 +304,8 @@ try {
   };
   try {
     if (oldToken) {
-      await putEnvVar(adminVarKey, oldToken);
-      await triggerDeploy();
-      logLine('[rotate] rolled back to previous ADMIN_API_TOKEN and redeployed');
+      await applyAdminTokenEverywhere(oldToken);
+      logLine('[rotate] rolled back to previous ADMIN_API_TOKEN on Render + Fly' + (gcpConfigured ? ' + GCP' : '') + '; redeployed');
     } else {
       logLine('[rotate] no previous ADMIN_API_TOKEN existed — nothing to restore');
     }

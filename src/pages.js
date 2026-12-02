@@ -2772,7 +2772,10 @@ export function renderFeed(products) {
  * to disk by scripts/generate-merchant-feed.mjs for manual upload.
  */
 export function renderMerchantFeed(products) {
-  const sellable = (products || []).filter(isSellable);
+  // Google Merchant Center requires a positive `price`. Free products (and any
+  // zero/negative/unparseable shelf price) stay on the storefront but are not
+  // shopping items, so they are excluded rather than emitted as `0.00`.
+  const sellable = (products || []).filter(isSellable).filter((product) => !isFreeProduct(product) && Number(product.price) > 0);
   if (!sellable.length) {
     return "id\ttitle\tdescription\tlink\timage_link\tprice\tavailability\tcondition\tbrand\tmpn\tproduct_type\n";
   }
@@ -2799,12 +2802,9 @@ export function renderMerchantFeed(products) {
     // number that never moves is a number Merchant Center can match on the next
     // crawl.
     const currency = String(product.currency || "VND").toUpperCase();
-    // Free / 0đ products keep a single source of truth: the same isFreeProduct
-    // flag the homepage grid, the product page and the related cards use. The
-    // feed therefore never quotes a stale shelf price for a product the owner
-    // just set to free - Google Merchant Center sees 0.00 in the product's own
-    // currency, matching the Vietnamese landing page and the JSON-LD Offer.
-    const price = `${(isFreeProduct(product) ? 0 : (Number(product.price) || 0)).toFixed(2)} ${currency}`;
+    // The product passed the positive-price filter above. Emit its shelf price;
+    // Google Merchant Center rejects zero-priced shopping items.
+    const price = `${Number(product.price).toFixed(2)} ${currency}`;
     const mpn = String(product.id || product.slug);
 
     return [
@@ -2842,6 +2842,63 @@ export function renderMerchantFeed(products) {
     "product_type",
   ].join("\t");
 
+  return [header, ...rows].join("\n") + "\n";
+}
+
+/**
+ * Separate discovery feed for free products.
+ *
+ * NOT for Google Merchant Center shopping ads: GMC `merchant-feed.tsv` requires
+ * a positive `price`. Free products are not sellable shopping items, but they
+ * should remain discoverable. This feed keeps `price=0.00`, links to the
+ * product page, and points readers to `/free`. `isSellable` + `isFreeProduct`
+ * are the same source of truth as `/free`, the homepage, product pages and GMC.
+ */
+export function renderFreeProductsFeed(products) {
+  const header = [
+    "id",
+    "title",
+    "description",
+    "link",
+    "image_link",
+    "availability",
+    "condition",
+    "brand",
+    "mpn",
+    "product_type",
+    "price",
+    "currency",
+    "free",
+    "free_url",
+  ].join("\t");
+  const escape = (value) => String(value ?? "").replace(/[\t\n\r]/g, " ").trim();
+  const free = (products || []).filter(isSellable).filter(isFreeProduct);
+  if (!free.length) return header + "\n";
+
+  const rows = free.map((product) => {
+    const mpn = String(product.id || product.slug);
+    const rawDescription = String(product.shortDescriptionEn || product.shortDescription || product.description || "").replace(/\s+/g, " ").trim();
+    const keptDescription = rawDescription.split(/(?<=[.!?])\s+/).filter((sentence) => !PROMO_IN_TEXT.test(sentence)).join(" ").trim();
+    const description = escape(keptDescription || derivedDescription(product));
+    const currency = String(product.currency || "VND").toUpperCase();
+    const image = product.imageUrl ? product.imageUrl : absolute(`/og/${product.slug}.png`);
+    return [
+      escape(product.slug || mpn),
+      escape(product.name + (product.version ? ` v${product.version}` : "")),
+      description,
+      absolute(productUrl(product.slug)),
+      image,
+      "in stock",
+      "new",
+      escape(env.brand.name),
+      mpn,
+      escape(product.category || "Software"),
+      "0.00",
+      currency,
+      "true",
+      absolute("/free"),
+    ].join("\t");
+  });
   return [header, ...rows].join("\n") + "\n";
 }
 

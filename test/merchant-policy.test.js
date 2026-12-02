@@ -21,7 +21,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './helpers/env.mjs';
-import { renderMerchantFeed } from '../src/pages.js';
+import { renderMerchantFeed, renderFreeProductsFeed } from '../src/pages.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(path.join(root, p), 'utf8');
@@ -38,6 +38,35 @@ test('merchant feed price uses the product own currency, not a hard-coded USD co
   const price = row.split('\t')[5];
   assert.match(price, /\d+\.\d+\s+VND/, `feed price must be VND, got "${price}"`);
   assert.doesNotMatch(price, /USD/, 'feed price must not be a converted USD figure');
+});
+
+test('merchant feed excludes free/zero-price products because GMC requires a positive price', () => {
+  const products = [
+    { id: 'free', slug: 'free', name: 'Free', price: 0, currency: 'VND', status: 'active', fileKey: 'f', category: 'Utilities' },
+    { id: 'freeflag', slug: 'freeflag', name: 'FreeFlag', price: 99000, free: true, currency: 'VND', status: 'active', fileKey: 'f', category: 'Utilities' },
+    { id: 'paid', slug: 'paid', name: 'Paid', price: 99000, currency: 'VND', status: 'active', fileKey: 'p', category: 'Utilities' },
+  ];
+  const feed = renderMerchantFeed(products);
+  const lines = feed.trim().split('\n');
+  assert.equal(lines.length, 2, `feed must contain header + only the paid product, got:\n${feed}`);
+  assert.ok(!/\\t0\\.00 VND/.test(feed), 'free/zero-price products must not be emitted with 0.00 price');
+  assert.ok(feed.includes('99000.00 VND'), 'paid product must keep its positive shelf price');
+});
+
+test('separate free-products discovery feed keeps free products but is not GMC', () => {
+  const products = [
+    { id: 'free', slug: 'free-tool', name: 'Free Tool', price: 0, currency: 'VND', status: 'active', fileKey: 'f', category: 'Utilities' },
+    { id: 'freeflag', slug: 'flag', name: 'Flag', price: 99000, free: true, currency: 'VND', status: 'active', fileKey: 'f', category: 'Utilities' },
+    { id: 'paid', slug: 'paid', name: 'Paid', price: 99000, currency: 'VND', status: 'active', fileKey: 'p', category: 'Utilities' },
+  ];
+  const gmc = renderMerchantFeed(products);
+  const discovery = renderFreeProductsFeed(products);
+  assert.ok(!gmc.includes('free-tool') && !gmc.includes('flag'), 'GMC feed excludes free products');
+  const rows = discovery.trim().split('\n').slice(1);
+  assert.equal(rows.length, 2, 'free discovery feed includes only free products');
+  assert.ok(discovery.includes('\t0.00\tVND\ttrue\t'), 'free discovery may show 0.00 but is separate from GMC');
+  assert.ok(!discovery.includes('\t99000.00\tVND\ttrue\t'), 'paid product is not in free discovery feed');
+  assert.ok(discovery.includes('free_url'), 'free discovery links to /free');
 });
 
 test('merchant feed has no hard-coded exchange-rate constant', () => {

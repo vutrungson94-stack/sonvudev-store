@@ -8,7 +8,7 @@
 // rule — the class list comes from rendering the real pages, so a class added to
 // a template is included on the next build, and test/blog.test.js fails if one
 // arrives without its rule. The single source of truth is still public/styles.css.
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadBlogPosts, renderBlogIndex, renderBlogPost } from "../src/blog.js";
@@ -22,7 +22,17 @@ const targetPath = path.join(root, "public", "blog.min.css");
 // templates through EXTRA_BLOG_LOCALES.
 const LOCALES = ["vi", "en", ...EXTRA_BLOG_LOCALES];
 
-const css = await readFile(sourcePath, "utf8");
+// Keep the blog subset small: inline data-URI fonts are for the full sheet;
+// blog uses the same external 4 subsets. @font-face count stays identical.
+const rawCss = await readFile(sourcePath, "utf8");
+const fontDir = path.join(root, "public", "fonts");
+const dataToExternal = new Map();
+for (const name of await readdir(fontDir)) {
+  if (!name.endsWith(".woff2")) continue;
+  const b64 = (await readFile(path.join(fontDir, name))).toString("base64");
+  dataToExternal.set(`url('data:font/woff2;base64,${b64}')`, `url('/fonts/${name}')`);
+}
+const css = rawCss.replace(/url\('data:font\/woff2;base64,[^']+'\)/g, (match) => dataToExternal.get(match) || match);
 
 // Render every blog surface in every supported language, then read the class
 // names back out of the HTML. Rendering is the only list that cannot drift.

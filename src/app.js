@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderOgImage, renderProductPage, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { isVersionedRequest } from "./lib/assets.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
@@ -89,6 +89,7 @@ const NON_LOCALE_PATH_PATTERNS = [
   /^\/llms\.txt$/i,
   /^\/feed\.json$/i,
   /^\/merchant-feed\.tsv$/i,
+  /^\/free-products-feed\.tsv$/i,
   /^\/blog\.json$/i,
   /^\/og(\.|\/|$)/i,
   /^\/logo/i,
@@ -297,18 +298,17 @@ app.use((req, res, next) => {
   res.setHeader("X-Frame-Options", "DENY");
   // API responses carry order data and one-time tokens; shared caches must not keep them.
   if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
-  // Disable every powerful feature the app never uses, including the ad/attribution
-  // APIs browsers warn about, so no embedded content can opt into them. Policy
-  // intent is unchanged (these were already unavailable); this only silences
-  // warnings. Do not widen any feature without a product decision, and verify
-  // Cloudflare/edge Transform Rules add nothing. (docs/QUALITY-L4-L5-BACKLOG.md P2)
+  // Disable every powerful device feature the app never uses. Do not add the
+  // Privacy Sandbox ad/attribution features here: Chrome no longer recognises
+  // `attribution-reporting`, `private-aggregation`, `join-ad-interest-group`,
+  // `run-ad-auction` or `browsing-topics`, so it ignores them and logs one
+  // "Unrecognized feature" warning per token in the Issues panel. They disabled
+  // nothing and only drowned real findings in noise. Do not widen any feature
+  // without a product decision, and verify Cloudflare/edge Transform Rules add
+  // nothing. (docs/QUALITY-L4-L5-BACKLOG.md P2)
   res.setHeader(
     "Permissions-Policy",
-    [
-      "camera=()", "microphone=()", "geolocation=()",
-      "attribution-reporting=()", "private-aggregation=()",
-      "join-ad-interest-group=()", "run-ad-auction=()", "browsing-topics=()",
-    ].join(", "),
+    ["camera=()", "microphone=()", "geolocation=()"].join(", "),
   );
   // No third-party script host is allowed any more. GA4 and Cloudflare Web
   // Analytics are both gone (the reasons are written down in src/pages.js,
@@ -772,12 +772,23 @@ app.get("/merchant-feed.tsv", async (_req, res, next) => {
     // Keep the feed in step with the catalogue: the server cache already
     // invalidates on a product edit (invalidatePages), and a short edge TTL
     // means Google Merchant Center's next fetch - and any manual re-fetch -
-    // sees the new price instead of a value up to an hour old. A lead-magnet
-    // flipped to 0/free therefore reaches GMC on the next fetch, not after a
-    // purge someone has to remember to run.
+    // sees the new price instead of a value up to an hour old. A product
+    // flipped to 0/free is removed from this GMC feed; discovery then moves to
+    // `/free-products-feed.tsv` (not a GMC shopping feed).
     res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
       .type("text/plain; charset=utf-8")
       .send(await cachedText("merchant-feed", renderMerchantFeed));
+  } catch (error) { next(error); }
+});
+
+app.get("/free-products-feed.tsv", async (_req, res, next) => {
+  try {
+    // Separate discovery feed for free/lead-magnet products. This is NOT a
+    // Google Merchant Center shopping feed: GMC `/merchant-feed.tsv` excludes
+    // these because it requires a positive price.
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+      .type("text/plain; charset=utf-8")
+      .send(await cachedText("free-products-feed", renderFreeProductsFeed));
   } catch (error) { next(error); }
 });
 

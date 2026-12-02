@@ -40,6 +40,13 @@ jobs:
       APP_URL: ${{ secrets.APP_URL }}
       SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
       EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+      # Fly secrets are write-only; this token is used only to set ADMIN_API_TOKEN.
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_APP_NAME: sonvudev-store
+      # Optional GCP origin. If any GCP_* is set, all SSH material is required.
+      GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+      GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+      GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
     steps:
       - uses: actions/checkout@v5
 
@@ -50,6 +57,14 @@ jobs:
 
       - name: install
         run: npm ci
+
+      - name: read Fly token from Render
+        env:
+          KEY: FLY_API_TOKEN
+          OUTPUT_NAME: FLY_API_TOKEN
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: node scripts/gha-read-render-secret.mjs --required
 
       - name: rotate
         run: npm run rotate:admin-token:apply

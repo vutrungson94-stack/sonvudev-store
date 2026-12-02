@@ -29,6 +29,9 @@ try {
 
   const feedPath = path.join(root, 'publish-output', 'merchant-feed.tsv');
   const content = await fs.readFile(feedPath, 'utf8');
+  const freeFeedPath = path.join(root, 'publish-output', 'free-products-feed.tsv');
+  const freeContent = await fs.readFile(freeFeedPath, 'utf8');
+  const freeLines = freeContent.split('\n').filter((l) => l.trim());
   const lines = content.split('\n').filter((l) => l.trim());
 
   test('generates TSV with header', () => {
@@ -36,10 +39,26 @@ try {
     assert.ok(!lines[0].includes('shipping'), 'hàng số không được khai báo shipping — GMC sẽ coi là hàng vật lý');
   });
 
-  test('writes one data row per sellable product', async () => {
+  test('writes one data row per paid sellable product; free products are excluded for GMC price', async () => {
     const products = JSON.parse(await fs.readFile(originalProducts, 'utf8'));
-    const sellable = products.filter((p) => p.status === 'active' && p.fileKey);
-    assert.equal(lines.length - 1, sellable.length, `expected ${sellable.length} rows, got ${lines.length - 1}`);
+    // GMC requires a positive price. Free products stay on the storefront but
+    // are not shopping items; `renderMerchantFeed` uses the same isFreeProduct.
+    const paid = products.filter((p) =>
+      p.status === 'active' && p.fileKey
+      && p.free !== true && p.isFree !== true && p.is_free !== true
+      && p.price !== 'free' && p.price !== 'Free' && p.price !== 'FREE'
+      && Number(p.price) > 0);
+    assert.equal(lines.length - 1, paid.length, `expected ${paid.length} rows, got ${lines.length - 1}`);
+  });
+
+  test('writes a separate free-products discovery feed', async () => {
+    const products = JSON.parse(await fs.readFile(originalProducts, 'utf8'));
+    const free = products.filter((p) =>
+      p.status === 'active' && p.fileKey &&
+      (p.free === true || p.isFree === true || p.is_free === true || Number(p.price) === 0 || p.price === 'free' || p.price === 'Free' || p.price === 'FREE'));
+    assert.equal(freeLines.length - 1, free.length, `expected ${free.length} free rows, got ${freeLines.length - 1}`);
+    assert.ok(freeLines[0].startsWith('id\ttitle\tdescription\tlink\timage_link\tavailability\tcondition\tbrand\tmpn\tproduct_type\tprice\tcurrency\tfree\tfree_url'));
+    assert.ok(!freeContent.includes('99000.00'), 'paid products must not be in free discovery feed');
   });
 
   test('every row has required fields populated', () => {
