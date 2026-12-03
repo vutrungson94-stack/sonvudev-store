@@ -1017,6 +1017,11 @@ app.get("/sitemap.xml", async (_req, res, next) => {
 // humans and their crawlers, and the log is read by a person.
 app.use((req, res, next) => {
   const startedAt = process.hrtime.bigint();
+  // Wall-clock start in Unix ms for OTLP. `startedAt` is process-monotonic
+  // hrtime (nanoseconds since an arbitrary origin, NOT Unix epoch); OTLP
+  // startTimeUnixNano/endTimeUnixNano must be nanoseconds since 1970-01-01,
+  // so timestamps are taken from Date.now(), while hrtime stays for duration.
+  const startedWallMs = Date.now();
   // The header is client-controlled and it is about to be written into the access
   // log and sent back on the response, so it is trimmed to the characters an id
   // is made of. Slicing alone left a caller free to put spaces and punctuation in
@@ -1048,8 +1053,9 @@ app.use((req, res, next) => {
         traceId,
         spanId: crypto.randomUUID().replace(/-/g, "").slice(0, 16),
         name: `${req.method} ${req.path}`,
-        startTimeUnixNano: String(startedAt),
-        endTimeUnixNano: String(process.hrtime.bigint()),
+        // OTLP requires Unix epoch nanoseconds, not process-monotonic hrtime.
+        startTimeUnixNano: String(BigInt(startedWallMs) * 1_000_000n),
+        endTimeUnixNano: String(BigInt(Date.now()) * 1_000_000n),
         attributes: [
           { key: "http.method", value: { stringValue: req.method } },
           { key: "http.target", value: { stringValue: req.path } },
