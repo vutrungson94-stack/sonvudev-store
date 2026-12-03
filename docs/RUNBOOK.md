@@ -164,6 +164,29 @@ Khi có OTLP collector, span có `http.target`, `http.status_code`; đối chi�
 trong log với trace trong collector. Không có collector thì `exportSpan` là no-op,
 không ảnh hưởng request.
 
+## 5a. Slot quảng cáo first-party
+
+Slot chỉ nằm trên trang sản phẩm **free/0đ** (`spark-capacity-tester-pro`), không
+nằm trên trang trả phí hay `/free`. Đó là text link do chủ shop bán trực tiếp,
+không phải mạng quảng cáo: không script, pixel, iframe hay asset từ bên thứ ba.
+
+```bash
+# Phải có đúng 1 aside sponsor-ad, rel="sponsored nofollow noopener"
+curl -fsS 'https://sonvudev.com/product/spark-capacity-tester-pro?cb=check' \
+  | grep -o 'class="detail-block sponsor-ad"'
+
+# Trang trả phí phải KHÔNG có banner
+curl -fsS 'https://sonvudev.com/product/pc-cleanup?cb=check' | grep -c sponsor-ad
+```
+
+Cấu hình: `SPONSOR_NAME` + `SPONSOR_URL` là slot đơn (đang dùng). Nếu có nhiều
+đối tác, đặt `SPONSORS_JSON` — mảng JSON `[{name,url,tagline}, ...]` — trên cả
+ba origin; slot được chọn theo **ngày UTC**, không theo từng người dùng (HTML
+được cache 1 ngày ở edge). JSON hỏng hoặc URL không phải `http(s)` bị bỏ qua,
+không tự bịa advertiser. Khi đổi giá trị đã tồn tại trên Render, dùng Dashboard
+hoặc opt-in `RENDER_SYNC_PUSH_DIFFERENT=...` — `render:sync` mặc định chỉ thêm
+key thiếu, không ghi đè. `npm run render:sync` là dry-run, không ghi gì.
+
 ## 6. Rollback bản ổn định
 
 Canary đang bật: dùng `deploy/canary.sh rollback` trước, rồi làm tiếp nếu bản ổn

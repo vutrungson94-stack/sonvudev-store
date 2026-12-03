@@ -5,6 +5,34 @@ what code cannot fix, with the direction. Kept honest per the repository's own
 rule: no self-certifying metric, no fabricated number, "unknown" when nothing
 was measured. See the per-change plans `docs/CHANGE-PLAN-2026-12-03-*.md`.
 
+## Update 2026-12-04 (follow-up session)
+
+Not a new self-rating. Three code changes landed after the 2026-12-03 snapshot,
+with plans `docs/CHANGE-PLAN-2026-12-03-OTEL-MIDDLEWARE-ORDER.md`,
+`docs/CHANGE-PLAN-2026-12-03-ENV-SYNC-PRESENCE.md` and
+`docs/CHANGE-PLAN-2026-12-04-SPONSOR-ROTATION.md`:
+
+- **OTEL**: the log/OTEL middleware was registered after the page routes, so
+  `GET /` answered 200 with no access log, no `X-Trace-Id` and no OTLP span.
+  Moved above the page routes; the Unix-epoch-ns fix was already correct.
+  Regression test `test/otel-unix-nanos.test.js` now passes. Production Grafana
+  verification still needs the owner's access; no claim is made here.
+- **Env sync**: `render:sync` read camelCase `env[key]`, so all 65 `ALLOWED`
+  keys looked empty and nothing was ever pushed. It now reads `process.env[key]`
+  and checks presence on Render/Fly/GCP before writing: only absent keys are
+  added; existing values are never overwritten unless the operator opts in with
+  `RENDER_SYNC_PUSH_DIFFERENT=KEY`. `OTEL_*` is not in `ALLOWED` at all, so the
+  two machines' `.env` files cannot clobber each other's OTEL through this path.
+- **Sponsor**: a real Shopee affiliate slot is live on all three origins.
+  `SPONSORS_JSON` now holds several first-party text links rotated by UTC day;
+  `SPONSOR_*` remains the single-slot fallback. No script, pixel, iframe or ad
+  network was added; CSP, Permissions-Policy and the no-third-party rule stand.
+
+Gates after the follow-up: `npm test` 888/888 on 136 files; lint 291 files,
+audit 35 groups / 0 issues, case 469 refs / 306 files, workflow 11 jobs,
+`npm run build` PASS. Live `/api/health` reported `a6de0b2` at handoff time;
+`7116ee6` plus this documentation update were awaiting CI deploy.
+
 Baseline at session start: `b411af5b`, all gates green, 851/851 tests. End of
 session: all gates green (`lint`, `audit`, `case`, `workflow`, `npm test`
 873/873 on 133 files, `npm run build`, `npm run axe:check` 0 violations).
