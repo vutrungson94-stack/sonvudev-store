@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAYPAL_CURRENCIES, resolvePaypalEnvironment } from "./paypal-environment.js";
+import { normalizeSponsors } from "./lib/sponsors.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Which side of a disagreement between the file and the environment wins.
@@ -109,6 +110,8 @@ const hasSupabaseProjectUrl = () => {
     return url.protocol === "https:" && /^[a-z0-9-]+\.supabase\.co$/i.test(url.hostname);
   } catch { return false; }
 };
+
+const sponsorsJson = value("SPONSORS_JSON");
 
 export const env = {
   host: value("HOST", "0.0.0.0"),
@@ -225,14 +228,17 @@ export const env = {
     emailLimit: Math.max(1, numberValue("FREE_DOWNLOAD_EMAIL_LIMIT", 3)),
     leadTable: "free_leads",
   },
-  // First-party sponsor slot on free / 0đ product pages. The owner sells this
-  // placement directly, so there is no ad network, no tag and no extra request.
-  // Empty by default: a banner is never fabricated from placeholder values.
+  // First-party sponsor slots on free / 0đ product pages. The owner sells these
+  // placements directly, so there is no ad network, no tag and no extra request.
+  // SPONSOR_* stays the single-slot fallback; SPONSORS_JSON adds several slots,
+  // rotated by UTC day in pages.js. Empty/invalid values render nothing.
   sponsor: {
     name: value("SPONSOR_NAME"),
     tagline: value("SPONSOR_TAGLINE"),
     url: value("SPONSOR_URL"),
   },
+  sponsorsJson,
+  sponsors: normalizeSponsors(sponsorsJson),
   email: {
     // Resend is a plain REST API, so no dependency and no SMTP server is needed.
     resendKey: value("RESEND_API_KEY"),

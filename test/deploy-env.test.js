@@ -68,6 +68,7 @@ const OPTIONAL = new Map(Object.entries({
   SPONSOR_NAME: 'để trống thì không render banner; không bao giờ bịa advertiser.',
   SPONSOR_TAGLINE: 'tuỳ chọn, chỉ là dòng mô tả thêm dưới tên sponsor.',
   SPONSOR_URL: 'để trống thì không render banner; chỉ nhận http/https.',
+  SPONSORS_JSON: 'tuỳ chọn: JSON mảng nhiều slot, xoay theo ngày UTC; thiếu thì dùng SPONSOR_* ở trên.',
   GOOGLE_SITE_VERIFICATION: 'chỉ cho Search Console.',
   BING_SITE_VERIFICATION: 'chỉ cho Bing Webmaster.',
   // Thiếu thì không có beacon, site vẫn chạy. Nhưng thiếu nó thì bảng lượt truy

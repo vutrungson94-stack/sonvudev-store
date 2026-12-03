@@ -9,6 +9,7 @@ const AI_SUMMARIES = JSON.parse(
   readFileSync(new URL("./ai-summaries.json", import.meta.url), "utf8"),
 );
 import { env } from "./config.js";
+import { sponsorForDay } from "./lib/sponsors.mjs";
 import { isSellable } from "./store.js";
 import { esc, money, formatBytes, initials, truncateAtWord } from "./format.js";
 
@@ -2708,7 +2709,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 </div>
 </header>
 ${renderProductGuideLink(product, lang, homePrefix)}
-${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix)}${renderSponsorAd(lang, copy)}` : ""}
+${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix)}${renderSponsorAd(lang, copy, sponsorForDay(env.sponsors) || env.sponsor)}` : ""}
 ${aiSummaryBlock(product, lang, copy)}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}
