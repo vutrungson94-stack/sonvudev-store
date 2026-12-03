@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { env, isConfigured } from "./config.js";
 import { ORDER_STATUSES, countOrders, countOrdersForProduct, dataDir, ensureSeed, findOrderByIdempotencyKey, getOrder, getProduct, getProductBySlug, isOrderOwner, isSellable, latestOrder, listOpenOrders, listOrders, listOrdersForRevenue, listProducts, listProductsWithLocaleCopy, listRefundedEmails, createOrder, updateOrder, deleteOrder, createProduct, updateProduct, deleteProduct, persistenceMode } from "./store.js";
 import { supabaseRequest } from "./supabase-http.js";
-import { slugify } from "./format.js";
+import { slugify, truncateAtWord } from "./format.js";
 import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
@@ -15,7 +15,7 @@ import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct,
 import { isVersionedRequest } from "./lib/assets.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
-import { renderBlogPost, renderBlogIndex, renderBlogFeed, loadBlogPosts, getBlogPostBySlug, EXTRA_BLOG_LOCALES } from "./blog.js";
+import { renderBlogPost, renderBlogIndex, renderBlogFeed, renderHomeBlogCards, loadBlogPosts, getBlogPostBySlug, EXTRA_BLOG_LOCALES } from "./blog.js";
 import { hasPayment, isClosed, isUnpaid, markOrderDelivered, markOrderPaid, paymentDeadline, sweeperRunning, voidPayment } from "./orders.js";
 import { notifyOrder, notifyMode, notifyFreeLead } from "./notify.js";
 import { FREE_MAGNET, validFreeRequest, recordFreeLead } from "./freebies.mjs";
@@ -34,6 +34,7 @@ import { isEnabled } from "./feature-flags.js";
 import { otelEnabled, exportSpan, otelStats } from "./otel.js";
 import { canaryAssignment, canaryCookie, canaryClearCookie } from "./canary.js";
 import { gitCommand } from "./lib/git.mjs";
+import { recordLatency, latencyStats } from "./lib/latency.mjs";
 
 const app = express();
 const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
@@ -200,6 +201,12 @@ const deadlinePayload = (order) => {
   return { expiresAt: at ? new Date(at).toISOString() : null, serverTime: new Date().toISOString() };
 };
 const text = (value, max = 180) => String(value || "").trim().slice(0, max);
+// The four SEO fields are read as a search result, not as machine data. A hard
+// slice at the cap cut a word in half and the live Spark title shipped as
+// "...ổ đ"; these fields cut at a word boundary and keep the ellipsis inside the
+// cap. Everything else keeps the hard slice so stored identifiers stay exact.
+const SEO_FIELDS = new Set(["seoTitle", "seoDescription", "seoTitleEn", "seoDescriptionEn"]);
+const seoText = (value, max) => truncateAtWord(String(value || "").trim(), max);
 const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const adminEntryFor = (req) => {
   const supplied = req.get("x-admin-token") || (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -582,6 +589,9 @@ async function renderPage(file, lang = DEFAULT_LOCALE) {
   // route serves a page whose chrome and metadata actually belong to its reader
   // rather than a Vietnamese skeleton with a language prefix.
   const values = pageTokenValues({ products, reviewLimits, page: file, lang });
+  // Only the homepage has the blog grid; loading the posts for every static page
+  // would be a disk read per render with nothing to put it in.
+  const homeBlogCards = file === "index.html" ? renderHomeBlogCards(loadBlogPosts(), lang) : "";
   const filled = fillPageTokens(template, values)
     .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}\n</head>`)
     .replace(/(<span[^>]*class="product-count"[^>]*id="product-count"[^>]*>)[\s\S]*?(<\/span>)/, `$1${esc(renderIndexCount(products, lang))}$2`)
@@ -593,7 +603,12 @@ async function renderPage(file, lang = DEFAULT_LOCALE) {
       if (!stats) return "";
       return `${open}<div data-stat="products"><strong><span id="stat-products">${stats.products}</span></strong><small data-i18n="stats.1">Sản phẩm đang bán</small></div><div data-stat="platforms"><strong><span id="stat-platforms">${stats.platforms}</span></strong><small data-i18n="stats.2">Nền tảng được hỗ trợ</small></div><div data-stat="releases"><strong><span id="stat-releases">${stats.releases}</span></strong><small data-i18n="stats.3">Bản phát hành đã xuất bản</small></div><div class="stats-note"><span class="spark">✦</span><p data-i18n="stats.note">Mỗi sản phẩm đều được làm ra để giải quyết một vấn đề thật.</p></div>${close}`;
     })
-    .replace(/<!--catalog:start-->[\s\S]*?<!--catalog:end-->/, `<!--catalog:start-->${renderIndexGrid(products, lang)}<!--catalog:end-->`);
+    .replace(/<!--catalog:start-->[\s\S]*?<!--catalog:end-->/, `<!--catalog:start-->${renderIndexGrid(products, lang)}<!--catalog:end-->`)
+    // The homepage blog grid used to be empty until public/app.js fetched
+    // /blog.json. A crawler and a reader without JavaScript saw the heading and
+    // no guide links, including the USB guide this site wants to rank. Render
+    // the same cards on the server; the client still replaces the container.
+    .replace('<div class="blog-cards" id="blog-cards"></div>', `<div class="blog-cards" id="blog-cards">${homeBlogCards}</div>`);
   // The stats strip carries data-i18n keys of its own; the localisation pass
   // fills the same placeholders the dictionary already owns.
     const html = inlineStyles(localizeStaticHtml(filled, { file, lang, values }));
@@ -1017,6 +1032,12 @@ app.use((req, res, next) => {
   res.setHeader("X-Trace-Id", traceId);
   res.on("finish", () => {
     const ms = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    // The duration is already measured for the log line; keep a bounded sample
+    // of it so a running instance can report a real p95 on /api/status. Monitor
+    // probes are excluded inside recordLatency — they are the instrument, not
+    // buyer traffic. This is a live, since-boot window and is reported as such,
+    // separate from the certified 30-day SLO evidence.
+    recordLatency(ms, { path: req.path });
     // Skipped for the crawlers' asset requests, which is most of them: a 404 on a
     // .png is still logged, because that is the thing worth seeing, but a hit on
     // every stylesheet is noise that buries the one line that mattered.
@@ -1355,6 +1376,12 @@ app.get("/api/status", async (req, res) => {
       errorRate: sloMeasurement(slo.measurements?.errorRate),
       latencyP95: sloMeasurement(slo.measurements?.latencyP95),
     } : null,
+    // A separate, live measurement: real durations of requests THIS instance
+    // has finished since it started, with monitor probes excluded. Kept apart
+    // from `slo.latencyP95` so a short since-boot window is never mistaken for
+    // a certified 30-day objective. Null when the instance has served no buyer
+    // requests — never a fabricated number.
+    liveLatency: latencyStats(),
     incidents: postmortems ? {
       recordedPostmortems: postmortems.totalPostmortems ?? null,
       openIncidents: postmortems.openIncidents ?? null,
@@ -1820,7 +1847,7 @@ app.post("/api/admin/products", admin, json, async (req, res) => {
     const item = await createProduct({
       slug, name,
       shortDescription: text(req.body.shortDescription, 180), description: text(req.body.description, 2000), category: text(req.body.category, 50) || "Khác", platform: text(req.body.platform, 50) || "Windows", version: text(req.body.version, 30) || "1.0.0", price, currency: text(req.body.currency, 8) || "VND",
-      features: Array.isArray(req.body.features) ? req.body.features.map((v) => text(v, 120)).filter(Boolean) : [], featuresEn: Array.isArray(req.body.featuresEn) ? req.body.featuresEn.map((v) => text(v, 200)).filter(Boolean) : [], shortDescriptionEn: text(req.body.shortDescriptionEn, 180), descriptionEn: text(req.body.descriptionEn, 4000), requirements: text(req.body.requirements, 240), requirementsEn: text(req.body.requirementsEn, 240), seoTitle: text(req.body.seoTitle, 70), seoDescription: text(req.body.seoDescription, 175), seoTitleEn: text(req.body.seoTitleEn, 70), seoDescriptionEn: text(req.body.seoDescriptionEn, 175), status: text(req.body.fileKey, 500) ? (req.body.status === "draft" ? "draft" : "active") : "draft", fileKey: text(req.body.fileKey, 500), badge: text(req.body.badge, 40) || null,
+      features: Array.isArray(req.body.features) ? req.body.features.map((v) => text(v, 120)).filter(Boolean) : [], featuresEn: Array.isArray(req.body.featuresEn) ? req.body.featuresEn.map((v) => text(v, 200)).filter(Boolean) : [], shortDescriptionEn: text(req.body.shortDescriptionEn, 180), descriptionEn: text(req.body.descriptionEn, 4000), requirements: text(req.body.requirements, 240), requirementsEn: text(req.body.requirementsEn, 240), seoTitle: seoText(req.body.seoTitle, 70), seoDescription: seoText(req.body.seoDescription, 175), seoTitleEn: seoText(req.body.seoTitleEn, 70), seoDescriptionEn: seoText(req.body.seoDescriptionEn, 175), status: text(req.body.fileKey, 500) ? (req.body.status === "draft" ? "draft" : "active") : "draft", fileKey: text(req.body.fileKey, 500), badge: text(req.body.badge, 40) || null,
     });
     // Publishing a product is the one event a crawler cannot guess at: the
     // sitemap is only re-read on its own schedule, so without this a new page
@@ -1861,7 +1888,7 @@ app.patch("/api/admin/products/:id", admin, json, async (req, res) => {
     };
     const patch = {};
     for (const [field, cap] of Object.entries(caps)) {
-      if (req.body[field] !== undefined) patch[field] = text(req.body[field], cap);
+      if (req.body[field] !== undefined) patch[field] = SEO_FIELDS.has(field) ? seoText(req.body[field], cap) : text(req.body[field], cap);
     }
     for (const field of ["features", "featuresEn"]) {
       if (req.body[field] !== undefined) {

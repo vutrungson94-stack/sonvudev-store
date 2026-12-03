@@ -917,10 +917,18 @@ if (blogCards) {
     const pathLang = (window.location.pathname.match(/^\/(vi|en|de|es|fr|ja|zh-CN)(\/|$)/) || [])[1];
     const lang = pathLang || currentLang();
     const posts = Array.isArray(data) ? data : (data.items || []);
-    const sorted = posts
-      .filter(p => p._titleVi || p._titleEn || p.title)
-      .sort((a, b) => new Date(b.date || b.published || 0) - new Date(a.date || a.published || 0))
-      .slice(0, 3);
+    const eligible = posts.filter(p => p._titleVi || p._titleEn || p.title);
+    // The USB guide owns the free tool and is the homepage's direct link to it.
+    // Publication dates tie, so "newest three" dropped it; keep it first and fill
+    // the other two slots by date. Older cached feeds have no slug field, in
+    // which case the sort is unchanged.
+    const featured = eligible.find(p => p.slug === 'kiem-tra-dung-luong-usb');
+    const sorted = [
+      featured,
+      ...eligible.filter(p => p !== featured)
+        .sort((a, b) => new Date(b.date || b.published || 0) - new Date(a.date || a.published || 0))
+        .slice(0, featured ? 2 : 3),
+    ].filter(Boolean);
     blogCards.innerHTML = sorted.length
       ? sorted.map(post => {
           // The feed carries _title/_description/_url for every shipped locale.

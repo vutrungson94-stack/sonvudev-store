@@ -26,7 +26,7 @@ process.env.INDEXNOW_KEY = '';
 process.env.BLOG_POSTS_DIR = path.join(tempDir, 'blog-posts');
 
 const { createApp } = await import('../src/app.js');
-const { loadBlogPosts, getBlogPostBySlug, renderBlogPost, renderBlogIndex, renderBlogFeed } = await import('../src/blog.js');
+const { loadBlogPosts, getBlogPostBySlug, renderBlogPost, renderBlogIndex, renderBlogFeed, renderHomeBlogCards } = await import('../src/blog.js');
 const { absolute } = await import('../src/pages.js');
 
 let server;
@@ -220,6 +220,28 @@ test('renderBlogIndex không chứa token chưa thay thế', async () => {
   const html = renderBlogIndex(loadBlogPosts(), 'vi');
   assert.ok(!html.includes('{{title}}'), 'không được có token chưa thay');
   assert.ok(!html.includes('{{site}}'), 'không được có token chưa thay');
+});
+
+test('meta bài viết dài bị cắt ở ranh giới từ và trong giới hạn', () => {
+  const post = {
+    ...getBlogPostBySlug('kiem-tra-dung-luong-usb'),
+    titleVi: 'Từ khoá tìm kiếm '.repeat(20),
+    descriptionVi: 'Mô tả bài viết '.repeat(30),
+  };
+  const html = renderBlogPost(post, 'vi');
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1] || '';
+  const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] || '';
+  assert.ok(title.length <= 70, `tiêu đề ${title.length} ký tự phải <= 70`);
+  assert.ok(description.length <= 155, `mô tả ${description.length} ký tự phải <= 155`);
+  assert.ok(!/\s…$/.test(title), 'không để khoảng trắng trước dấu chấm lửng');
+  assert.ok(!/\s…$/.test(description), 'không để khoảng trắng trước dấu chấm lửng');
+});
+
+test('homepage card render bài hướng dẫn USB ngay trong HTML', () => {
+  const html = renderHomeBlogCards(loadBlogPosts(), 'vi');
+  assert.match(html, /class="blog-card"/);
+  assert.match(html, /kiem-tra-dung-luong-usb/);
+  assert.match(html, /<h3>/);
 });
 
 test('renderBlogPost thoát ký tự đặc biệt', async () => {

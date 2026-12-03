@@ -238,6 +238,19 @@ test('mức độ dài SEO bị cắt ở tầng máy chủ, không đưa vào d
   assert.equal(updated.product.seoDescription.length, 175, 'mô tả phải cắt còn 175 ký tự');
 });
 
+test('SEO dài có khoảng trắng cắt ở ranh giới từ, không cắt nửa chữ', async () => {
+  const created = await create({ name: 'Word Safe', slug: 'word-safe', price: 99000, currency: 'VND', status: 'active', fileKey: 'products/word/1.0.0/w.exe' });
+  const updated = await patch(created.product.id, {
+    seoTitle: 'Từ khoá tìm kiếm '.repeat(20),
+    seoDescription: 'Mô tả sản phẩm '.repeat(40),
+  });
+  assert.ok(updated.product.seoTitle.length <= 70, `tiêu đề ${updated.product.seoTitle.length} phải <= 70`);
+  assert.ok(updated.product.seoDescription.length <= 175, `mô tả ${updated.product.seoDescription.length} phải <= 175`);
+  assert.ok(updated.product.seoTitle.endsWith('…'), 'tiêu đề bị cắt phải có dấu chấm lửng');
+  assert.ok(!/\s…$/.test(updated.product.seoTitle), 'không để khoảng trắng trước dấu chấm lửng');
+  assert.ok(!/\s…$/.test(updated.product.seoDescription), 'không để khoảng trắng trước dấu chấm lửng');
+});
+
 test('sửa sản phẩm không tồn tại trả 404 chứ không phải lỗi 500', async () => {
   const response = await fetch(`${base}/api/admin/products/does-not-exist`, json({ seoTitle: 'x' }, 'PATCH'));
   assert.equal(response.status, 404);

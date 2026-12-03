@@ -137,9 +137,12 @@ test('initials và định dạng byte: một bản mỗi runtime, và hai runti
     'public/format.js phải xuất bốn hàm dùng chung trên window.SVDFormat');
 
   // And the three consumers call through, each in the shape its file uses.
+  // The contract is that these four shared helpers are imported, not that the
+  // import list can never grow: truncateAtWord lives in the same module and is
+  // imported here too, so an exact-string match would fail on a correct change.
   const pages = await read('src/pages.js');
-  assert.ok(/import \{ esc, money, formatBytes, initials \} from "\.\/format\.js";/.test(pages),
-    'pages.js phải import bốn hàm từ format.js');
+  assert.match(pages, /import \{[^}]*\besc\b[^}]*\bmoney\b[^}]*\bformatBytes\b[^}]*\binitials\b[^}]*\} from "\.\/format\.js";/,
+    'pages.js phải import bốn hàm dùng chung từ format.js');
   for (const [name, file] of [['app.js', await read('public/app.js')], ['admin.js', await read('public/admin.js')]]) {
     assert.ok(new RegExp(`window\\.SVDFormat\\.initials\\(|window\\.SVDFormat\\.formatBytes\\(`).test(file),
       `${name} phải gọi bộ dùng chung, không tự viết lại`);

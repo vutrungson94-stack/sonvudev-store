@@ -11,6 +11,12 @@
 //   BASE_URL=https://<domain-cua-ban> npm run benchmark
 //   node scripts/benchmark.mjs --requests 300   (khi cần tham số chi tiết)
 //
+// Capacity mode ramps concurrency on the heaviest route and reports where the
+// p95 target breaks or throughput stops growing — the evidence needed to decide
+// whether one shared free-tier VM is enough:
+//   node scripts/benchmark.mjs --capacity --levels 1,2,4,8 --target-ms 400
+//   BASE_URL=https://<domain-cua-ban> node scripts/benchmark.mjs --capacity
+//
 // It measures the routes a buyer actually waits for. The product page is
 // discovered from /api/products so the script keeps working when the catalogue
 // changes; if no product exists it measures the two universal routes only.
@@ -20,6 +26,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
+import { percentile, round, analyzeCapacity } from './lib/benchmark.mjs';
 
 const DEFAULTS = {
   baseUrl: process.env.BASE_URL || 'http://127.0.0.1:3000',
@@ -29,6 +36,13 @@ const DEFAULTS = {
   timeout: 15000,
   out: path.join('build-reports', 'perf-baseline.json'),
   failOnError: false,
+  // Capacity mode ramps concurrency through these levels on ONE route (the
+  // heaviest, the homepage by default) and reports where the p95 target breaks
+  // or throughput stops growing. It answers the free-tier question the single
+  // fixed-concurrency baseline cannot: how much load can one small VM take.
+  capacity: false,
+  levels: [1, 2, 4, 8, 16],
+  targetMs: 400,
 };
 
 function usage() {
@@ -40,6 +54,9 @@ function usage() {
   --concurrency <n>    concurrent requests (default ${DEFAULTS.concurrency})
   --routes <a,b>       override the measured paths
   --out <file>         JSON baseline path (default ${DEFAULTS.out})
+  --capacity           ramp concurrency through --levels on the first route; report where p95/throughput breaks
+  --levels <a,b,c>     concurrency levels for --capacity (default 1,2,4,8,16)
+  --target-ms <n>      p95 target used by the capacity verdict (default 400)
   --fail-on-error      exit 1 if any measured request failed
   --help               print this text
 
@@ -69,6 +86,9 @@ function parseArgs(argv) {
       case '--routes': options.routes = next().split(',').map((r) => r.trim()).filter(Boolean); break;
       case '--out': options.out = next(); break;
       case '--timeout': options.timeout = Number(next()); break;
+      case '--capacity': options.capacity = true; break;
+      case '--levels': options.levels = next().split(',').map((v) => Number(v.trim())).filter((v) => Number.isFinite(v)); break;
+      case '--target-ms': options.targetMs = Number(next()); break;
       case '--fail-on-error': options.failOnError = true; break;
       case '-h':
       case '--help': usage(); process.exit(0); break;
@@ -81,16 +101,15 @@ function parseArgs(argv) {
   }
   if (options.requests < 1) fail('--requests must be at least 1');
   if (options.concurrency < 1) fail('--concurrency must be at least 1');
+  if (!Number.isFinite(options.targetMs) || options.targetMs <= 0) fail('--target-ms must be a positive number');
+  if (options.capacity) {
+    options.levels = [...new Set(options.levels)]
+      .filter((v) => Number.isInteger(v) && v >= 1)
+      .sort((a, b) => a - b);
+    if (options.levels.length === 0) fail('--levels must contain positive integers');
+  }
   return options;
 }
-
-const percentile = (sorted, pct) => {
-  if (!sorted.length) return null;
-  const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil((pct / 100) * sorted.length) - 1));
-  return sorted[index];
-};
-
-const round = (value) => (value === null ? null : Math.round(value * 10) / 10);
 
 async function request(url, timeout) {
   const started = performance.now();
@@ -174,51 +193,115 @@ try {
 }
 
 const routes = options.routes || await discoverRoutes(origin, options.timeout);
-const report = {
-  generatedAt: new Date().toISOString(),
-  baseUrl: origin,
-  node: process.version,
-  requests: options.requests,
-  warmup: options.warmup,
-  concurrency: options.concurrency,
-  routes: {},
+const generatedAt = new Date().toISOString();
+
+const writeReport = async (out, report) => {
+  await fs.mkdir(path.dirname(out), { recursive: true });
+  await fs.writeFile(out, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  console.log(`\nReport written to ${out}`);
 };
 
-console.log(`Benchmark ${origin} — ${options.requests} requests/route, ${options.concurrency} concurrent, ${options.warmup} warmup`);
-console.log('Route                          p50      p95      p99     rps   errors');
-console.log('---------------------------------------------------------------------------');
-
-let totalErrors = 0;
-let totalRequests = 0;
-for (const route of routes) {
-  const url = new URL(route, origin).href;
-  for (let i = 0; i < options.warmup; i += 1) {
-    try { await request(url, options.timeout); } catch { /* warmup failures are not measured */ }
+const checkErrors = (totalErrors, totalRequests) => {
+  if (totalErrors === totalRequests) {
+    console.error('Every measured request failed — check BASE_URL and that the server is running.');
+    process.exit(1);
   }
-  const result = await measure(url, options.requests, options.concurrency, options.timeout);
-  report.routes[route] = result;
-  totalErrors += result.errors;
-  totalRequests += result.requests;
-  const line = [
-    route.padEnd(28),
-    String(result.p50Ms ?? '-').padStart(7),
-    String(result.p95Ms ?? '-').padStart(8),
-    String(result.p99Ms ?? '-').padStart(8),
-    String(result.rps).padStart(7),
-    String(result.errors).padStart(8),
-  ].join('');
-  console.log(line);
-}
+};
 
-await fs.mkdir(path.dirname(options.out), { recursive: true });
-await fs.writeFile(options.out, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
-console.log(`\nBaseline written to ${options.out}`);
+if (options.capacity) {
+  // One route, increasing concurrency. The homepage is first in the discovered
+  // list and is the heaviest server-rendered page, so it is the honest place to
+  // look for saturation on a shared free-tier VM.
+  const route = routes[0] || '/';
+  const url = new URL(route, origin).href;
+  const report = {
+    generatedAt,
+    baseUrl: origin,
+    node: process.version,
+    mode: 'capacity',
+    route,
+    targetMs: options.targetMs,
+    requestsPerLevel: options.requests,
+    warmupPerLevel: options.warmup,
+    levels: [],
+  };
 
-if (totalErrors === totalRequests) {
-  console.error('Every measured request failed — check BASE_URL and that the server is running.');
-  process.exit(1);
-}
-if (options.failOnError && totalErrors > 0) {
-  console.error(`${totalErrors}/${totalRequests} measured requests failed.`);
-  process.exit(1);
+  console.log(`Capacity ramp ${origin}${route} — ${options.requests} requests/level, ${options.warmup} warmup/level, target p95 ${options.targetMs}ms`);
+  console.log('Concurrency    p50      p95      p99     rps   errors');
+  console.log('-----------------------------------------------------------');
+
+  let totalErrors = 0;
+  let totalRequests = 0;
+  for (const concurrency of options.levels) {
+    for (let i = 0; i < options.warmup; i += 1) {
+      try { await request(url, options.timeout); } catch { /* warmup failures are not measured */ }
+    }
+    const result = await measure(url, options.requests, concurrency, options.timeout);
+    report.levels.push({ concurrency, ...result });
+    totalErrors += result.errors;
+    totalRequests += result.requests;
+    console.log([
+      String(concurrency).padStart(11),
+      String(result.p50Ms ?? '-').padStart(7),
+      String(result.p95Ms ?? '-').padStart(8),
+      String(result.p99Ms ?? '-').padStart(8),
+      String(result.rps).padStart(7),
+      String(result.errors).padStart(8),
+    ].join(''));
+  }
+
+  report.analysis = analyzeCapacity(report.levels, { targetMs: options.targetMs });
+  const out = options.out === DEFAULTS.out ? path.join('build-reports', 'capacity-baseline.json') : options.out;
+  await writeReport(out, report);
+  console.log(`Verdict: ${report.analysis.verdict}`
+    + ` (saturated at concurrency ${report.analysis.saturatedAt ?? 'none'}`
+    + `, throughput plateau at ${report.analysis.plateauAt ?? 'none'})`);
+  checkErrors(totalErrors, totalRequests);
+  if (options.failOnError && totalErrors > 0) {
+    console.error(`${totalErrors}/${totalRequests} measured requests failed.`);
+    process.exit(1);
+  }
+} else {
+  const report = {
+    generatedAt,
+    baseUrl: origin,
+    node: process.version,
+    requests: options.requests,
+    warmup: options.warmup,
+    concurrency: options.concurrency,
+    routes: {},
+  };
+
+  console.log(`Benchmark ${origin} — ${options.requests} requests/route, ${options.concurrency} concurrent, ${options.warmup} warmup`);
+  console.log('Route                          p50      p95      p99     rps   errors');
+  console.log('---------------------------------------------------------------------------');
+
+  let totalErrors = 0;
+  let totalRequests = 0;
+  for (const route of routes) {
+    const url = new URL(route, origin).href;
+    for (let i = 0; i < options.warmup; i += 1) {
+      try { await request(url, options.timeout); } catch { /* warmup failures are not measured */ }
+    }
+    const result = await measure(url, options.requests, options.concurrency, options.timeout);
+    report.routes[route] = result;
+    totalErrors += result.errors;
+    totalRequests += result.requests;
+    const line = [
+      route.padEnd(28),
+      String(result.p50Ms ?? '-').padStart(7),
+      String(result.p95Ms ?? '-').padStart(8),
+      String(result.p99Ms ?? '-').padStart(8),
+      String(result.rps).padStart(7),
+      String(result.errors).padStart(8),
+    ].join('');
+    console.log(line);
+  }
+
+  await writeReport(options.out, report);
+  checkErrors(totalErrors, totalRequests);
+  if (options.failOnError && totalErrors > 0) {
+    console.error(`${totalErrors}/${totalRequests} measured requests failed.`);
+    process.exit(1);
+  }
 }

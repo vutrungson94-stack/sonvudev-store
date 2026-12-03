@@ -82,6 +82,7 @@
     "rotate:admin-token:apply": "node scripts/rotate-admin-token.mjs --apply",
     "provenance": "node scripts/provenance.mjs",
     "benchmark": "node scripts/benchmark.mjs",
+    "benchmark:capacity": "node scripts/benchmark.mjs --capacity",
     "trust:virustotal": "node scripts/set-virus-scan.mjs",
     "merchant:feed": "node scripts/generate-merchant-feed.mjs",
     "ops:run": "node scripts/ops-run.mjs",

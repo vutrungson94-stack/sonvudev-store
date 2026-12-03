@@ -93,6 +93,22 @@ test('mỗi trang sản phẩm có tiêu đề, mô tả và canonical riêng', 
   assert.ok(html.includes('property="og:image"'), 'phải có ảnh preview');
 });
 
+test('tiêu đề và mô tả dài bị cắt ở ranh giới từ, không vượt giới hạn', () => {
+  const long = {
+    ...product,
+    seoTitle: 'Từ khoá tìm kiếm '.repeat(12),
+    seoDescription: 'Mô tả sản phẩm '.repeat(20),
+  };
+  const html = renderProductPage(long, 'vi', [], []);
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1] || '';
+  const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] || '';
+  assert.ok(title.length <= 70, `tiêu đề ${title.length} ký tự phải <= 70`);
+  assert.ok(description.length <= 155, `mô tả ${description.length} ký tự phải <= 155`);
+  assert.ok(title.endsWith('…'), 'tiêu đề bị cắt phải có dấu chấm lửng');
+  assert.ok(!/\s…$/.test(title), 'không để khoảng trắng trước dấu chấm lửng');
+  assert.ok(!/\s…$/.test(description), 'không để khoảng trắng trước dấu chấm lửng');
+});
+
 test('dữ liệu có cấu trúc đúng schema và có giá khớp sản phẩm', async () => {
   const html = await text(`/product/${product.slug}`);
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1].replace(/\\u003c/g, '<')));
@@ -241,6 +257,15 @@ test('trang chủ có nội dung tiếng Việt ngay trong HTML, không cần ch
     assert.ok(html.includes(`id="${id}"`), `thiếu id ${id} mà app.js cần`);
   }
   assert.ok(html.includes('class="filter'), 'thiếu bộ lọc mà app.js cần');
+});
+
+test('trang chủ có link crawlable tới bài hướng dẫn USB, không cần JavaScript', async () => {
+  const html = await text('/');
+  assert.match(html, new RegExp(`<a class="blog-card" href="${ORIGIN}/blog/kiem-tra-dung-luong-usb">`), 'trang chủ phải dẫn thẳng tới bài hướng dẫn USB');
+  assert.ok(html.includes('Cách kiểm tra dung lượng thật của USB'), 'phải hiện tiêu đề bài hướng dẫn');
+  const en = await text('/en/');
+  assert.match(en, new RegExp(`href="${ORIGIN}/en/blog/kiem-tra-dung-luong-usb"`), 'bản EN phải giữ prefix');
+  assert.ok(en.includes('How to check the real capacity of a USB drive'), 'bản EN phải dùng tiêu đề EN');
 });
 
 test('dữ liệu sản phẩm không thể phá vỡ HTML trang', async () => {

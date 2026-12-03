@@ -10,7 +10,7 @@ const AI_SUMMARIES = JSON.parse(
 );
 import { env } from "./config.js";
 import { isSellable } from "./store.js";
-import { esc, money, formatBytes, initials } from "./format.js";
+import { esc, money, formatBytes, initials, truncateAtWord } from "./format.js";
 
 // A product is "free" when the owner sets its price to 0 (or marks it free).
 // One definition shared by every render path, so flipping a product to 0/free
@@ -110,7 +110,7 @@ export const renderProductGuideLink = (product, lang = DEFAULT_LOCALE, homePrefi
 /** Locale-prefixed href of the one guide that owns the free tool. */
 export const freeGuideHref = (lang = DEFAULT_LOCALE) => {
   const prefix = lang === DEFAULT_LOCALE ? "" : `/${lang}`;
-  const post = (loadBlogPosts() || []).find((item) => item && item.slug === "kiem-tra-dung-luong-usb");
+  const post = (loadBlogPosts() || []).find((item) => item && item.slug === FREE_GUIDE_SLUG);
   return absolute(post ? `${prefix}/blog/${encodeURIComponent(post.slug)}` : `${prefix}/blog`);
 };
 
@@ -141,7 +141,7 @@ import { commitHash } from "./lib/git.mjs";
 import { assetUrl } from "./lib/assets.mjs";
 import { CATEGORY_EN, normaliseCategory } from "./lib/categories.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
-import { loadBlogPosts, getBlogPostBySlug, renderBlogPost, renderBlogIndex, renderBlogFeed } from "./blog.js";
+import { loadBlogPosts, getBlogPostBySlug, renderBlogPost, renderBlogIndex, renderBlogFeed, FREE_GUIDE_SLUG } from "./blog.js";
 import { LOCALE_CODES, DEFAULT_LOCALE } from "./i18n-registry.mjs";
 
 // The commit that produced this process.
@@ -226,9 +226,7 @@ export function productSummary(product, max = 155) {
   // assistants that do not negotiate a language. A Vietnamese summary there is
   // not a fallback — it is the only text the crawler sees.
   const source = fillCopy(product.shortDescriptionEn || product.shortDescription || product.short_description || product.description || "").replace(/\s+/g, " ").trim();
-  if (source.length <= max) return source;
-  const cut = source.slice(0, max);
-  return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+  return truncateAtWord(source, max);
 }
 
 /**
@@ -278,8 +276,6 @@ const cleanSeoText = (value) => {
   const text = fillCopy(String(value ?? "")).trim();
   return text && !PROMO_IN_TEXT.test(text) ? text : "";
 };
-
-const truncateAtWord = (text, max) => (text.length <= max ? text : `${text.slice(0, text.lastIndexOf(" ") || max)}…`);
 
 /**
  * A last-resort description built only from facts the catalogue always carries.
@@ -548,6 +544,24 @@ const OG_IMAGE = { path: OG_IMAGE_PATH, width: 1200, height: 630 };
 // here as functions, which is what they always were; the export was the orphan.
 const brand = () => env.brand.name;
 
+/**
+ * The product page <title> and the schema alternateName.
+ *
+ * The owner's SEO title is used only when it is safe as product data (see
+ * cleanSeoText), otherwise the line is built from the product's own name,
+ * version and platform. Either way the result is capped at 70 characters on a
+ * word boundary: the admin used to slice a longer title mid-word, and the live
+ * Spark title had already been saved that way. A title that ends "…ổ đ" is
+ * worse than a shorter complete phrase, and a search result cuts the tail
+ * anyway.
+ */
+const PRODUCT_TITLE_MAX = 70;
+const productSeoTitle = (product) => truncateAtWord(
+  cleanSeoText(product.seoTitle)
+    || `${product.name} v${product.version} — ${product.platform || "Windows"} | ${brand()}`,
+  PRODUCT_TITLE_MAX,
+);
+
 const organization = () => {
   const phone = String(env.brand.phone || '').trim();
   const address = String(env.brand.address || '').trim();
@@ -631,7 +645,7 @@ const productSchema = (product, lang = "vi") => ({
   // altText and the description both take the search phrasing, so the product
   // is findable by the problem it solves and not only by its product name.
   description: metaDescriptionFor(product, lang),
-  alternateName: cleanSeoText(product.seoTitle) || undefined,
+  alternateName: productSeoTitle(product),
   url: absolute(productUrl(product.slug, lang)),
   inLanguage: SCHEMA_LANG[lang] || "en",
   applicationCategory: product.category || "UtilitiesApplication",
@@ -2635,8 +2649,9 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   // that carries a price, a discount or a deadline is discarded rather than
   // rewritten, because Merchant Center reads this string as the product name when
   // it cannot find a Product node — and a product name is not a sale banner.
-  const title = cleanSeoText(product.seoTitle)
-    || `${product.name} v${product.version} — ${product.platform || "Windows"} | ${brand()}`;
+  // productSeoTitle() also caps the result at a word boundary; the live Spark
+  // title had been sliced mid-word by an older admin save.
+  const title = productSeoTitle(product);
   const description = metaDescriptionFor(product, lang);
   const faq = faqSchema(product, lang);
   // The header below closes the brand link before the navigation.
@@ -2841,7 +2856,7 @@ export function renderFeed(products) {
       url: absolute(productUrl(product.slug)),
       image: productImage(product),
       brand: { "@type": "Brand", name: brand() },
-      ...(cleanSeoText(product.seoTitle) ? { alternateName: cleanSeoText(product.seoTitle) } : {}),
+      ...(cleanSeoText(product.seoTitle) ? { alternateName: productSeoTitle(product) } : {}),
       applicationCategory: product.category || "UtilitiesApplication",
       operatingSystem: product.platform || "Windows",
       softwareVersion: product.version || undefined,

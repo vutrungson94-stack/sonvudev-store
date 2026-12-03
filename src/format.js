@@ -45,6 +45,30 @@ export const formatBytes = (bytes) => {
 };
 
 /**
+ * Cuts text to at most `max` characters without splitting a word.
+ *
+ * The ellipsis is part of the budget, so the result never exceeds `max`. This
+ * matters because these strings are shown to a search engine as a title or a
+ * description: the old helper searched for the last space in the *whole* string,
+ * so a 166-character description with a 155-character limit came back at 162,
+ * and a title saved through the admin cap was sliced mid-word.
+ *
+ * A single word longer than the budget is cut hard — there is no boundary to
+ * find, and returning an empty string would be worse than a visible ellipsis.
+ * A non-positive `max` means "no limit" and returns the value unchanged.
+ */
+export const truncateAtWord = (text, max) => {
+  const value = String(text ?? "");
+  const limit = Math.floor(Number(max) || 0);
+  if (limit <= 0 || value.length <= limit) return value;
+  if (limit === 1) return "…";
+  const cut = value.slice(0, limit - 1);
+  const space = cut.lastIndexOf(" ");
+  const body = (space > 0 ? cut.slice(0, space) : cut).replace(/[\s,;:–—-]+$/u, "");
+  return `${body || cut.trim()}…`;
+};
+
+/**
  * Escapes a value for interpolation into HTML text or an attribute value.
  *
  * Everything a person or a database supplied goes through this on its way out.

@@ -395,10 +395,10 @@
       "USB 2.0/3.x, Type-C, SD/microSD and card readers; optional fixed-disk listing",
       "Portable, self-contained, offline; Windows 10/11 x64; no Administrator rights"
     ],
-    "seoTitle": "Spark Capacity Tester — Kiểm tra dung lượng thật của USB, thẻ nhớ, ổ đĩa | SonVuDev",
-    "seoDescription": "Đo dung lượng thật bằng cách ghi/đọc dữ liệu và dò ranh giới. Năm chế độ test, kết quả PASS/FAIL, chứng nhận TCT_CERT. Windows 10/11 x64, portable, không cần cài đặt.",
+    "seoTitle": "Spark Capacity Tester — Kiểm tra dung lượng USB, thẻ nhớ | SonVuDev",
+    "seoDescription": "Đo dung lượng thật bằng cách ghi/đọc dữ liệu và dò ranh giới. Năm chế độ test, kết quả PASS/FAIL, chứng nhận TCT_CERT. Windows 10/11 x64, portable.",
     "seoTitleEn": "Spark Capacity Tester — Real USB & SD Card Capacity Test | SonVuDev",
-    "seoDescriptionEn": "Measure real capacity by writing and reading data and probing boundaries. Five test modes, PASS/FAIL verdict, TCT_CERT certificate. Windows 10/11 x64, portable.",
+    "seoDescriptionEn": "Measure real capacity by writing, reading and probing boundaries. Five test modes, PASS/FAIL verdict, TCT_CERT certificate. Windows 10/11 x64, portable.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
     "fileSize": 47731837,
     "free": true

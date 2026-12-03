@@ -45,10 +45,16 @@ test('thẻ mua hàng không phải landmark lồng trong landmark', async () =>
 // h1, and the cards under it were h3, so the outline went h1 -> h3. axe reports
 // it as "heading-order", and an agent that reads the page by its outline never
 // hears about the level in between.
+//
+// The card markup now lives in one helper shared by the index and the homepage
+// fallback, so this asserts the rendered outline rather than a source literal.
 test('tiêu đề trang danh sách bài viết không bỏ bậc', async () => {
-  const blog = await read(path.join('src', 'blog.js'));
-  assert.match(blog, /<h2>\$\{esc\(pTitle\)\}<\/h2>/,
-    'tiêu đề thẻ bài viết ở trang danh sách phải là h2 (sau h1 của trang)');
-  assert.ok(!/<h3>\$\{esc\(pTitle\)\}<\/h3>/.test(blog),
-    'h3 ngay sau h1 của trang là bỏ bậc tiêu đề');
+  const { renderBlogIndex, loadBlogPosts } = await import('../src/blog.js');
+  const html = renderBlogIndex(loadBlogPosts(), 'vi');
+  const cards = [...html.matchAll(/<a class="blog-card"[\s\S]*?<\/a>/g)].map((m) => m[0]);
+  assert.ok(cards.length > 0, 'trang danh sách phải render ít nhất một thẻ bài viết');
+  for (const card of cards) {
+    assert.match(card, /<h2>/, 'tiêu đề thẻ bài viết ở trang danh sách phải là h2 (sau h1 của trang)');
+    assert.ok(!/<h3>/.test(card), 'h3 ngay sau h1 của trang là bỏ bậc tiêu đề');
+  }
 });

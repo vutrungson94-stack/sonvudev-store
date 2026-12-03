@@ -30,6 +30,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { foreignNote } from "./lib/lighthouse-notes.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const target = (process.argv[2] || process.env.APP_URL || "").trim();
@@ -247,7 +248,7 @@ for (const [id, label] of [["legacy-javascript", "legacy JS"], ["unused-javascri
   const foreign = items.filter((item) => !isFirstParty(item.url));
   const mine = items.filter((item) => isFirstParty(item.url));
   if (foreign.length > 0) {
-    notes.push(`${label}: ${foreign.length} mục của bên thứ ba (${foreign.map((i) => i.url).split("/").slice(0, 3).join("/")}).join(", ")}) — không phải của site`);
+    notes.push(foreignNote(label, foreign));
   }
   if (mine.length > 0) {
     // First-party unused JavaScript IS ours to fix: a script the page loads and

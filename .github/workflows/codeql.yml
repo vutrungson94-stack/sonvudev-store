@@ -1,0 +1,41 @@
+# CodeQL static analysis — CMMI L5 roadmap 2.4 (code scanning).
+#
+# Runs on push/PR to the default branches plus a weekly schedule. Uses the
+# GitHub-hosted CodeQL action at a pinned major; no runtime dependency is added
+# to the storefront. Least privilege: read the repo, read actions, and write
+# security-events only for this job.
+name: CodeQL
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3

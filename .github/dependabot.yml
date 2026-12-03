@@ -1,0 +1,25 @@
+# Dependabot — CMMI L5 roadmap 2.4 (dependency updates).
+#
+# Keeps npm dependencies and the pinned GitHub Actions patched. The repo already
+# has a `npm run metrics` gate that treats a dependency *increase* as a
+# regression; Dependabot PRs still have to pass the full gate set (lint, audit,
+# test, build, workflow) before merge. No secret is added; Dependabot uses its
+# own GitHub-provided token.
+version: 2
+
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"

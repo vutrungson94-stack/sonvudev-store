@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { env } from "./config.js";
 import { dataDir } from "./store.js";
-import { esc } from "./format.js";
+import { esc, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
 import { analyticsMeta, isFreeProduct } from "./pages.js";
 import { assetUrl } from "./lib/assets.mjs";
@@ -268,6 +268,11 @@ const BLOG_UI = {
 };
 const blogUi = (lang) => BLOG_UI[lang] || BLOG_UI['en'];
 
+// The one guide that owns the free capacity tool. It is the page the /free
+// landing links to, and the homepage features it above the newest posts so the
+// internal link does not depend on publication dates.
+export const FREE_GUIDE_SLUG = "kiem-tra-dung-luong-usb";
+
 // Render a single blog post as a full HTML document.
 export function renderBlogPost(post, lang = "vi") {
   const ui = blogUi(lang);
@@ -277,7 +282,10 @@ export function renderBlogPost(post, lang = "vi") {
   // Non-Vi/En languages fall back to the English version as the best-available
   // translation until full translations are provided.
   const title = blogField(post, lang, "title");
-  const description = blogField(post, lang, "description");
+  // Search results cut a description around 155-160 characters, and the authored
+  // descriptions run to 250. Cut at a word boundary and keep the ellipsis inside
+  // the limit; the full text still lives on the page and in the feed.
+  const description = truncateAtWord(blogField(post, lang, "description"), 155);
   const bodyContent = blogField(post, lang, "content");
   // Rewrite /product/<slug> links in authored blog HTML with explicit intent:
   // - explicit buy CTAs (mua/buy/checkout/purchase/order/cart signals, or
@@ -303,10 +311,15 @@ export function renderBlogPost(post, lang = "vi") {
   );
   // One guide owns the free tool. The CTA is a normal crawlable link (no ?buy):
   // it leads to the free landing page, where the email + consent form lives.
-  const freeCta = post.slug === "kiem-tra-dung-luong-usb"
+  const freeCta = post.slug === FREE_GUIDE_SLUG
     ? `<aside class="blog-free-cta"><p data-i18n="blog.freeCta">Bạn muốn làm nhanh? Tải công cụ miễn phí, không cần thanh toán.</p><a class="button-primary" href="/free"><span data-i18n="free.cta">Tải miễn phí</span> ↗</a></aside>`
     : "";
   const section = blogField(post, lang, "section");
+  // The document title keeps the section and the brand, and caps the headline so
+  // the whole string stays inside 70 characters. The brand used to be appended
+  // after an already-long title, which produced an 88-character result.
+  const titleSuffix = section ? ` — ${section} | ${env.brand.name}` : ` | ${env.brand.name}`;
+  const pageTitle = `${truncateAtWord(title, Math.max(1, 70 - titleSuffix.length))}${titleSuffix}`;
   const dateDisplay = new Date(post.published || post.modified || Date.now())
     .toLocaleDateString(ui.dateLocale, {
       year: "numeric",
@@ -337,7 +350,7 @@ export function renderBlogPost(post, lang = "vi") {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${esc(title)} — ${esc(section)} | ${esc(env.brand.name)}</title>
+  <title>${esc(pageTitle)}</title>
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${esc(url)}">
   <meta property="og:type" content="article">
@@ -408,6 +421,50 @@ ${analyticsMeta()}
 }
 
 
+/**
+ * One card in the blog grid.
+ *
+ * The index page and the server-rendered homepage fallback use the same markup,
+ * so a crawler sees the same link the browser later repaints. The heading level
+ * differs because the homepage already has an h2 over the grid.
+ */
+const blogCard = (post, lang, heading = "h2") => {
+  const ui = blogUi(lang);
+  const pTitle = blogField(post, lang, "title");
+  const pDesc = blogField(post, lang, "description");
+  const pUrl = absolute(blogUrl(post.slug, lang));
+  const pDate = new Date(post.published || post.modified || Date.now())
+    .toLocaleDateString(ui.dateLocale, { year: "numeric", month: "short", day: "numeric" });
+  const tag = heading === "h3" ? "h3" : "h2";
+  return `<a class="blog-card" href="${esc(pUrl)}">
+        <div class="blog-card-meta">
+          <span class="blog-date">${esc(pDate)}</span>
+          <span class="blog-section">${esc(blogField(post, lang, "section"))}</span>
+        </div>
+        <${tag}>${esc(pTitle)}</${tag}>
+        <p>${esc(truncateAtWord(pDesc, 160))}</p>
+      </a>`;
+};
+
+/**
+ * The USB guide plus the two newest posts, rendered into #blog-cards.
+ *
+ * The grid used to be empty in the server HTML and filled only by
+ * public/app.js, so a crawler and a reader without JavaScript saw a heading
+ * with no guide links. The client still replaces the container's innerHTML, so
+ * hydration is unchanged; this is the no-JS/crawler fallback, and it is the
+ * direct homepage link to the USB capacity guide that the guide was missing.
+ */
+export function renderHomeBlogCards(posts, lang = "vi") {
+  const all = (posts || []).filter((post) => post && post.slug);
+  const featured = all.find((post) => post.slug === FREE_GUIDE_SLUG);
+  const rest = all
+    .filter((post) => post !== featured)
+    .sort((a, b) => new Date(b.published || b.modified || 0) - new Date(a.published || a.modified || 0))
+    .slice(0, featured ? 2 : 3);
+  return [featured, ...rest].filter(Boolean).map((post) => blogCard(post, lang, "h3")).join("");
+}
+
 // Render blog index page listing all posts.
 export function renderBlogIndex(posts, lang = "vi") {
   const ui = blogUi(lang);
@@ -420,26 +477,7 @@ export function renderBlogIndex(posts, lang = "vi") {
   const enUrl = absolute("/en/blog");
 
   const cards = (posts || [])
-    .map((post) => {
-      const pTitle = blogField(post, lang, "title");
-      const pDesc = blogField(post, lang, "description");
-      const pUrl = absolute(blogUrl(post.slug, lang));
-      const pDate = new Date(
-        post.published || post.modified || Date.now()
-      ).toLocaleDateString(ui.dateLocale, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      });
-      return `<a class="blog-card" href="${esc(pUrl)}">
-        <div class="blog-card-meta">
-          <span class="blog-date">${esc(pDate)}</span>
-          <span class="blog-section">${esc(blogField(post, lang, "section"))}</span>
-        </div>
-        <h2>${esc(pTitle)}</h2>
-        <p>${esc(pDesc)}</p>
-      </a>`;
-    })
+    .map((post) => blogCard(post, lang, "h2"))
     .join("");
 
   const noticeHtml = !isVi && !isEn && ui.translationNotice
@@ -530,6 +568,7 @@ export function renderBlogFeed(posts) {
     }
     return {
       position: i + 1,
+      slug: post.slug,
       url: viUrl,
       title,
       description: desc,
