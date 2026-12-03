@@ -264,6 +264,78 @@ app.disable("x-powered-by");
 // changed the rendered language.
 app.use(redirectRootLangToEnglish);
 
+// Registration order is part of this middleware's contract: it must stay above
+// the page routes below. A route that answers directly never calls next(), so a
+// middleware added after those routes never sees GET /, /en/* or any rendered
+// page — no access log line, no X-Trace-Id, no OTLP span.
+// One line per request, with an id that also comes back on the error.
+//
+// There was no request log at all: the only things the process ever said were the
+// five lines at boot and whatever an unhandled error printed. So "a buyer says it
+// did not work" could not be turned into a question the logs could answer, and the
+// first place anyone looked was PayPal's dashboard — which knows about a payment
+// and nothing about the eleven requests around it.
+//
+// The id is the point. A buyer can read it off a failed checkout if it is shown to
+// them, and one grep finds every line that request produced, including the ones
+// from a worker or a sweep that happened in the middle. The id is taken from
+// X-Request-Id when something upstream already set one, so a proxy's id and ours
+// stay the same line.
+//
+// One line per request, not one per event. A shop's whole traffic is a handful of
+// humans and their crawlers, and the log is read by a person.
+app.use((req, res, next) => {
+  const startedAt = process.hrtime.bigint();
+  // Wall-clock start in Unix ms for OTLP. `startedAt` is process-monotonic
+  // hrtime (nanoseconds since an arbitrary origin, NOT Unix epoch); OTLP
+  // startTimeUnixNano/endTimeUnixNano must be nanoseconds since 1970-01-01,
+  // so timestamps are taken from Date.now(), while hrtime stays for duration.
+  const startedWallMs = Date.now();
+  // The header is client-controlled and it is about to be written into the access
+  // log and sent back on the response, so it is trimmed to the characters an id
+  // is made of. Slicing alone left a caller free to put spaces and punctuation in
+  // the one field every log line is searched by.
+  const supplied = String(req.headers["x-request-id"] || "").trim();
+  const requestId = /^[A-Za-z0-9._:-]{1,64}$/.test(supplied) ? supplied : crypto.randomUUID();
+  req.requestId = requestId;
+  const traceparent = String(req.headers["traceparent"] || "").trim();
+  const traceMatch = /^00-([0-9a-f]{32})-([0-9a-f]{16})-/.exec(traceparent);
+  const traceId = traceMatch ? traceMatch[1] : crypto.randomUUID().replace(/-/g, "");
+  req.traceId = traceId;
+  res.setHeader("X-Request-Id", requestId);
+  res.setHeader("X-Trace-Id", traceId);
+  res.on("finish", () => {
+    const ms = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    // The duration is already measured for the log line; keep a bounded sample
+    // of it so a running instance can report a real p95 on /api/status. Monitor
+    // probes are excluded inside recordLatency — they are the instrument, not
+    // buyer traffic. This is a live, since-boot window and is reported as such,
+    // separate from the certified 30-day SLO evidence.
+    recordLatency(ms, { path: req.path });
+    // Skipped for the crawlers' asset requests, which is most of them: a 404 on a
+    // .png is still logged, because that is the thing worth seeing, but a hit on
+    // every stylesheet is noise that buries the one line that mattered.
+    const query = req.originalUrl.includes("?") ? `${req.originalUrl.split("?")[0]}?…` : req.originalUrl;
+    console.log(`${requestId} trace=${traceId} ${res.statusCode} ${req.method} ${query} ${ms.toFixed(1)}ms`);
+    if (otelEnabled()) {
+      exportSpan({
+        traceId,
+        spanId: crypto.randomUUID().replace(/-/g, "").slice(0, 16),
+        name: `${req.method} ${req.path}`,
+        // OTLP requires Unix epoch nanoseconds, not process-monotonic hrtime.
+        startTimeUnixNano: String(BigInt(startedWallMs) * 1_000_000n),
+        endTimeUnixNano: String(BigInt(Date.now()) * 1_000_000n),
+        attributes: [
+          { key: "http.method", value: { stringValue: req.method } },
+          { key: "http.target", value: { stringValue: req.path } },
+          { key: "http.status_code", value: { intValue: res.statusCode } },
+        ],
+      }).catch(() => {});
+    }
+  });
+  next();
+});
+
 // Where the site canonically lives, read from APP_URL instead of written out.
 // The same file also serves localhost and the test suite, so a redirect bound to
 // one hard-coded domain stops matching the moment APP_URL changes, and the www
@@ -997,74 +1069,6 @@ app.get("/sitemap.xml", async (_req, res, next) => {
   }
   res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>`);
   } catch (error) { next(error); }
-});
-
-// One line per request, with an id that also comes back on the error.
-//
-// There was no request log at all: the only things the process ever said were the
-// five lines at boot and whatever an unhandled error printed. So "a buyer says it
-// did not work" could not be turned into a question the logs could answer, and the
-// first place anyone looked was PayPal's dashboard — which knows about a payment
-// and nothing about the eleven requests around it.
-//
-// The id is the point. A buyer can read it off a failed checkout if it is shown to
-// them, and one grep finds every line that request produced, including the ones
-// from a worker or a sweep that happened in the middle. The id is taken from
-// X-Request-Id when something upstream already set one, so a proxy's id and ours
-// stay the same line.
-//
-// One line per request, not one per event. A shop's whole traffic is a handful of
-// humans and their crawlers, and the log is read by a person.
-app.use((req, res, next) => {
-  const startedAt = process.hrtime.bigint();
-  // Wall-clock start in Unix ms for OTLP. `startedAt` is process-monotonic
-  // hrtime (nanoseconds since an arbitrary origin, NOT Unix epoch); OTLP
-  // startTimeUnixNano/endTimeUnixNano must be nanoseconds since 1970-01-01,
-  // so timestamps are taken from Date.now(), while hrtime stays for duration.
-  const startedWallMs = Date.now();
-  // The header is client-controlled and it is about to be written into the access
-  // log and sent back on the response, so it is trimmed to the characters an id
-  // is made of. Slicing alone left a caller free to put spaces and punctuation in
-  // the one field every log line is searched by.
-  const supplied = String(req.headers["x-request-id"] || "").trim();
-  const requestId = /^[A-Za-z0-9._:-]{1,64}$/.test(supplied) ? supplied : crypto.randomUUID();
-  req.requestId = requestId;
-  const traceparent = String(req.headers["traceparent"] || "").trim();
-  const traceMatch = /^00-([0-9a-f]{32})-([0-9a-f]{16})-/.exec(traceparent);
-  const traceId = traceMatch ? traceMatch[1] : crypto.randomUUID().replace(/-/g, "");
-  req.traceId = traceId;
-  res.setHeader("X-Request-Id", requestId);
-  res.setHeader("X-Trace-Id", traceId);
-  res.on("finish", () => {
-    const ms = Number(process.hrtime.bigint() - startedAt) / 1e6;
-    // The duration is already measured for the log line; keep a bounded sample
-    // of it so a running instance can report a real p95 on /api/status. Monitor
-    // probes are excluded inside recordLatency — they are the instrument, not
-    // buyer traffic. This is a live, since-boot window and is reported as such,
-    // separate from the certified 30-day SLO evidence.
-    recordLatency(ms, { path: req.path });
-    // Skipped for the crawlers' asset requests, which is most of them: a 404 on a
-    // .png is still logged, because that is the thing worth seeing, but a hit on
-    // every stylesheet is noise that buries the one line that mattered.
-    const query = req.originalUrl.includes("?") ? `${req.originalUrl.split("?")[0]}?…` : req.originalUrl;
-    console.log(`${requestId} trace=${traceId} ${res.statusCode} ${req.method} ${query} ${ms.toFixed(1)}ms`);
-    if (otelEnabled()) {
-      exportSpan({
-        traceId,
-        spanId: crypto.randomUUID().replace(/-/g, "").slice(0, 16),
-        name: `${req.method} ${req.path}`,
-        // OTLP requires Unix epoch nanoseconds, not process-monotonic hrtime.
-        startTimeUnixNano: String(BigInt(startedWallMs) * 1_000_000n),
-        endTimeUnixNano: String(BigInt(Date.now()) * 1_000_000n),
-        attributes: [
-          { key: "http.method", value: { stringValue: req.method } },
-          { key: "http.target", value: { stringValue: req.path } },
-          { key: "http.status_code", value: { intValue: res.statusCode } },
-        ],
-      }).catch(() => {});
-    }
-  });
-  next();
 });
 
 // Canary routing. A deterministic slice of traffic is tagged as canary and, from
