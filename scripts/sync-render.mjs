@@ -5,14 +5,24 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { env } from "../src/config.js";
+import dotenv from "dotenv";
+import { planHostWrites, listFlySecretNames, writeFlySecret, readGcpEnvKeys, writeGcpEnvVars } from "../src/lib/host-env-sync.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-// dotenv.config({ path: path.join(root, ".env"), override: true });
+// Load .env here instead of relying on a side effect of importing config.js.
+// The shell wins over the file, exactly like src/config.js on a deployed host.
+dotenv.config({ path: path.join(root, ".env") });
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const redeploy = args.includes("--deploy");
+// Rotation scripts write their tokens straight to the hosts (and email the owner
+// afterwards), so no local value may overwrite an existing host value by default.
+// An operator who deliberately updated a rotated token locally opts in per key:
+//   RENDER_SYNC_PUSH_DIFFERENT=ADMIN_API_TOKEN npm run render:sync:apply
+const diffArg = args.find((arg) => arg.startsWith("--push-different="));
+const pushDifferent = String(diffArg ? diffArg.slice("--push-different=".length) : (process.env.RENDER_SYNC_PUSH_DIFFERENT || ""))
+  .split(",").map((key) => key.trim()).filter(Boolean);
 const token = (process.env.RENDER_API_KEY || "").trim();
 const api = "https://api.render.com/v1";
 
@@ -183,21 +193,63 @@ async function main() {
   const wanted = new Map();
   const missing = [];
   for (const key of ALLOWED) {
-     const value = (env[key] ?? "").trim();
+    // config.js loads .env into process.env, and the shell wins over the file.
+    // The old code read `env[key]` from config's camelCase object, so every
+    // ALLOWED key looked empty and the sync silently pushed nothing.
+    const value = (process.env[key] ?? "").trim();
     if (!value) { missing.push(key); continue; }
     wanted.set(key, OVERRIDE[key] || value);
   }
   console.log(`${wanted.size}/${ALLOWED.length} bien co gia tri trong .env`);
-  if (missing.length) console.log(`Bo trong .env, giu nguyen tren Render: ${missing.join(", ")}`);
+  if (missing.length) console.log(`Bo trong .env, giu nguyen tren cac host: ${missing.join(", ")}`);
+  if (pushDifferent.length) console.log(`[policy] duoc phep ghi de: ${pushDifferent.join(", ")}`);
 
-  const changes = [];
-  for (const [key, value] of wanted) {
-    if (!remote.has(key)) changes.push({ key, action: "add" });
-    else if (remote.get(key) !== value) changes.push({ key, action: "update" });
+  // Presence check on every origin BEFORE any write. A host we cannot check is
+  // skipped with an explicit reason; it is never treated as "missing" and
+  // overwritten with whatever this laptop happens to have in .env.
+  const presence = { render: new Set(remote.keys()) };
+  const flyToken = (process.env.FLY_API_TOKEN || "").trim();
+  const flyApp = (process.env.FLY_APP_NAME || "sonvudev-store").trim();
+  if (!flyToken || !flyApp) {
+    console.log("[skip] fly: thieu FLY_API_TOKEN / FLY_APP_NAME");
+  } else {
+    try {
+      presence.fly = await listFlySecretNames(fetch, { apiToken: flyToken, appName: flyApp });
+    } catch (error) {
+      console.log(`[skip] fly: khong doc duoc secrets (${error.message}); bo qua host nay.`);
+    }
+  }
+  const gcpSshKey = (process.env.GCP_SSH_KEY || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const gcpVmIp = (process.env.GCP_VM_IP || "").trim();
+  const gcpVmUser = (process.env.GCP_VM_USER || "").trim();
+  const gcpEnvFile = (process.env.GCP_ENV_FILE || "/opt/sonvudev/.env").trim();
+  const gcpDeployScript = (process.env.GCP_DEPLOY_SCRIPT || "/opt/sonvudev/deploy-latest.sh").trim();
+  if (!gcpSshKey || !gcpVmIp || !gcpVmUser) {
+    console.log("[skip] gcp: thieu GCP_SSH_KEY / GCP_VM_IP / GCP_VM_USER");
+  } else {
+    try {
+      presence.gcp = readGcpEnvKeys({
+        sshKey: gcpSshKey, vmIp: gcpVmIp, vmUser: gcpVmUser,
+        envFile: gcpEnvFile, keys: ALLOWED,
+      });
+    } catch (error) {
+      console.log(`[skip] gcp: khong doc duoc env (${error.message}); bo qua host nay.`);
+    }
   }
 
+  const { writes: changes, skipped } = planHostWrites({
+    keys: [...wanted.keys()],
+    presence,
+    pushDifferent,
+  });
+  const skippedByReason = skipped.reduce((acc, item) => {
+    acc[item.reason] = (acc[item.reason] || 0) + 1;
+    return acc;
+  }, {});
+  console.log(`Bo qua: ${Object.entries(skippedByReason).map(([reason, count]) => `${reason}=${count}`).join(", ") || "0"}`);
+
   if (!changes.length) {
-    console.log(`Không có thay đổi. ${wanted.size} bien da khop voi Render.`);
+    console.log(`Không có thay đổi. ${wanted.size} bien da khop voi cac host.`);
     // A redeploy is worth doing even with nothing to write, and it is asked for
     // separately from writing: --apply means "put the environment on Render",
     // --deploy means "restart the thing".
@@ -216,7 +268,7 @@ async function main() {
     return;
   }
 
-  for (const change of changes) console.log(`  ${change.action.padEnd(6)} ${change.key}`);
+  for (const change of changes) console.log(`  ${change.action.padEnd(6)} ${change.host.padEnd(6)} ${change.key}`);
   console.log(`\n${changes.length} thay doi tren ${wanted.size} bien.`);
 
   if (!apply) {
@@ -236,11 +288,29 @@ async function main() {
     return;
   }
 
-  for (const change of changes) {
-    await call("PUT", `${api}/services/${serviceId}/env-vars/${encodeURIComponent(change.key)}`, { key: change.key, value: wanted.get(change.key) });
-    console.log(`Da ghi ${change.key}`);
+  for (const host of ["render", "fly", "gcp"]) {
+    const entries = changes.filter((change) => change.host === host);
+    if (!entries.length) continue;
+    if (host === "render") {
+      for (const change of entries) {
+        await call("PUT", `${api}/services/${serviceId}/env-vars/${encodeURIComponent(change.key)}`, { key: change.key, value: wanted.get(change.key) });
+      }
+    } else if (host === "fly") {
+      for (const change of entries) {
+        await writeFlySecret(fetch, { apiToken: flyToken, appName: flyApp, key: change.key, value: wanted.get(change.key) });
+      }
+    } else {
+      writeGcpEnvVars({
+        sshKey: gcpSshKey,
+        vmIp: gcpVmIp,
+        vmUser: gcpVmUser,
+        envFile: gcpEnvFile,
+        deployScript: gcpDeployScript,
+        entries: entries.map((change) => ({ key: change.key, value: wanted.get(change.key) })),
+      });
+    }
+    console.log(`Da ghi ${entries.length} bien len ${host}.`);
   }
-  console.log(`\nĐã cập nhật ${changes.length} biến trên Render.`);
 
   if (!redeploy) {
     console.log("Chạy lại với --deploy để trigger deploy mới, hoặc bấm Manual Deploy trên Dashboard.");
