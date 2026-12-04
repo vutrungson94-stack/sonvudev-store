@@ -1,12 +1,35 @@
-// Syncs environment variables from .env to a Render service.
-// Usage: npm run render:sync          (dry run, prints the diff)
-//        npm run render:sync:apply  (writes to Render)
-//        npm run render:sync:deploy  (writes, then redeploys)
+// Syncs environment variables from .env (or from Render) to the three origins.
+//
+// Usage:
+//   npm run render:sync                  dry run from .env, add-only
+//   npm run render:sync:apply            write missing .env keys to all hosts
+//   npm run render:sync:deploy           write, then restart Render
+//   npm run env:check                    read-only diff; writes the cache
+//   npm run env:sync:auto                check, then write only when a diff exists
+//
+// `--from-render` makes Render the source of truth instead of this laptop's
+// .env. That is the mode the scheduled workflow and the git hook use: it can
+// add a key to Fly/GCP that exists on Render, and it can update a non-secret
+// value (a sponsor link, a brand name) that changed on Render.
 import path from "node:path";
+import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import dotenv from "dotenv";
-import { planHostWrites, listFlySecretNames, writeFlySecret, readGcpEnvKeys, writeGcpEnvVars } from "../src/lib/host-env-sync.mjs";
+import {
+  planHostWrites,
+  readFlySecrets,
+  writeFlySecrets,
+  reloadFlyMachines,
+  readGcpEnvValues,
+  writeGcpEnvVars,
+  envFingerprint,
+  hashValue,
+  managedKeys,
+  readSyncCache,
+  writeSyncCache,
+  cacheIsFresh,
+} from "../src/lib/host-env-sync.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Load .env here instead of relying on a side effect of importing config.js.
@@ -16,6 +39,11 @@ dotenv.config({ path: path.join(root, ".env") });
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const redeploy = args.includes("--deploy");
+const check = args.includes("--check");
+const auto = args.includes("--auto");
+const fromRender = args.includes("--from-render");
+const failOnDiff = args.includes("--fail-on-diff");
+const noCache = args.includes("--no-cache");
 // Rotation scripts write their tokens straight to the hosts (and email the owner
 // afterwards), so no local value may overwrite an existing host value by default.
 // An operator who deliberately updated a rotated token locally opts in per key:
@@ -25,6 +53,8 @@ const pushDifferent = String(diffArg ? diffArg.slice("--push-different=".length)
   .split(",").map((key) => key.trim()).filter(Boolean);
 const token = (process.env.RENDER_API_KEY || "").trim();
 const api = "https://api.render.com/v1";
+const cacheFile = (process.env.ENV_SYNC_CACHE_FILE || "").trim() || path.join(root, ".cache", "env-sync.json");
+const cacheTtl = Number(process.env.ENV_SYNC_CACHE_TTL_SECONDS || 900);
 
 // Render assigns PORT and injects its own RENDER_* vars, so neither the Render
 // credentials nor PORT belong in this list. Each key is written individually
@@ -95,14 +125,14 @@ async function call(method, url, body) {
 }
 
 async function findService() {
-   const explicit = (process.env.RENDER_SERVICE_ID || "").trim();
+  const explicit = (process.env.RENDER_SERVICE_ID || "").trim();
   if (explicit) return { service: { id: explicit }, name: explicit };
   // The name used to fall back to a literal typed into this file. A service
   // name belongs to the Render account, not to the script: renaming the service
   // on the dashboard would fail with a message pointing at a name that no
   // longer exists, instead of naming the variable that decides it. So the
   // variable is required and its absence says what to set.
-   const wanted = (process.env.RENDER_SERVICE || "").trim();
+  const wanted = (process.env.RENDER_SERVICE || "").trim();
   if (!wanted) {
     console.error("Thieu RENDER_SERVICE hoac RENDER_SERVICE_ID trong .env.");
     console.error("Dat mot trong hai: RENDER_SERVICE_ID (id cua service) hoac RENDER_SERVICE (ten service).");
@@ -151,6 +181,77 @@ async function readRemoteVars(serviceId) {
   return vars;
 }
 
+function writeGithubOutput(values) {
+  const file = String(process.env.GITHUB_OUTPUT || "").trim();
+  if (!file) return;
+  try {
+    appendFileSync(file, Object.entries(values).map(([key, value]) => `${key}=${value}\n`).join(""));
+  } catch { /* a missing output file must not fail the sync */ }
+}
+
+function printPlan({ changes, skipped, checkedHosts, fromCache = false }) {
+  const checked = checkedHosts.length ? checkedHosts.join(",") : "none";
+  console.log(`[env-sync] diff=${changes.length ? "true" : "false"} source=${fromRender ? "render" : "env"} cache=${fromCache ? "hit" : "miss"} hosts=${checked}`);
+  for (const item of changes) console.log(`  ${item.action.padEnd(6)} ${item.host.padEnd(6)} ${item.key}`);
+  const reasons = skipped.reduce((acc, item) => {
+    acc[item.reason] = (acc[item.reason] || 0) + 1;
+    return acc;
+  }, {});
+  const summary = Object.entries(reasons).map(([reason, count]) => `${reason}=${count}`).join(", ");
+  if (summary) console.log(`[env-sync] bo qua: ${summary}`);
+  const unknown = skipped.filter((item) => item.reason === "unknown-value" && item.host === "fly").length;
+  if (unknown) console.log(`[env-sync] ${unknown} key Fly chua co fingerprint; ghi baseline, khong ghi de.`);
+}
+
+function currentHosts({ flyToken, flyApp, gcpSshKey, gcpVmIp, gcpVmUser }) {
+  const hosts = ["render"];
+  if (flyToken && flyApp) hosts.push("fly");
+  if (gcpSshKey && gcpVmIp && gcpVmUser) hosts.push("gcp");
+  return hosts.sort();
+}
+
+const sameHosts = (left = [], right = []) =>
+  [...left].map(String).sort().join(",") === [...right].map(String).sort().join(",");
+
+function cachePayload({ result, checkedHosts }) {
+  const unavailable = ["render", "fly", "gcp"].filter((host) => !checkedHosts.includes(host));
+  return {
+    source: fromRender ? "render" : "env",
+    sourceFingerprint,
+    checkedAt: new Date().toISOString(),
+    result,
+    checkedHosts: [...checkedHosts].sort(),
+    unavailableHosts: unavailable,
+  };
+}
+
+// Writing env vars to any host restarts it, so every mutating run is a deploy
+// and is gated like one: the build (syntax check, audit, metrics) and the test
+// suite run first, and a red gate aborts before anything is written. A dry run
+// stays read-only and is never gated, because it changes nothing.
+//
+// The test files are listed explicitly rather than passed as a directory: the
+// runner only discovers what it is pointed at, and a directory argument
+// silently ran nothing while reporting success on some platforms.
+async function runDeployGate() {
+  console.log("Kiểm tra build trước khi ghi...");
+  const build = spawnSync(process.execPath, [path.join(root, "scripts", "build-web.mjs")], { stdio: "inherit" });
+  if (build.status !== 0) {
+    throw new Error("Build thất bại — đã dừng, chưa ghi gì lên Render. Sửa cho xanh rồi chạy lại.");
+  }
+  console.log("Chạy test trước khi ghi...");
+  const { readdir } = await import("node:fs/promises");
+  const testFiles = (await readdir(path.join(root, "test")))
+    .filter((name) => name.endsWith(".test.js"))
+    .map((name) => path.join(root, "test", name));
+  const tests = spawnSync(process.execPath, ["--test", ...testFiles], { stdio: "inherit" });
+  if (tests.status !== 0) {
+    throw new Error("Test thất bại — đã dừng, chưa ghi gì lên Render. Sửa cho xanh rồi chạy lại.");
+  }
+}
+
+let sourceFingerprint = "";
+
 async function main() {
   if (!token) {
     console.error("Thieu RENDER_API_KEY trong .env.");
@@ -159,97 +260,162 @@ async function main() {
     return;
   }
 
-  // Writing env vars to Render restarts the service on the current code, with or
-  // without --deploy, so every mutating run is a deploy and is gated like one:
-  // the build (syntax check, audit, metrics) and the test suite run first, and a
-  // red gate aborts before anything is written. A dry run stays read-only and is
-  // never gated, because it changes nothing.
-  //
-  // The test files are listed explicitly rather than passed as a directory: the
-  // runner only discovers what it is pointed at, and a directory argument
-  // silently ran nothing while reporting success on some platforms.
-  if (apply || redeploy) {
-    console.log("Kiểm tra build trước khi ghi lên Render...");
-    const build = spawnSync(process.execPath, [path.join(root, "scripts", "build-web.mjs")], { stdio: "inherit" });
-    if (build.status !== 0) {
-      throw new Error("Build thất bại — đã dừng, chưa ghi gì lên Render. Sửa cho xanh rồi chạy lại.");
-    }
-    console.log("Chạy test trước khi ghi lên Render...");
-    const { readdir } = await import("node:fs/promises");
-    const testFiles = (await readdir(path.join(root, "test")))
-      .filter((name) => name.endsWith(".test.js"))
-      .map((name) => path.join(root, "test", name));
-    const tests = spawnSync(process.execPath, ["--test", ...testFiles], { stdio: "inherit" });
-    if (tests.status !== 0) {
-      throw new Error("Test thất bại — đã dừng, chưa ghi gì lên Render. Sửa cho xanh rồi chạy lại.");
-    }
-  }
+  // Explicit write commands are gated before the first network call. `--auto`
+  // is gated later, only after its preflight proves there is something to write.
+  if (apply || redeploy) await runDeployGate();
 
   const { service, name } = await findService();
   const serviceId = service.id;
   console.log(`Service: ${name} (${serviceId})`);
 
-  const remote = await readRemoteVars(serviceId);
-  const wanted = new Map();
-  const missing = [];
-  for (const key of ALLOWED) {
-    // config.js loads .env into process.env, and the shell wins over the file.
-    // The old code read `env[key]` from config's camelCase object, so every
-    // ALLOWED key looked empty and the sync silently pushed nothing.
-    const value = (process.env[key] ?? "").trim();
-    if (!value) { missing.push(key); continue; }
-    wanted.set(key, OVERRIDE[key] || value);
-  }
-  console.log(`${wanted.size}/${ALLOWED.length} bien co gia tri trong .env`);
-  if (missing.length) console.log(`Bo trong .env, giu nguyen tren cac host: ${missing.join(", ")}`);
-  if (pushDifferent.length) console.log(`[policy] duoc phep ghi de: ${pushDifferent.join(", ")}`);
+  let remote = null;
+  const getRemote = async () => {
+    if (!remote) remote = await readRemoteVars(serviceId);
+    return remote;
+  };
 
-  // Presence check on every origin BEFORE any write. A host we cannot check is
-  // skipped with an explicit reason; it is never treated as "missing" and
-  // overwritten with whatever this laptop happens to have in .env.
-  const presence = { render: new Set(remote.keys()) };
-  const flyToken = (process.env.FLY_API_TOKEN || "").trim();
-  const flyApp = (process.env.FLY_APP_NAME || "sonvudev-store").trim();
-  if (!flyToken || !flyApp) {
-    console.log("[skip] fly: thieu FLY_API_TOKEN / FLY_APP_NAME");
+  const source = new Map();
+  const missingSource = [];
+  if (fromRender) {
+    remote = await getRemote();
+    for (const key of ALLOWED) {
+      const value = String(remote.get(key) ?? "").trim();
+      if (!value) { missingSource.push(key); continue; }
+      source.set(key, OVERRIDE[key] || value);
+    }
   } else {
-    try {
-      presence.fly = await listFlySecretNames(fetch, { apiToken: flyToken, appName: flyApp });
-    } catch (error) {
-      console.log(`[skip] fly: khong doc duoc secrets (${error.message}); bo qua host nay.`);
+    for (const key of ALLOWED) {
+      // config.js loads .env into process.env, and the shell wins over the file.
+      // The old code read `env[key]` from config's camelCase object, so every
+      // ALLOWED key looked empty and the sync silently pushed nothing.
+      const value = (process.env[key] ?? "").trim();
+      if (!value) { missingSource.push(key); continue; }
+      source.set(key, OVERRIDE[key] || value);
     }
   }
+  console.log(`${source.size}/${ALLOWED.length} bien co gia tri trong ${fromRender ? "Render" : ".env"}`);
+  if (missingSource.length) console.log(`Khong co gia tri, giu nguyen tren cac host: ${missingSource.join(", ")}`);
+  if (pushDifferent.length) console.log(`[policy] duoc phep ghi de: ${pushDifferent.join(", ")}`);
+
+  sourceFingerprint = envFingerprint(source);
+  const sourceHashes = new Map([...source].map(([key, value]) => [key, hashValue(value)]));
+
+  const flyToken = (process.env.FLY_API_TOKEN || "").trim();
+  const flyApp = (process.env.FLY_APP_NAME || "sonvudev-store").trim();
   const gcpSshKey = (process.env.GCP_SSH_KEY || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
   const gcpVmIp = (process.env.GCP_VM_IP || "").trim();
   const gcpVmUser = (process.env.GCP_VM_USER || "").trim();
   const gcpEnvFile = (process.env.GCP_ENV_FILE || "/opt/sonvudev/.env").trim();
   const gcpDeployScript = (process.env.GCP_DEPLOY_SCRIPT || "/opt/sonvudev/deploy-latest.sh").trim();
+  const expectedHosts = currentHosts({ flyToken, flyApp, gcpSshKey, gcpVmIp, gcpVmUser });
+
+  // Preflight cache: if the source and the set of reachable hosts are unchanged
+  // since the last completed check, do not spend three API calls re-learning it.
+  const cached = noCache ? null : readSyncCache(cacheFile);
+  const cacheUsable = cached
+    && cacheIsFresh(cached, { ttlSeconds: cacheTtl })
+    && cached.sourceFingerprint === sourceFingerprint
+    && (cached.result === "in-sync" || cached.result === "partial")
+    && sameHosts(cached.checkedHosts, expectedHosts);
+  if (cacheUsable) {
+    console.log(`[env-sync] cache hit (${cacheTtl}s), khong goi lai cac host.`);
+    printPlan({ changes: [], skipped: [], checkedHosts: cached.checkedHosts, fromCache: true });
+    writeGithubOutput({ diff: "false", result: "cached", changes: 0 });
+    return;
+  }
+
+  // Presence check on every origin BEFORE any write. A host we cannot check is
+  // skipped with an explicit reason; it is never treated as "missing" and
+  // overwritten with whatever this laptop happens to have in .env.
+  const presence = {};
+  const values = {};
+  const digests = { fly: new Map() };
+  const checkedHosts = [];
+
+  remote = await getRemote();
+  presence.render = new Set(remote.keys());
+  values.render = remote;
+  checkedHosts.push("render");
+
+  if (!flyToken || !flyApp) {
+    console.log("[skip] fly: thieu FLY_API_TOKEN / FLY_APP_NAME");
+  } else {
+    try {
+      const flySecrets = await readFlySecrets(fetch, { apiToken: flyToken, appName: flyApp });
+      presence.fly = flySecrets;
+      for (const [key, info] of flySecrets) digests.fly.set(key, info.digest);
+      checkedHosts.push("fly");
+    } catch (error) {
+      console.log(`[skip] fly: khong doc duoc secrets (${error.message}); bo qua host nay.`);
+    }
+  }
+
   if (!gcpSshKey || !gcpVmIp || !gcpVmUser) {
     console.log("[skip] gcp: thieu GCP_SSH_KEY / GCP_VM_IP / GCP_VM_USER");
   } else {
     try {
-      presence.gcp = readGcpEnvKeys({
+      const gcpValues = readGcpEnvValues({
         sshKey: gcpSshKey, vmIp: gcpVmIp, vmUser: gcpVmUser,
         envFile: gcpEnvFile, keys: ALLOWED,
       });
+      presence.gcp = gcpValues;
+      values.gcp = gcpValues;
+      checkedHosts.push("gcp");
     } catch (error) {
       console.log(`[skip] gcp: khong doc duoc env (${error.message}); bo qua host nay.`);
     }
   }
 
+  // In --from-render mode, a non-secret key that differs is updated on the
+  // other origins. Rotation-owned keys stay add-only even then. In .env mode the
+  // default is still add-only, exactly as before.
+  const updateKeys = fromRender ? managedKeys(ALLOWED) : [];
+
   const { writes: changes, skipped } = planHostWrites({
-    keys: [...wanted.keys()],
+    keys: [...source.keys()],
     presence,
+    values,
+    digests,
+    source,
+    sourceHashes,
+    cache: cached || {},
     pushDifferent,
+    updateKeys,
   });
-  const skippedByReason = skipped.reduce((acc, item) => {
-    acc[item.reason] = (acc[item.reason] || 0) + 1;
-    return acc;
-  }, {});
-  console.log(`Bo qua: ${Object.entries(skippedByReason).map(([reason, count]) => `${reason}=${count}`).join(", ") || "0"}`);
+
+  // Fly never returns values, so record a baseline for keys that are already
+  // there but have no fingerprint yet. Without this, the first auto run would
+  // either rewrite every existing secret or never notice a later change.
+  const flyCache = { ...(cached?.fly || {}) };
+  for (const key of source.keys()) {
+    const present = presence.fly && presence.fly.has(key);
+    const planned = changes.some((change) => change.host === "fly" && change.key === key);
+    if (present && !planned && !flyCache[key]) {
+      flyCache[key] = {
+        sourceHash: sourceHashes.get(key),
+        digest: digests.fly.get(key) || "",
+        assumed: true,
+      };
+    }
+  }
+
+  const unavailable = ["render", "fly", "gcp"].filter((host) => !checkedHosts.includes(host));
+  const settledResult = unavailable.length ? "partial" : "in-sync";
+
+  if (check) {
+    writeSyncCache(cacheFile, { ...cachePayload({ result: changes.length ? "diff" : settledResult, checkedHosts }), fly: flyCache });
+    printPlan({ changes, skipped, checkedHosts });
+    writeGithubOutput({ diff: changes.length ? "true" : "false", result: changes.length ? "diff" : settledResult, changes: changes.length });
+    if (failOnDiff && changes.length) process.exitCode = 10;
+    return;
+  }
 
   if (!changes.length) {
-    console.log(`Không có thay đổi. ${wanted.size} bien da khop voi cac host.`);
+    writeSyncCache(cacheFile, { ...cachePayload({ result: settledResult, checkedHosts }), fly: flyCache });
+    // "Khong co thay doi" is deliberately searchable by test/render-deploy.test.js.
+    console.log(`Không có thay đổi. ${source.size} bien da khop voi cac host.`);
+    printPlan({ changes: [], skipped, checkedHosts });
+    writeGithubOutput({ diff: "false", result: settledResult, changes: 0 });
     // A redeploy is worth doing even with nothing to write, and it is asked for
     // separately from writing: --apply means "put the environment on Render",
     // --deploy means "restart the thing".
@@ -269,23 +435,29 @@ async function main() {
   }
 
   for (const change of changes) console.log(`  ${change.action.padEnd(6)} ${change.host.padEnd(6)} ${change.key}`);
-  console.log(`\n${changes.length} thay doi tren ${wanted.size} bien.`);
+  console.log(`\n${changes.length} thay doi tren ${source.size} bien.`);
 
+  const autoWrite = auto && changes.length > 0;
   if (!apply) {
-    console.log("Chưa ghi gì lên Render. Đây mới là phần kiểm tra.");
-    console.log("Để ghi thật:  npm run render:sync:apply");
-    // A dry run that reports "4 changes" reads like four changes happened. It
-    // matters most for PayPal, where PAYPAL_ENVIRONMENT and the credential pair
-    // have to move together: a live deployment left holding sandbox credentials
-    // shows PayPal in the checkout and fails it at the last step, for real
-    // customers, with no error on the machine that made the change.
-    const money = changes.filter((change) => /^(PAYPAL_|SUPABASE_|R2_|BANK_|RESEND_|ADMIN_|APP_URL)/.test(change.key));
-    if (money.length) {
-      console.log(`\n${money.length} trong các thay đổi này là thông tin thanh toán và kết nối dữ liệu:`);
-      console.log(`  ${money.map((change) => change.key).join(", ")}`);
-      console.log("  Chưa thay thì site đang chạy trên cấu hình CŨ, không phải cấu hình mới.");
+    if (!autoWrite) {
+      console.log("Chưa ghi gì lên Render. Đây mới là phần kiểm tra.");
+      console.log("Để ghi thật:  npm run render:sync:apply");
+      // A dry run that reports "4 changes" reads like four changes happened. It
+      // matters most for PayPal, where PAYPAL_ENVIRONMENT and the credential pair
+      // have to move together: a live deployment left holding sandbox credentials
+      // shows PayPal in the checkout and fails it at the last step, for real
+      // customers, with no error on the machine that made the change.
+      const money = changes.filter((change) => /^(PAYPAL_|SUPABASE_|R2_|BANK_|RESEND_|ADMIN_|APP_URL)/.test(change.key));
+      if (money.length) {
+        console.log(`\n${money.length} trong các thay đổi này là thông tin thanh toán và kết nối dữ liệu:`);
+        console.log(`  ${money.map((change) => change.key).join(", ")}`);
+        console.log("  Chưa thay thì site đang chạy trên cấu hình CŨ, không phải cấu hình mới.");
+      }
+      writeSyncCache(cacheFile, { ...cachePayload({ result: "diff", checkedHosts }), fly: flyCache });
+      writeGithubOutput({ diff: "true", result: "diff", changes: changes.length });
+      return;
     }
-    return;
+    await runDeployGate();
   }
 
   for (const host of ["render", "fly", "gcp"]) {
@@ -293,11 +465,32 @@ async function main() {
     if (!entries.length) continue;
     if (host === "render") {
       for (const change of entries) {
-        await call("PUT", `${api}/services/${serviceId}/env-vars/${encodeURIComponent(change.key)}`, { key: change.key, value: wanted.get(change.key) });
+        await call("PUT", `${api}/services/${serviceId}/env-vars/${encodeURIComponent(change.key)}`, { key: change.key, value: source.get(change.key) });
       }
     } else if (host === "fly") {
-      for (const change of entries) {
-        await writeFlySecret(fetch, { apiToken: flyToken, appName: flyApp, key: change.key, value: wanted.get(change.key) });
+      // One setSecrets call starts one release. Sending twenty keys one at a
+      // time would roll the app twenty times for the same edit.
+      await writeFlySecrets(fetch, {
+        apiToken: flyToken, appName: flyApp,
+        entries: entries.map((change) => ({ key: change.key, value: source.get(change.key) })),
+      });
+      // setSecrets stores the values; the machines keep the secret snapshot
+      // they booted with until their config is posted back. That update is
+      // what injects the new environment.
+      const reloaded = await reloadFlyMachines(fetch, { apiToken: flyToken, appName: flyApp });
+      if (reloaded.length) console.log(`Da cap nhat ${reloaded.length} machine Fly de nap secret moi.`);
+      try {
+        const after = await readFlySecrets(fetch, { apiToken: flyToken, appName: flyApp });
+        for (const change of entries) {
+          flyCache[change.key] = {
+            sourceHash: sourceHashes.get(change.key),
+            digest: after.get(change.key)?.digest || "",
+          };
+        }
+      } catch {
+        for (const change of entries) {
+          flyCache[change.key] = { sourceHash: sourceHashes.get(change.key), digest: "" };
+        }
       }
     } else {
       writeGcpEnvVars({
@@ -306,11 +499,14 @@ async function main() {
         vmUser: gcpVmUser,
         envFile: gcpEnvFile,
         deployScript: gcpDeployScript,
-        entries: entries.map((change) => ({ key: change.key, value: wanted.get(change.key) })),
+        entries: entries.map((change) => ({ key: change.key, value: source.get(change.key), action: change.action })),
       });
     }
     console.log(`Da ghi ${entries.length} bien len ${host}.`);
   }
+
+  writeSyncCache(cacheFile, { ...cachePayload({ result: settledResult, checkedHosts }), fly: flyCache });
+  writeGithubOutput({ diff: "false", result: settledResult, changes: changes.length });
 
   if (!redeploy) {
     console.log("Chạy lại với --deploy để trigger deploy mới, hoặc bấm Manual Deploy trên Dashboard.");

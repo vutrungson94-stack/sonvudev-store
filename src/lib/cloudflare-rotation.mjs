@@ -152,11 +152,15 @@ export const triggerRenderDeploy = (fetchImpl, apiKey, serviceId) =>
   renderCall(fetchImpl, apiKey, serviceId, "POST", "/deploys", {});
 
 /**
- * Set one Fly secret through the Apps GraphQL API. Introspected 2026-11-20:
+ * Set Fly secrets through the Apps GraphQL API. Introspected 2026-11-20:
  * setSecrets(input: SetSecretsInput!) with { appId, secrets: [{ key, value }] }.
  * The value is only ever sent to Fly — never returned, logged or mailed.
+ *
+ * The batch form exists because every setSecrets call starts a release. An env
+ * sync that adds twenty missing keys one at a time would roll the app twenty
+ * times; one mutation adds them together.
  */
-export const setFlySecret = (fetchImpl, { apiToken, appName, key, value }) =>
+export const setFlySecrets = (fetchImpl, { apiToken, appName, secrets = [] }) =>
   httpJson(fetchImpl, FLY_GRAPHQL, {
     method: "POST",
     token: apiToken,
@@ -165,7 +169,7 @@ export const setFlySecret = (fetchImpl, { apiToken, appName, key, value }) =>
       variables: {
         input: {
           appId: String(appName),
-          secrets: [{ key: String(key), value: String(value) }],
+          secrets: secrets.map(({ key, value }) => ({ key: String(key), value: String(value) })),
         },
       },
     },
@@ -176,6 +180,9 @@ export const setFlySecret = (fetchImpl, { apiToken, appName, key, value }) =>
     if (!body?.data?.setSecrets) throw new Error("Fly setSecrets trả về kết quả rỗng");
     return body.data.setSecrets;
   });
+
+export const setFlySecret = (fetchImpl, { apiToken, appName, key, value }) =>
+  setFlySecrets(fetchImpl, { apiToken, appName, secrets: [{ key, value }] });
 
 export async function sendRotationMail(fetchImpl, { apiKey, from, to, subject, html }) {
   const response = await fetchImpl("https://api.resend.com/emails", {

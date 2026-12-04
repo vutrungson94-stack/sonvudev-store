@@ -1,0 +1,74 @@
+# Change Plan — env sync tự động, cache và phát hiện Fly đúng
+
+rev: 1
+
+```yaml
+task: "Make render:sync converge missing/changed env keys across Render, Fly and GCP automatically, with a preflight diff + cache, a scheduled workflow, and a git hook"
+
+scope:
+  - file: src/lib/cloudflare-rotation.mjs
+    region: "setFlySecret -> setFlySecrets batch mutation; keep rotation call sites unchanged"
+  - file: src/lib/host-env-sync.mjs
+    region: "planner update policy, Fly Machines API secrets, GCP value read/update, cache + fingerprint helpers"
+  - file: scripts/sync-render.mjs
+    region: "--check / --auto / --from-render, cache short-circuit, planned writes, batch host writes"
+  - file: test/env-sync-policy.test.js
+    region: "new planner cases (update when different, empty value is present, Fly cache/digest), Fly Machines API fixture"
+  - file: .github/workflows/env-sync.yml
+    region: "new scheduled workflow: Render is source of truth, preflight, apply only on diff"
+  - file: .githooks/pre-push
+    region: "new hook: run env:sync:auto before push, opt-out with SVD_SKIP_ENV_SYNC=1"
+  - file: package.json
+    region: "env:check, env:sync:auto, hooks:install scripts"
+  - file: WORKFLOW.md
+    region: "env sync section: commands, cache, hook, GCP credentials"
+
+why: |
+  The shop runs three origins. `render:sync` only pushed local .env to Render and
+  skipped every key that already existed on a host, so a sponsor link added on
+  Render never reached Fly or GCP; the public Worker then served the origin with
+  no banner. The Fly presence check also called GraphQL `app.secrets`, which
+  returned 1 secret while the Machines API returned 59 - a mutating run would have
+  treated Fly as empty and rewritten every secret. There was no schedule, hook or
+  cache, so nothing re-checked the other two origins.
+
+invariants_checked:
+  - "deploy gate: build + npm test still run before every write (deploy-gate.test.js)"
+  - "dry run: no write, prints 'Chưa ghi gì lên Render' (deploy-gate.test.js)"
+  - "--deploy still deploys when the environment already matches (render-deploy.test.js)"
+  - "ALLOWED contract: every config.js key still travels (env-contract.test.js)"
+  - "no secret value printed or stored in the cache: key names and hashes only"
+  - "rotation-owned tokens stay add-only unless --push-different names them"
+  - "host without credentials is skipped explicitly, never treated as empty"
+
+tests:
+  existing: "env-sync-policy, deploy-gate, render-deploy, env-contract, cloudflare-rotation"
+  added: "planner: update managed key when value differs; same value -> skip; empty host value is present; Fly cache + digest drift; Machines API response"
+  changed: "Fly fixture now asserts the Machines API endpoint instead of the broken GraphQL endpoint"
+
+risk:
+  wrong_behavior: "a stale local value overwrites production, or a missing key is reported present and never written"
+  detection: "planner tests, full npm test, lint/audit/case/workflow/build, dry-run env:check against the live hosts"
+
+verified:
+  - cmd: "npm run lint; npm run audit; npm run case; npm run workflow"
+    result: "PASS - 291 files, 35 groups / 0 issues, 469 refs, 12 workflows"
+  - cmd: "npm test"
+    result: "PASS - 898/898, 136 files"
+  - cmd: "_Tests/gtest.ps1 -Project . -NonInteractive"
+    result: "PASS - 8/8 checks, 291 JS files, 898 tests; the secret scan needs the gitignored local .env moved aside (CI has no .env), it was restored byte-for-byte"
+  - cmd: "npm run env:check (live, read-only)"
+    result: "PASS - read 58 Render values + 59 Fly secrets; planned 8 missing Fly keys (4 sponsor, 4 free-download); Render had no diff; GCP skipped (no local credentials)"
+  - cmd: "npm run env:sync:auto (live)"
+    result: "PASS - wrote 8 secrets to Fly; Render unchanged; GCP skipped"
+  - cmd: "Fly secret application"
+    result: "setSecrets alone left the running machine on its old secret snapshot (env had no SPONSOR keys; HTML had no banner). Posting the machine config back injected the keys: env showed SPONSOR_NAME/TAGLINE/URL/SPONSORS_JSON and https://sonvudev-store.fly.dev served sponsor-ad=True with the Shopee link"
+  - cmd: "npm run env:check (cached)"
+    result: "PASS - cache hit within 900s, diff=false, hosts=fly,render"
+  - cmd: "npm run cache:purge"
+    result: "PASS - edge cache purged for sonvudev.com"
+  - cmd: "public HTML after purge (Fly + main domain)"
+    result: "PASS - both /product/spark-capacity-tester-pro?cb=... returned 200 with sponsor-ad=True and the Shopee URL; gcp.sonvudev.com is HTTP-only and its firewall allows Cloudflare ranges, so the GCP probe is done through CI/Worker instead of this laptop"
+  - cmd: "Render SPONSORS_JSON repair"
+    result: "PUT 200 - malformed duplicate/truncated JSON replaced with one valid Shopee slot before any host copy"
+```

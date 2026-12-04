@@ -1,0 +1,34 @@
+#!/bin/sh
+# Push gate: bring Fly and GCP in line with Render before the code lands.
+#
+# The shop runs three origins behind one Worker. A key added on Render (the
+# sponsor link is the one that made this necessary) otherwise never reaches the
+# other two, and the public URL serves whichever origin the Worker picked.
+#
+# `env:sync:auto` is read-only when the preflight cache proves nothing changed,
+# so a normal push costs one cached check. Failures do not block the push:
+# environment drift is a warning for the operator and the scheduled workflow's
+# job to fix, not a reason to keep code out of main.
+#
+# Opt out for one push:   SVD_SKIP_ENV_SYNC=1 git push
+# Install the hook once:  npm run hooks:install
+
+if [ "${SVD_SKIP_ENV_SYNC:-0}" = "1" ]; then
+  echo "[env-sync] skipped (SVD_SKIP_ENV_SYNC=1)"
+  exit 0
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "[env-sync] node not found; skipping"
+  exit 0
+fi
+
+if [ ! -f package.json ]; then
+  exit 0
+fi
+
+if ! npm run --silent env:sync:auto; then
+  echo "[env-sync] canh bao: dong bo env that bai; push van tiep tuc."
+  echo "[env-sync] chay lai bang: npm run env:sync:auto"
+fi
+exit 0

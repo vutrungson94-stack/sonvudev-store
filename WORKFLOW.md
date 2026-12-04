@@ -160,6 +160,88 @@ The GMC audit of 2026-11-14 found the live homepage still showing
 "giảm 33% cho 100 khách đầu tiên" after the repo had been cleaned — the sync step
 had never been run. Treat "repo green, live stale" as a red build.
 
+## 7.7. Environment sync across Render, Fly and GCP
+
+The shop runs the same code on three origins. Render is the **source of truth** for
+environment values in every automated path; a local `.env` is only the source for a
+manual sync. A key that exists on Render and not on Fly/GCP is the failure this
+section exists to prevent: the sponsor banner rendered on Render and disappeared
+from the public site whenever the Worker picked another origin.
+
+```powershell
+npm run env:check        # read-only diff from Render; writes .cache/env-sync.json
+npm run env:sync:auto    # check, then write only when a diff exists (build+tests first)
+npm run render:sync      # manual dry run from .env, presence-first, add-only
+npm run render:sync:apply
+npm run hooks:install    # git config core.hooksPath .githooks
+```
+
+Policy:
+
+- A missing key is **added** to every reachable host. Existing values are never
+  overwritten by a stale `.env`.
+- In `--from-render` mode, non-secret managed keys (`SPONSOR_*`, `BRAND_*`, URLs)
+  are updated when the readable host value differs. Rotation/platform-owned keys
+  (`ADMIN_API_TOKEN`, PayPal, R2, Supabase service role, Resend, IndexNow) are
+  add-only unless an operator names them: `--push-different=KEY` or
+  `RENDER_SYNC_PUSH_DIFFERENT=KEY`.
+- Fly never returns secret values. Its presence and digests come from
+  `GET https://api.machines.dev/v1/apps/<app>/secrets` (GraphQL `app.secrets`
+  returned only one of 59 secrets). The cache stores a SHA-256 of the source
+  value plus Fly's digest, never a secret value. A key with no fingerprint yet is
+  baselined, not overwritten. Writing secrets is not enough on this app:
+  `setSecrets` stores them, but a Machine keeps the secret snapshot it booted
+  with even across `/restart`. The sync posts each running Machine's own config
+  back after the write, which is what makes flyd inject the current values.
+- A host whose credentials or connection are unavailable is **skipped with a
+  reason**, never treated as empty. `--check` reports it and the sync writes
+  nothing there.
+- The script prints key names and actions only. No value is printed, cached or
+  mailed.
+- Cloudflare caches rendered HTML for a day per URL, so after an environment
+  change purge the edge (or wait for TTL) before judging the public page.
+
+Automation: `.github/workflows/env-sync.yml` runs every 6 hours and on demand;
+it reads `FLY_API_TOKEN` from Render, restores `.cache`, checks, and only writes
+when `diff=true`. `.githooks/pre-push` runs the same check before a push; opt out
+for one push with `SVD_SKIP_ENV_SYNC=1`. A failed sync warns and does not block
+the push — the workflow is the enforcement.
+
+### GCP credentials
+
+The GCP origin is reached over SSH; no GCP credential is stored in the repo.
+GitHub already holds `GCP_SSH_KEY`, `GCP_VM_IP`, `GCP_VM_USER` for `deploy-gcp`
+(reuse them). To reproduce them locally or rotate:
+
+1. `gcloud compute instances list --filter="name=sonvudev-store"` — read the
+   external IP and zone (`us-central1-a`). The VM user is `vutrungson94` (the
+   checkout lives in `/home/vutrungson94/sonvudev-store`).
+2. `ssh-keygen -t ed25519 -f ~/.ssh/sonvudev_gcp -N ""`.
+3. Append the `.pub` to the VM: `gcloud compute ssh sonvudev-store
+   --zone us-central1-a --command "cat >> ~/.ssh/authorized_keys"` and paste the
+   public key, or add it through the instance's SSH metadata.
+4. Add the **private** key to GitHub: `gh secret set GCP_SSH_KEY <
+   ~/.ssh/sonvudev_gcp`, then
+   `gh secret set GCP_VM_IP --body 34.59.167.197` and
+   `gh secret set GCP_VM_USER --body vutrungson94`.
+5. Optional overrides: `GCP_ENV_FILE` (default `/opt/sonvudev/.env`),
+   `GCP_DEPLOY_SCRIPT` (default `/opt/sonvudev/deploy-latest.sh`) as GitHub
+   secrets or in your local `.env`.
+6. Local manual sync: put the same three values in `.env` (the key may be
+   multi-line and quoted). Never commit them. Verify the connection without
+   changing anything:
+
+   ```powershell
+   ssh -i $HOME\.ssh\sonvudev_gcp vutrungson94@34.59.167.197 "sudo test -f /opt/sonvudev/.env && echo ok"
+   ```
+
+   The account needs sudo for that file and for `deploy-latest.sh`; the CI job
+   already relies on it. If the sudoers entry is limited to the deploy script,
+   extend it for the env file or run the sync from CI only.
+
+Then run `npm run env:check`; `hosts=render,fly,gcp` in its first line means all
+three were read. See `docs/THIRD-ORIGIN-GCP.md` for the VM topology.
+
 ## 8. Post-release
 
 - Watch `checks.yml` — specifically the `deployed-site` job, which now polls `/api/health` for the commit sha before auditing.

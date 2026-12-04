@@ -1,0 +1,82 @@
+name: env sync
+
+# The shop has three origins. Render is the source of truth for environment
+# values; Fly and GCP must receive any key they are missing, and any non-secret
+# value that changed on Render (a sponsor link, a brand name). The preflight
+# writes a cache so a run with nothing to do does not call all three hosts.
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: env-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      # Fly's deploy token is not a GitHub secret; Render holds it. Reading it
+      # here keeps one source of truth and avoids a secret-write PAT.
+      - name: read Fly token from Render
+        env:
+          KEY: FLY_API_TOKEN
+          OUTPUT_NAME: FLY_API_TOKEN
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: node scripts/gha-read-render-secret.mjs --required
+
+      - name: restore env sync cache
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: env-sync-${{ github.run_id }}
+          restore-keys: |
+            env-sync-
+
+      - name: check env drift
+        id: check
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          FLY_APP_NAME: sonvudev-store
+          GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+          GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+          GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
+          GCP_ENV_FILE: ${{ secrets.GCP_ENV_FILE }}
+          GCP_DEPLOY_SCRIPT: ${{ secrets.GCP_DEPLOY_SCRIPT }}
+        run: npm run env:check
+
+      - name: sync missing env keys
+        if: steps.check.outputs.diff == 'true'
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          FLY_APP_NAME: sonvudev-store
+          GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+          GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+          GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
+          GCP_ENV_FILE: ${{ secrets.GCP_ENV_FILE }}
+          GCP_DEPLOY_SCRIPT: ${{ secrets.GCP_DEPLOY_SCRIPT }}
+        run: npm run env:sync:auto
+
+      - name: summary
+        if: always()
+        run: |
+          echo "diff=${{ steps.check.outputs.diff }}"
+          echo "result=${{ steps.check.outputs.result }}"
+          echo "changes=${{ steps.check.outputs.changes }}"
