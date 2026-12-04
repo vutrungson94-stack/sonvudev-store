@@ -19,6 +19,8 @@
 *.sh        text eol=lf
 *.service   text eol=lf
 Caddyfile   text eol=lf
+# Git runs the hook with sh; a CRLF shebang fails before the first line.
+.githooks/* text eol=lf
 # Windows scripts run through PowerShell, which copes with either ending but is
 # happier with CRLF when invoked through a batch file.
 *.ps1       text eol=crlf
