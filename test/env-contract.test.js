@@ -79,7 +79,13 @@ test('BRAND_* không bị bỏ sót — đây là sáu biến đã từng bị b
 
 test('danh sách không đẩy gì không tồn tại', () => {
   const platform = new Set(['PORT', 'HOST', 'NODE_ENV']);
-  const unknown = [...allowedKeys].filter((key) => !readKeys.has(key) && !platform.has(key)).sort();
+  // OTEL is read by src/otel.js directly from process.env, not through config.js,
+  // but the values must travel to every host or tracing silently goes dark there.
+  const runtimeRead = new Set([
+    'OTEL_EXPORTER_OTLP_ENDPOINT', 'OTEL_EXPORTER_OTLP_HEADERS', 'OTEL_EXPORTER_OTLP_TIMEOUT',
+    'OTEL_TRACES_PATH', 'OTEL_BATCH_SIZE', 'OTEL_FLUSH_MS', 'OTEL_SERVICE_NAME',
+  ]);
+  const unknown = [...allowedKeys].filter((key) => !readKeys.has(key) && !platform.has(key) && !runtimeRead.has(key)).sort();
   assert.deepEqual(unknown, [], `sync-render.mjs đẩy biến không ai đọc: ${unknown.join(', ')}`);
 });
 
