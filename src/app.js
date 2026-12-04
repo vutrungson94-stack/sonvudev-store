@@ -1012,6 +1012,10 @@ app.get("/sitemap.xml", async (_req, res, next) => {
   const base = env.appUrl.replace(/\/$/, "");
   const staticPages = [
     { file: "index.html", path: "", priority: "1.0", changefreq: "monthly" },
+    // The free magnet is a keyword-rich landing page (its own h1 says
+    // "kiểm tra dung lượng thật"), but it was absent from the sitemap, so a
+    // crawler had no submitted route to it.
+    { file: "free.html", path: "/free", priority: "0.8", changefreq: "weekly" },
     { file: "terms.html", path: "/terms", priority: "0.3", changefreq: "monthly" },
     { file: "privacy.html", path: "/privacy", priority: "0.3", changefreq: "monthly" },
     { file: "refund.html", path: "/refund", priority: "0.3", changefreq: "monthly" },
