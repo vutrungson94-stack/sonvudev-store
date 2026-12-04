@@ -207,17 +207,20 @@ Policy:
 - Cloudflare caches rendered HTML for a day per URL, so after an environment
   change purge the edge (or wait for TTL) before judging the public page.
 
-Automation: `.github/workflows/env-sync.yml` runs every 6 hours and on demand;
-it reads `FLY_API_TOKEN` from Render, restores `.cache`, checks, and only writes
-when `diff=true`. `.githooks/pre-push` runs the same check before a push; opt out
-for one push with `SVD_SKIP_ENV_SYNC=1`. A failed sync warns and does not block
-the push — the workflow is the enforcement.
+Automation: `.github/workflows/env-sync.yml` runs every 15 minutes, on demand,
+and as a reusable `workflow_call`. It reads `FLY_API_TOKEN` from Render, keeps
+Fly fingerprints in `.cache` (never values), and runs with
+`ENV_SYNC_CACHE_TTL_SECONDS=0` so a Render change propagates on the next run
+without any manual step. `.githooks/pre-push` runs the same sync before a push;
+opt out for one push with `SVD_SKIP_ENV_SYNC=1`. A failed hook warns and does
+not block the push — the scheduled workflow is the enforcement.
 
 Rotations that are already scheduled: `rotate-admin-token.yml` runs monthly at
 02:00 UTC on day 1 and writes `ADMIN_API_TOKEN` to Render, Fly and GCP with a
 verified rollback; `fly-token-rotate.yml` runs monthly at 05:00 UTC on day 1 and
-writes the new Fly deploy token to Render. The 6-hour env sync is the safety net
-for any origin a rotation path missed.
+writes the new Fly deploy token to Render. Both call `env-sync.yml` after
+finishing, and the 15-minute schedule is the safety net for any origin a
+rotation path missed or any value changed directly on Render.
 
 ### GCP credentials
 

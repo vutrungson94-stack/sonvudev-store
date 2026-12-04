@@ -59,3 +59,9 @@ jobs:
           SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
           APP_URL: ${{ secrets.APP_URL }}
         run: npm run fly:rotate
+
+  sync:
+    name: env sync
+    needs: rotate
+    uses: ./.github/workflows/env-sync.yml
+    secrets: inherit

@@ -3,12 +3,14 @@ name: env sync
 # The shop has three origins. Render is the source of truth for environment
 # values; Fly and GCP must receive any key they are missing, and any value that
 # changed on Render — including a rotated token, so a rotation never needs a
-# code change. The preflight writes a cache so a run with nothing to do does not
-# call all three hosts.
+# code change. Runs every 15 minutes; the cache still stores Fly fingerprints
+# (never values) but the TTL is 0 so a change on Render propagates quickly.
+# Rotation workflows can also call this via workflow_call for immediate sync.
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -60,6 +62,7 @@ jobs:
           GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
           GCP_ENV_FILE: ${{ secrets.GCP_ENV_FILE }}
           GCP_DEPLOY_SCRIPT: ${{ secrets.GCP_DEPLOY_SCRIPT }}
+          ENV_SYNC_CACHE_TTL_SECONDS: '0'
         run: npm run env:check
 
       - name: sync missing env keys
@@ -73,6 +76,7 @@ jobs:
           GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
           GCP_ENV_FILE: ${{ secrets.GCP_ENV_FILE }}
           GCP_DEPLOY_SCRIPT: ${{ secrets.GCP_DEPLOY_SCRIPT }}
+          ENV_SYNC_CACHE_TTL_SECONDS: '0'
         run: npm run env:sync:auto
 
       - name: summary

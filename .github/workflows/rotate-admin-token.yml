@@ -68,3 +68,9 @@ jobs:
 
       - name: rotate
         run: npm run rotate:admin-token:apply
+
+  sync:
+    name: env sync
+    needs: rotate
+    uses: ./.github/workflows/env-sync.yml
+    secrets: inherit
