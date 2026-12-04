@@ -183,9 +183,11 @@ Cấu hình: `SPONSOR_NAME` + `SPONSOR_URL` là slot đơn (đang dùng). Nếu 
 đối tác, đặt `SPONSORS_JSON` — mảng JSON `[{name,url,tagline}, ...]` — trên cả
 ba origin; slot được chọn theo **ngày UTC**, không theo từng người dùng (HTML
 được cache 1 ngày ở edge). JSON hỏng hoặc URL không phải `http(s)` bị bỏ qua,
-không tự bịa advertiser. Khi đổi giá trị đã tồn tại trên Render, dùng Dashboard
-hoặc opt-in `RENDER_SYNC_PUSH_DIFFERENT=...` — `render:sync` mặc định chỉ thêm
-key thiếu, không ghi đè. `npm run render:sync` là dry-run, không ghi gì.
+không tự bịa advertiser. Khi đổi giá trị đã tồn tại, sửa trên Render (nguồn
+chuẩn) rồi chạy `npm run env:sync:auto` — lệnh này ghi đè Fly/GCP, kể cả token
+xoay vòng. Nếu sửa trong `.env` local, `render:sync` mặc định chỉ thêm key
+thiếu; muốn ghi đè một key cụ thể dùng `RENDER_SYNC_PUSH_DIFFERENT=KEY`.
+`npm run render:sync` là dry-run, không ghi gì.
 
 ## 6. Rollback bản ổn định
 

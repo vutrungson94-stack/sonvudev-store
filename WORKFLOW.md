@@ -178,21 +178,27 @@ npm run hooks:install    # git config core.hooksPath .githooks
 
 Policy:
 
-- A missing key is **added** to every reachable host. Existing values are never
-  overwritten by a stale `.env`.
-- In `--from-render` mode, non-secret managed keys (`SPONSOR_*`, `BRAND_*`, URLs)
-  are updated when the readable host value differs. Rotation/platform-owned keys
-  (`ADMIN_API_TOKEN`, PayPal, R2, Supabase service role, Resend, IndexNow) are
-  add-only unless an operator names them: `--push-different=KEY` or
+- A missing key is **added** to every reachable host.
+- In `--from-render` mode every key that differs is **updated** on Fly/GCP,
+  including rotation-owned tokens (`ADMIN_API_TOKEN`, PayPal, R2, Supabase
+  service role, Resend, IndexNow). The rotation scripts write the new token to
+  Render first; the workflow carries it to the other origins, so a rotation
+  never requires a code edit. A host that a rotation script already updated is
+  a no-op.
+- A manual `.env` run is **add-only**. A stale local value must not replace an
+  existing host value, especially a freshly rotated token. An operator who
+  deliberately changed one locally opts in per key: `--push-different=KEY` or
   `RENDER_SYNC_PUSH_DIFFERENT=KEY`.
 - Fly never returns secret values. Its presence and digests come from
   `GET https://api.machines.dev/v1/apps/<app>/secrets` (GraphQL `app.secrets`
   returned only one of 59 secrets). The cache stores a SHA-256 of the source
   value plus Fly's digest, never a secret value. A key with no fingerprint yet is
-  baselined, not overwritten. Writing secrets is not enough on this app:
-  `setSecrets` stores them, but a Machine keeps the secret snapshot it booted
-  with even across `/restart`. The sync posts each running Machine's own config
-  back after the write, which is what makes flyd inject the current values.
+  written once from the trusted source and then fingerprinted; the cache is an
+  optimization, not the source of truth, so a cache eviction cannot hide a
+  rotated token. Writing secrets is not enough on this app: `setSecrets` stores
+  them, but a Machine keeps the secret snapshot it booted with even across
+  `/restart`. The sync posts each running Machine's own config back after the
+  write, which is what makes flyd inject the current values.
 - A host whose credentials or connection are unavailable is **skipped with a
   reason**, never treated as empty. `--check` reports it and the sync writes
   nothing there.
@@ -206,6 +212,12 @@ it reads `FLY_API_TOKEN` from Render, restores `.cache`, checks, and only writes
 when `diff=true`. `.githooks/pre-push` runs the same check before a push; opt out
 for one push with `SVD_SKIP_ENV_SYNC=1`. A failed sync warns and does not block
 the push — the workflow is the enforcement.
+
+Rotations that are already scheduled: `rotate-admin-token.yml` runs monthly at
+02:00 UTC on day 1 and writes `ADMIN_API_TOKEN` to Render, Fly and GCP with a
+verified rollback; `fly-token-rotate.yml` runs monthly at 05:00 UTC on day 1 and
+writes the new Fly deploy token to Render. The 6-hour env sync is the safety net
+for any origin a rotation path missed.
 
 ### GCP credentials
 

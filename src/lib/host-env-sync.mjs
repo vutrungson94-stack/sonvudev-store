@@ -1,10 +1,16 @@
-// Presence-first env sync for the three production origins.
+// Cross-host env sync for the three production origins.
 //
-// All three hosts already carry values that must not be replaced by a stale
-// .env on whichever laptop happens to run the sync:
+// Render is the source of truth for automated runs:
 //   - Render exposes values through GET /services/:id/env-vars
 //   - Fly secrets are write-only; the Machines API exposes names + digests
 //   - GCP keeps a plain .env on the VM, reached over SSH
+//
+// A Render-source run may overwrite every key, including rotated tokens: the
+// rotation scripts write the new token to Render first, so refusing to update
+// Fly/GCP would leave them on the old token until someone edited code. A manual
+// .env run is stricter: it only adds missing keys and never replaces an existing
+// host value unless an operator names the key. That keeps a stale laptop .env
+// from rolling a freshly rotated secret backwards.
 //
 // The planner is pure and testable. Every network/SSH helper returns *names or
 // hashes only* to its callers: no secret value is ever printed, logged or
@@ -28,24 +34,7 @@ import { setFlySecrets } from "./cloudflare-rotation.mjs";
 const FLY_MACHINES = "https://api.machines.dev";
 const HOSTS = ["render", "fly", "gcp"];
 
-export const ENV_SYNC_CACHE_VERSION = 1;
-
-// Keys whose value belongs to a rotation script or to the platform, never to a
-// local .env. They are still ADDED when a host is missing them; they are only
-// overwritten when an operator names them in --push-different.
-export const ADD_ONLY_KEYS = new Set([
-  "ADMIN_API_TOKEN",
-  "PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_WEBHOOK_ID",
-  "PAYPAL_ENVIRONMENT",
-  "RESEND_API_KEY",
-  "SUPABASE_SERVICE_ROLE_KEY",
-  "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
-  "INDEXNOW_KEY",
-  "GOOGLE_SITE_VERIFICATION", "BING_SITE_VERIFICATION",
-]);
-
-/** The keys an automatic sync may update when the source value differs. */
-export const managedKeys = (keys = []) => keys.filter((key) => !ADD_ONLY_KEYS.has(key));
+export const ENV_SYNC_CACHE_VERSION = 2;
 
 /** SHA-256 of a value. Used for cache comparison, never as a stored secret. */
 export const hashValue = (value) => createHash("sha256").update(String(value ?? "")).digest("hex");
@@ -73,9 +62,10 @@ const getValue = (values, key) => {
  *
  * presence[host] is a Set/Map/object of keys already on that host, or a falsy
  * value when the host could not be checked (no credentials, unreachable).
- * A key that exists is never overwritten unless the operator explicitly put it
- * in pushDifferent, or the key is in updateKeys and the readable value (or the
- * cached Fly fingerprint) proves it differs.
+ * A key that exists is overwritten only when the operator names it in
+ * pushDifferent, or when it is in updateKeys and the readable value (or the
+ * cached Fly fingerprint) proves it differs. A Render-source run puts every key
+ * in updateKeys; a manual .env run passes none.
  */
 export function planHostWrites({
   keys = [],
@@ -121,7 +111,10 @@ export function planHostWrites({
         const cached = cache && cache.fly && cache.fly[key];
         const digestNow = getValue(digests.fly, key);
         if (!cached || !cached.sourceHash) {
-          skipped.push({ key, host, reason: "unknown-value" });
+          // The cache is an optimization, not the source of truth. Write an
+          // updatable key once when there is no baseline; treating it as "same"
+          // would preserve a stale rotated token after a cache eviction.
+          writes.push({ key, host, action: "update" });
         } else if (cached.sourceHash !== sourceHashes.get(key)) {
           writes.push({ key, host, action: "update" });
         } else if (cached.digest && digestNow && cached.digest !== digestNow) {

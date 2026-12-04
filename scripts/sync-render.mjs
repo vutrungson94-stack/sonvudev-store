@@ -8,9 +8,11 @@
 //   npm run env:sync:auto                check, then write only when a diff exists
 //
 // `--from-render` makes Render the source of truth instead of this laptop's
-// .env. That is the mode the scheduled workflow and the git hook use: it can
-// add a key to Fly/GCP that exists on Render, and it can update a non-secret
-// value (a sponsor link, a brand name) that changed on Render.
+// .env. That is the mode the scheduled workflow and the git hook use: it adds a
+// key that exists on Render, and it overwrites Fly/GCP whenever the value
+// differs — including rotated tokens such as ADMIN_API_TOKEN, because the
+// rotation scripts write the new token to Render first. No code change is
+// needed when a token is rotated.
 import path from "node:path";
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -25,7 +27,6 @@ import {
   writeGcpEnvVars,
   envFingerprint,
   hashValue,
-  managedKeys,
   readSyncCache,
   writeSyncCache,
   cacheIsFresh,
@@ -44,10 +45,12 @@ const auto = args.includes("--auto");
 const fromRender = args.includes("--from-render");
 const failOnDiff = args.includes("--fail-on-diff");
 const noCache = args.includes("--no-cache");
-// Rotation scripts write their tokens straight to the hosts (and email the owner
-// afterwards), so no local value may overwrite an existing host value by default.
-// An operator who deliberately updated a rotated token locally opts in per key:
+// A manual .env run is add-only: a stale laptop value must never replace an
+// existing host value, especially a freshly rotated token. An operator who
+// deliberately changed a rotated token locally opts in per key:
 //   RENDER_SYNC_PUSH_DIFFERENT=ADMIN_API_TOKEN npm run render:sync:apply
+// Automated runs use --from-render, where Render is authoritative and every key
+// may overwrite Fly/GCP.
 const diffArg = args.find((arg) => arg.startsWith("--push-different="));
 const pushDifferent = String(diffArg ? diffArg.slice("--push-different=".length) : (process.env.RENDER_SYNC_PUSH_DIFFERENT || ""))
   .split(",").map((key) => key.trim()).filter(Boolean);
@@ -366,10 +369,12 @@ async function main() {
     }
   }
 
-  // In --from-render mode, a non-secret key that differs is updated on the
-  // other origins. Rotation-owned keys stay add-only even then. In .env mode the
-  // default is still add-only, exactly as before.
-  const updateKeys = fromRender ? managedKeys(ALLOWED) : [];
+  // In --from-render mode every key may be updated on the other origins. That
+  // includes rotation-owned tokens: the rotation scripts write the new value to
+  // Render first, and this is the path that carries it to a host they missed.
+  // In .env mode the default is still add-only, so a stale local token cannot
+  // roll production backwards.
+  const updateKeys = fromRender ? ALLOWED : [];
 
   const { writes: changes, skipped } = planHostWrites({
     keys: [...source.keys()],

@@ -1,9 +1,10 @@
 name: env sync
 
 # The shop has three origins. Render is the source of truth for environment
-# values; Fly and GCP must receive any key they are missing, and any non-secret
-# value that changed on Render (a sponsor link, a brand name). The preflight
-# writes a cache so a run with nothing to do does not call all three hosts.
+# values; Fly and GCP must receive any key they are missing, and any value that
+# changed on Render — including a rotated token, so a rotation never needs a
+# code change. The preflight writes a cache so a run with nothing to do does not
+# call all three hosts.
 on:
   schedule:
     - cron: '0 */6 * * *'
@@ -44,9 +45,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache
-          key: env-sync-${{ github.run_id }}
+          key: env-sync-v2-${{ github.run_id }}
           restore-keys: |
-            env-sync-
+            env-sync-v2-
 
       - name: check env drift
         id: check

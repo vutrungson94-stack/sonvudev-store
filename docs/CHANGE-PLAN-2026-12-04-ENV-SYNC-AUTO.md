@@ -1,6 +1,6 @@
 # Change Plan — env sync tự động, cache và phát hiện Fly đúng
 
-rev: 1
+rev: 2
 
 ```yaml
 task: "Make render:sync converge missing/changed env keys across Render, Fly and GCP automatically, with a preflight diff + cache, a scheduled workflow, and a git hook"
@@ -38,12 +38,12 @@ invariants_checked:
   - "--deploy still deploys when the environment already matches (render-deploy.test.js)"
   - "ALLOWED contract: every config.js key still travels (env-contract.test.js)"
   - "no secret value printed or stored in the cache: key names and hashes only"
-  - "rotation-owned tokens stay add-only unless --push-different names them"
+  - "rotation-owned tokens are overwritten when Render is the source; a manual .env run stays add-only"
   - "host without credentials is skipped explicitly, never treated as empty"
 
 tests:
   existing: "env-sync-policy, deploy-gate, render-deploy, env-contract, cloudflare-rotation"
-  added: "planner: update managed key when value differs; same value -> skip; empty host value is present; Fly cache + digest drift; Machines API response"
+  added: "planner: update managed key when value differs; same value -> skip; empty host value is present; Fly cache + digest drift; Machines API response; rotated token from Render overwrites Fly/GCP; no Fly baseline writes once"
   changed: "Fly fixture now asserts the Machines API endpoint instead of the broken GraphQL endpoint"
 
 risk:
@@ -79,4 +79,29 @@ verified:
     result: "PASS - diff=false, same=96, exit 0; GCP is skipped locally because .env has no GCP credentials, which is why the workflow is the GCP enforcement path"
   - cmd: "Render SPONSORS_JSON repair"
     result: "PUT 200 - malformed duplicate/truncated JSON replaced with one valid Shopee slot before any host copy"
+
+follow_up_2026_12_04:
+  reason: |
+    The first policy kept rotation-owned keys add-only. That was wrong: when a
+    token rotated on Render, a host that the rotation script missed kept the old
+    value, and fixing it required editing code. A rotation must be a data change,
+    not a code change.
+  change: |
+    `--from-render` now puts every key in updateKeys, so ADMIN_API_TOKEN, PayPal,
+    R2, Supabase service role, Resend and IndexNow values overwrite Fly/GCP when
+    Render changes. A manual .env run stays add-only. Fly's cache is now an
+    optimization only: an updatable key with no fingerprint is written once
+    instead of being assumed equal, so a cache eviction cannot hide a rotation.
+    Cache version is 2 and the workflow cache key is `env-sync-v2-*`.
+  verified:
+    - cmd: "node --test test/env-sync-policy.test.js"
+      result: "PASS - 17/17, including 'token xoay vòng được ghi đè khi Render là nguồn' and 'Fly chưa có fingerprint thì ghi một lần từ nguồn tin cậy'"
+    - cmd: "npm run env:check (live, cache v2)"
+      result: "PASS - read 58 Render values; planned 58 Fly updates including ADMIN_API_TOKEN, PAYPAL_*, R2_*, SUPABASE_SERVICE_ROLE_KEY and RESEND_API_KEY; GCP skipped locally (no credentials)"
+    - cmd: "npm run env:sync:auto (live)"
+      result: "PASS - deploy gate (build + 898 tests) passed; wrote 58 secrets to Fly in one batch and reloaded 1 running machine"
+    - cmd: "Fly machine env check"
+      result: "PASS - 87 env vars in the machine; ADMIN_API_TOKEN and SPONSOR_URL hashes match the Render values (printenv adds the newline that was included in the hash)"
+    - cmd: "npm run env:check (cached)"
+      result: "PASS - cache hit, diff=false, hosts=fly,render"
 ```

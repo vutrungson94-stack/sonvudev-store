@@ -11,7 +11,6 @@ const {
   listFlySecretNames,
   readFlySecrets,
   reloadFlyMachines,
-  managedKeys,
   hashValue,
   envFingerprint,
   readSyncCache,
@@ -96,8 +95,10 @@ test('key có giá trị rỗng trên host vẫn là ĐÃ CÓ, không phải thi
       render: new Map([['SPONSOR_URL', '']]),
       gcp: new Map([['SPONSOR_URL', '']]),
     },
+    digests: { fly: new Map([['SPONSOR_URL', 'digest-1']]) },
     source: new Map([['SPONSOR_URL', value]]),
     sourceHashes: new Map([['SPONSOR_URL', hashValue(value)]]),
+    cache: { fly: { SPONSOR_URL: { sourceHash: hashValue(value), digest: 'digest-1' } } },
     updateKeys: ['SPONSOR_URL'],
   });
   assert.deepEqual(writes, [
@@ -150,7 +151,7 @@ test('updateKeys bỏ qua khi giá trị đã khớp và Fly digest không đổ
   assert.equal(skipped.filter((s) => s.reason === 'same').length, 3);
 });
 
-test('Fly chưa có fingerprint thì không ghi đè, chỉ ghi baseline', () => {
+test('Fly chưa có fingerprint thì ghi một lần từ nguồn tin cậy', () => {
   const value = 'https://same.example/ad';
   const { writes, skipped } = planHostWrites({
     keys: ['SPONSOR_URL'],
@@ -163,8 +164,8 @@ test('Fly chưa có fingerprint thì không ghi đè, chỉ ghi baseline', () =>
     sourceHashes: new Map([['SPONSOR_URL', hashValue(value)]]),
     updateKeys: ['SPONSOR_URL'],
   });
-  assert.deepEqual(writes, []);
-  assert.deepEqual(skipped.filter((s) => s.host === 'fly').map((s) => s.reason), ['unknown-value']);
+  assert.deepEqual(writes, [{ key: 'SPONSOR_URL', host: 'fly', action: 'update' }]);
+  assert.equal(skipped.filter((s) => s.host === 'fly').length, 0);
 });
 
 test('Fly digest đổi ngoài script thì key quản lý được update lại', () => {
@@ -185,8 +186,29 @@ test('Fly digest đổi ngoài script thì key quản lý được update lại'
   assert.deepEqual(writes, [{ key: 'SPONSOR_URL', host: 'fly', action: 'update' }]);
 });
 
-test('token xoay vòng không bao giờ nằm trong managedKeys', () => {
-  assert.deepEqual(managedKeys(['SPONSOR_URL', 'ADMIN_API_TOKEN', 'PAYPAL_CLIENT_SECRET']), ['SPONSOR_URL']);
+test('token xoay vòng được ghi đè khi Render là nguồn', () => {
+  const newToken = 'new-admin-token';
+  const { writes } = planHostWrites({
+    keys: ['ADMIN_API_TOKEN'],
+    presence: {
+      render: new Set(['ADMIN_API_TOKEN']),
+      fly: new Set(['ADMIN_API_TOKEN']),
+      gcp: new Set(['ADMIN_API_TOKEN']),
+    },
+    values: {
+      render: new Map([['ADMIN_API_TOKEN', newToken]]),
+      gcp: new Map([['ADMIN_API_TOKEN', 'old-admin-token']]),
+    },
+    digests: { fly: new Map([['ADMIN_API_TOKEN', 'digest-new']]) },
+    source: new Map([['ADMIN_API_TOKEN', newToken]]),
+    sourceHashes: new Map([['ADMIN_API_TOKEN', hashValue(newToken)]]),
+    cache: { fly: { ADMIN_API_TOKEN: { sourceHash: hashValue('old-admin-token'), digest: 'digest-old' } } },
+    updateKeys: ['ADMIN_API_TOKEN'],
+  });
+  assert.deepEqual(writes, [
+    { key: 'ADMIN_API_TOKEN', host: 'fly', action: 'update' },
+    { key: 'ADMIN_API_TOKEN', host: 'gcp', action: 'update' },
+  ], 'token mới trên Render phải tới Fly và GCP, không cần sửa code');
 });
 
 test('envFingerprint ổn định theo thứ tự và đổi khi giá trị đổi', () => {
