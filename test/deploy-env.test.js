@@ -45,6 +45,7 @@ const configKeys = async () => new Set(
 // omission, not an oversight, and each says what happens when it is absent —
 // because the whole cost of this file is being able to tell the difference.
 const OPTIONAL = new Map(Object.entries({
+  GA4_MEASUREMENT_ID: 'Google Analytics 4 id G-XXXX; rỗng thì không nạp gtag + CSP không mở Google.',
   DATA_DIR: 'Supabase bật thì bỏ qua. Render có filesystem read-only nên để trống là đúng.',
   PORT: 'Render tự cấp. Không được ghi — ghi cứng sẽ phá liên kết của nền tảng.',
   PAYPAL_VND_TO_USD_RATE: 'có tỷ giá cứng dự phòng; đặt khi không muốn dùng.',

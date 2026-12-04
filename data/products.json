@@ -397,10 +397,10 @@
       "USB 2.0/3.x, Type-C, SD/microSD and card readers; optional fixed-disk listing",
       "Portable, self-contained, offline; Windows 10/11 x64; no Administrator rights"
     ],
-    "seoTitle": "Spark Capacity Tester — Kiểm tra dung lượng thật, phát hiện USB giả | SonVuDev",
-    "seoDescription": "Kiểm tra dung lượng thật & phát hiện USB giả (fake capacity tester): ghi/đọc dữ liệu, dò ranh giới, 5 chế độ test, PASS/FAIL, chứng nhận TCT_CERT. USB/thẻ nhớ Windows 10/11 x64, portable miễn phí.",
-    "seoTitleEn": "Spark Capacity Tester — Fake Capacity Tester, Real USB Capacity Check | SonVuDev",
-    "seoDescriptionEn": "Fake capacity tester: check real USB/SD capacity by writing, reading and probing boundaries. Detect fake USB/flash drives, 5 test modes, PASS/FAIL, TCT_CERT. Windows 10/11 x64, portable free.",
+    "seoTitle": "Spark Capacity Tester — Kiểm tra dung lượng thật | SonVuDev",
+    "seoDescription": "Kiểm tra dung lượng thật & phát hiện USB giả: ghi/đọc dữ liệu, dò ranh giới, 5 chế độ test, PASS/FAIL, chứng nhận TCT_CERT. USB/thẻ nhớ Windows 10/11 x64, miễn phí.",
+    "seoTitleEn": "Spark Capacity Tester — Fake Capacity Tester | SonVuDev",
+    "seoDescriptionEn": "Fake capacity tester: check real USB/SD capacity by writing, reading and probing boundaries. Detect fake USB/flash drives, 5 test modes, PASS/FAIL, TCT_CERT. Windows 10/11 x64, free.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
     "fileSize": 47731837,
     "free": true

@@ -101,7 +101,8 @@
     "blog:translate:apply": "node scripts/translate-blog.mjs --apply",
     "translate:smoke": "node scripts/translate-smoke.mjs",
     "slo:burn-rate": "node scripts/burn-rate.mjs",
-    "catalog:parity": "node scripts/verify-catalog-parity.mjs"
+    "catalog:parity": "node scripts/verify-catalog-parity.mjs",
+    "seo:rich-results": "node scripts/check-rich-results.mjs"
   },
   "files": [
     "src",

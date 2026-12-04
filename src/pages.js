@@ -1068,27 +1068,28 @@ export const brandMeta = () => [
  * dashboard shows a confident zero.
  */
 export const analyticsMeta = () => {
-  // Both third-party analytics tags used to be here: Cloudflare Web Analytics
-  // and GA4. Neither is any more.
+  // Own measurement is always on: the RUM beacon in public/quality.js posts the
+  // URL, the Core Web Vitals and the page errors to /api/quality - same origin,
+  // navigator.sendBeacon, no proxy or blocker can stop it - plus OTEL traces.
   //
-  // Cloudflare's beacon was 10 KB of third-party JavaScript carrying its own
-  // polyfills for Array.prototype.at/findLast/includes (Lighthouse: "Legacy
-  // JavaScript") and cached for a single day ("Use efficient cache lifetimes").
-  //
-  // GA4's gtag.js is blocked outright by every tracker blocker and privacy
-  // setting: the request failed with ERR_BLOCKED_BY_CLIENT in the visitor's
-  // own network tab, on every page, for every visitor who has one. A tag that
-  // fails for those visitors collects nothing for them and only produces a red
-  // line in their console.
-  //
-  // What the shop measures instead is its own: the RUM beacon in
-  // public/quality.js posts the URL, the Core Web Vitals and the page errors to
-  // /api/quality — same origin, navigator.sendBeacon, so it survives the
-  // visitor leaving the page and no proxy or blocker can stop it.
-  //
-  // Putting either one back is one tag plus one CSP entry. What it costs is
-  // written down in docs/QUALITY-L4-L5-BACKLOG.md.
-  return "";
+  // GA4 is OPT-IN. With GA4_MEASUREMENT_ID unset nothing third-party loads and
+  // the strict CSP stays. With a measurement id (G-XXXXXXX) the official gtag
+  // snippet is injected and CSP opens to Google in app.js. We do NOT double-fire
+  // page_view: send_page_view is false and exactly one page_view is emitted,
+  // guarded by window.__svdGA4PV. GA4's gtag.js is still blocked by tracker
+  // blockers, so those visitors are simply not counted (own RUM still is).
+  const id = String(env.site.ga4MeasurementId || "").trim().replace(/[^A-Za-z0-9_-]/g, "");
+  if (!id) return "";
+  return `<script async src="https://www.googletagmanager.com/gtag/js?id=${esc(id)}"></script>` +
+    `<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+window.__svdGA4PV=window.__svdGA4PV||false;
+gtag('js',new Date());
+gtag('config','${id}',{send_page_view:false,anonymize_ip:true});
+(function(){if(window.__svdGA4PV)return;window.__svdGA4PV=true;
+try{gtag('event','page_view',{page_location:location.href,page_title:document.title,page_referrer:document.referrer});}catch(e){}})();
+</script>
+<script defer src="${assetUrl('/ga4-events.js')}"></script>`;
 };
 
 /**

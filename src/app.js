@@ -389,10 +389,10 @@ app.use((req, res, next) => {
     "Permissions-Policy",
     ["camera=()", "microphone=()", "geolocation=()"].join(", "),
   );
-  // No third-party script host is allowed any more. GA4 and Cloudflare Web
-  // Analytics are both gone (the reasons are written down in src/pages.js,
-  // analyticsMeta), and a host that is allowed but never used is a hole with
-  // nothing behind it.
+  // No third-party script host is allowed by default. Cloudflare Web Analytics
+  // is gone (reasons in src/pages.js analyticsMeta); GA4 is OPT-IN via
+  // GA4_MEASUREMENT_ID, and only then Google tag/analytics hosts are opened
+  // (see the conditional pushes above). A host allowed but never used is a hole.
   // Cloudflare can inject an inline JavaScript Detection loader into HTML when
   // Bot Management's JavaScript Detections are on. JSD is off for this zone (see
   // PUBLIC_PAGE_CACHE), but the nonce stays as defence in depth: the loader's
@@ -405,6 +405,13 @@ app.use((req, res, next) => {
   const scriptSrc = ["'self'", `'nonce-${cspNonce}'`];
   const connectSrc = ["'self'", "https://*.r2.cloudflarestorage.com"];
   const imgSrc = ["'self'", "data:", "https://img.vietqr.io"];
+  // GA4 (opt-in): nothing third-party is allowed unless a measurement id is
+  // configured. Then only Google's tag/analytics endpoints are opened - no ads.
+  if (String(env.site.ga4MeasurementId || "").trim()) {
+    scriptSrc.push("https://www.googletagmanager.com");
+    connectSrc.push("https://www.googletagmanager.com", "https://www.google-analytics.com", "https://*.google-analytics.com", "https://analytics.google.com", "https://*.analytics.google.com");
+    imgSrc.push("https://www.googletagmanager.com", "https://www.google-analytics.com");
+  }
   res.setHeader("Content-Security-Policy", `default-src 'self'; script-src ${scriptSrc.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${imgSrc.join(" ")}; connect-src ${connectSrc.join(" ")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   next();
@@ -1031,10 +1038,17 @@ app.get("/sitemap.xml", async (_req, res, next) => {
     .map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${urlFor(slug, code)}"/>`)
     .join("") + `<xhtml:link rel="alternate" hreflang="x-default" href="${urlFor(slug, "vi")}"/>`;
   const urls = [];
+  // lastmod for static pages = mtime of the committed template (refreshed on
+  // checkout/deploy); product/blog pages below carry their own real timestamps.
+  const staticLastmod = async (file) => {
+    try { return `<lastmod>${(await fs.stat(path.join(publicDir, file))).mtime.toISOString().slice(0, 10)}</lastmod>`; }
+    catch { return ""; }
+  };
   for (const entry of staticPages) {
+    const lastmod = await staticLastmod(entry.file);
     for (const code of LOCALE_CODES) {
       const priority = code === "vi" ? entry.priority : entry.priority === "1.0" ? "0.9" : "0.3";
-      urls.push(`<url><loc>${urlFor(entry.path, code)}</loc><changefreq>${entry.changefreq}</changefreq><priority>${priority}</priority>${staticAlternates(entry.path)}</url>`);
+      urls.push(`<url><loc>${urlFor(entry.path, code)}</loc>${lastmod}<changefreq>${entry.changefreq}</changefreq><priority>${priority}</priority>${staticAlternates(entry.path)}</url>`);
     }
   }
   // A product that is not on the sitemap cannot be found, so this is built from

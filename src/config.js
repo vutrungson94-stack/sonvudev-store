@@ -280,6 +280,9 @@ export const env = {
     // whichever the dashboard offers can be used without changing the code.
     googleVerification: value("GOOGLE_SITE_VERIFICATION"),
     bingVerification: value("BING_SITE_VERIFICATION"),
+    // Google Analytics 4 measurement id (G-XXXXXXX). Public (not a secret); when
+    // set, analyticsMeta() injects gtag + CSP opens to Google; empty = no GA4.
+    ga4MeasurementId: value("GA4_MEASUREMENT_ID"),
     // IndexNow key file. Also proves ownership for IndexNow, and is what lets a
     // product change be pushed to Bing, Yandex and Naver the moment it happens
     // rather than waiting for the next crawl.
