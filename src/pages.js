@@ -26,6 +26,13 @@ export const isFreeProduct = (item) => {
   return Number(raw) === 0;
 };
 export const freeLabel = (lang = "vi") => (lang === "vi" ? "Miễn phí" : "Free");
+// A free/0d product has no price, no payment window and nothing to refund, so
+// its buy card must not borrow the paid copy (licence, PayPal, refund). Free
+// pages state only what is true of a free download.
+export const freeBuyNote = (lang = "vi") =>
+  lang === "vi" ? "Miễn phí hoàn toàn. Không cần thanh toán, không cần tài khoản." : "Completely free. No payment, no account needed.";
+export const freePointNote = (lang = "vi") =>
+  lang === "vi" ? "Tải về và dùng ngay, chạy offline" : "Download and run it, works offline";
 
 /**
  * A first-party promo for a free / 0đ product: a server-rendered block that
@@ -69,6 +76,11 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "") => {
  * `slot` is a parameter so the URL validation can be tested without a deploy;
  * the page itself always passes the configured env.sponsor.
  */
+
+// The slot actually shown today: a SPONSORS_JSON rotation wins, else the legacy
+// single slot. Used by every surface that renders a sponsor so rotation is
+// consistent across pages.
+export const sponsorSlot = () => sponsorForDay(env.sponsors) || env.sponsor;
 export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slot = env.sponsor) => {
   const name = String(slot?.name || "").trim();
   const rawUrl = String(slot?.url || "").trim();
@@ -930,13 +942,18 @@ const faqSchema = (product, lang = "vi") => {
   // not quote the Vietnamese requirements column after a French question.
   const shown = localize(product, lang);
   const window = env.orders.paymentWindowHours;
-  const entries = [
-    [table.q1, table.a1()],
-    [table.q2, table.a2()],
-    [table.q3, table.a3(shown)],
-    [table.q4, table.a4()],
-    [table.q5, table.a5(window)],
-  ];
+  // A free/0d product has no purchase to answer for: "how do I pay", "how long
+  // do I have to pay", "refund" are paid-product wording and would misdescribe
+  // a free tool. Keep only what is true regardless of price.
+  const entries = isFreeProduct(product)
+    ? [[table.q3, table.a3(shown)]]
+    : [
+        [table.q1, table.a1()],
+        [table.q2, table.a2()],
+        [table.q3, table.a3(shown)],
+        [table.q4, table.a4()],
+        [table.q5, table.a5(window)],
+      ];
   return {
     "@type": "FAQPage",
     mainEntity: entries.map(([question, answer]) => ({
@@ -2703,9 +2720,9 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
   buy card is a purchase panel inside the header, not a region of its own.
 -->
 <div class="buy-price">${esc(priceLabel)}</div>
-<p class="buy-note">${esc(copy.buyNote)}</p>
+${isFreeProduct(product) ? `<p class="buy-note">${esc(freeBuyNote(lang))}</p>` : `<p class="buy-note">${esc(copy.buyNote)}</p>`}
 <a class="button button-primary button-wide buy-btn" href="${isFreeProduct(product) ? (homePrefix ? `${homePrefix}/free` : "/free") : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(isFreeProduct(product) ? freeLabel(lang) : copy.buyNow)} <span>→</span></a>
-<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>
+${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang))}</li></ul>` : `<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>`}
 </div>
 </header>
 ${renderProductGuideLink(product, lang, homePrefix)}

@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, sponsorSlot, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { isVersionedRequest } from "./lib/assets.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
@@ -680,7 +680,10 @@ async function renderPage(file, lang = DEFAULT_LOCALE) {
     // /blog.json. A crawler and a reader without JavaScript saw the heading and
     // no guide links, including the USB guide this site wants to rank. Render
     // the same cards on the server; the client still replaces the container.
-    .replace('<div class="blog-cards" id="blog-cards"></div>', `<div class="blog-cards" id="blog-cards">${homeBlogCards}</div>`);
+    .replace('<div class="blog-cards" id="blog-cards"></div>', `<div class="blog-cards" id="blog-cards">${homeBlogCards}</div>`)
+    // The sponsor slot renders from the same env-driven slot as everywhere else;
+    // an unset slot leaves the placeholder empty rather than fabricating an ad.
+    .replace(/<!--sponsor:start-->[\s\S]*?<!--sponsor:end-->/, `<!--sponsor:start-->${renderSponsorAd(lang, undefined, sponsorSlot())}<!--sponsor:end-->`);
   // The stats strip carries data-i18n keys of its own; the localisation pass
   // fills the same placeholders the dictionary already owns.
     const html = inlineStyles(localizeStaticHtml(filled, { file, lang, values }));

@@ -7,7 +7,7 @@ import { env } from "./config.js";
 import { dataDir } from "./store.js";
 import { esc, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
-import { analyticsMeta, isFreeProduct } from "./pages.js";
+import { analyticsMeta, isFreeProduct, renderSponsorAd, sponsorSlot } from "./pages.js";
 import { assetUrl } from "./lib/assets.mjs";
 import { inlineBlogStyles } from "./lib/inline-styles.mjs";
 
@@ -407,6 +407,7 @@ ${analyticsMeta()}
     <div class="blog-content">
       ${noticeHtml}${contentHtml}${freeCta}
     </div>
+    ${renderSponsorAd(lang, undefined, sponsorSlot())}
     <footer class="blog-footer">
       <div class="blog-related">
         <h2>${ui.related}</h2>
@@ -537,6 +538,7 @@ ${analyticsMeta()}
     <div class="blog-index">
       ${noticeHtml}${cards || `<p>${esc(ui.empty)}</p>`}
     </div>
+    ${renderSponsorAd(lang, undefined, sponsorSlot())}
   </main>
   <script defer src="${assetUrl('/lang-detect.js')}"></script>
   <script defer src="${assetUrl('/quality.js')}"></script>
