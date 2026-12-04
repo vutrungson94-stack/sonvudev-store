@@ -223,16 +223,22 @@ GitHub already holds `GCP_SSH_KEY`, `GCP_VM_IP`, `GCP_VM_USER` for `deploy-gcp`
 4. Add the **private** key to GitHub: `gh secret set GCP_SSH_KEY <
    ~/.ssh/sonvudev_gcp`, then
    `gh secret set GCP_VM_IP --body 34.59.167.197` and
-   `gh secret set GCP_VM_USER --body vutrungson94`.
+   `gh secret set GCP_VM_USER --body vutrungson94`. GitHub secrets are
+   write-only: if the local private key is lost, generate a new pair and replace
+   the secret, then replace the public key on the VM.
 5. Optional overrides: `GCP_ENV_FILE` (default `/opt/sonvudev/.env`),
    `GCP_DEPLOY_SCRIPT` (default `/opt/sonvudev/deploy-latest.sh`) as GitHub
    secrets or in your local `.env`.
-6. Local manual sync: put the same three values in `.env` (the key may be
-   multi-line and quoted). Never commit them. Verify the connection without
-   changing anything:
+6. Local manual sync: put the same three values in `.env`, or set them for one
+   shell only (the key may be multi-line and quoted). Never commit them. Verify
+   the connection without changing anything:
 
    ```powershell
+   $env:GCP_SSH_KEY = Get-Content $HOME\.ssh\sonvudev_gcp -Raw
+   $env:GCP_VM_IP = "34.59.167.197"
+   $env:GCP_VM_USER = "vutrungson94"
    ssh -i $HOME\.ssh\sonvudev_gcp vutrungson94@34.59.167.197 "sudo test -f /opt/sonvudev/.env && echo ok"
+   npm run env:check
    ```
 
    The account needs sudo for that file and for `deploy-latest.sh`; the CI job
@@ -240,7 +246,12 @@ GitHub already holds `GCP_SSH_KEY`, `GCP_VM_IP`, `GCP_VM_USER` for `deploy-gcp`
    extend it for the env file or run the sync from CI only.
 
 Then run `npm run env:check`; `hosts=render,fly,gcp` in its first line means all
-three were read. See `docs/THIRD-ORIGIN-GCP.md` for the VM topology.
+three were read. The VM's port 80 is open only to Cloudflare's ranges, so
+`http://gcp.sonvudev.com` is not a local verification URL. Check GCP through the
+public Worker instead: request a product path until `X-SVD-Origin:
+gcp.sonvudev.com` comes back, then assert the sponsor banner. Direct SSH on port
+22 is available; if it times out, use the workflow or add a temporary firewall
+rule for your IP. See `docs/THIRD-ORIGIN-GCP.md` for the VM topology.
 
 ## 8. Post-release
 
