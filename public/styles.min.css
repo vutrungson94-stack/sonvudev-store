@@ -16,7 +16,7 @@ button,input{font:inherit}
 .announcement a span{font-size:15px;margin-left:4px}
 .dot{width:6px;height:6px;background:var(--coral);border-radius:50%}#stats,#products,#why,#faq{scroll-margin-top:96px}
 .site-header{height:78px;width:min(1144px,calc(100% - var(--gutter) - var(--gutter)));margin:auto;display:flex;align-items:center;justify-content:space-between;gap:30px;position:sticky;top:0;z-index:20;background:rgba(247,249,248,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;font:700 23px 'Space Grotesk','Space Grotesk Fallback',sans-serif;letter-spacing:-.04em}
+.brand{display:flex;align-items:center;gap:10px;font:700 24px 'Space Grotesk','Space Grotesk Fallback',sans-serif;letter-spacing:-.04em}
 .brand>span:last-child>span{color:var(--coral-ink)}
 .brand-mark{width:32px;height:32px;display:grid;place-items:center;background:var(--paper);color:var(--green);border-radius:8px;font-size:19px}
 nav{display:flex;gap:32px;color:#1f2d36;font-size:13px}
@@ -738,11 +738,11 @@ body.modal-open{overflow:hidden}#modal-content{display:flex;flex-direction:colum
 .admin-page .site-header{height:auto;min-height:56px}
 .footer-links{flex-wrap:wrap;white-space:normal;row-gap:10px;column-gap:16px}}
 @media (max-width:480px){.site-header{column-gap:10px}
-.site-header .brand{font-size:23px;gap:8px}
+.site-header .brand{font-size:24px;gap:8px}
 .lang-label{display:none}
 .site-header .header-cta{padding:8px 12px;font-size:12px}}
 @media (max-width:360px){.site-header{column-gap:8px}
-.site-header .brand{font-size:23px;gap:6px}
+.site-header .brand{font-size:24px;gap:6px}
 .site-header .header-cta{padding:8px 9px}}
 .admin-alert[hidden]{display:none}
 .admin-more[hidden]{display:none}
@@ -768,7 +768,7 @@ body.modal-open{overflow:hidden}#modal-content{display:flex;flex-direction:colum
 .site-footer{display:flex;flex-direction:column;align-items:center;text-align:center;background:rgba(247,249,248,.92);border-top:1px solid var(--line);padding:32px 0 20px;gap:0}
 .site-footer .brand{flex:0 0 auto}
 .site-footer p{flex:0 0 auto;max-width:none;margin:0}
-.site-footer .brand+p{margin-top:6px;line-height:1.35;font-size:10.7px}
+.site-footer .brand+p{margin-top:4px;line-height:1.35;font-size:9.7px}
 .footer-contact{flex:0 0 auto;display:grid;justify-items:center;gap:4px;width:100%;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .footer-contact p{line-height:1.55;overflow-wrap:anywhere}
 .footer-links{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 28px;width:100%;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;white-space:normal}
