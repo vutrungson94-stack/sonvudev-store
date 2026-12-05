@@ -89,11 +89,19 @@ export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slo
   try { url = new URL(rawUrl); } catch { return ""; }
   if (!/^https?:$/i.test(url.protocol)) return "";
   const tagline = String(slot?.tagline || "").trim();
+  const badge = String(slot?.badge || "").trim();
   const label = String(copy?.sponsored || (lang === "vi" ? "Quảng cáo" : "Advertisement"));
-  const text = tagline ? `${name} — ${tagline}` : name;
-  return `<aside class="detail-block sponsor-ad" aria-label="${esc(label)}">
-<p class="eyebrow">${esc(label)}</p>
-<p><a href="${esc(url.toString())}" rel="sponsored nofollow noopener" target="_blank">${esc(text)}</a></p>
+  const cta = String(copy?.buyNow || (lang === "vi" ? "Mua ngay" : "Buy now"));
+  // One card per placement on a page, so the landmark name carries the slot
+  // name: three complementary landmarks with one identical label is exactly
+  // what axe's landmark-unique rule rejects.
+  const ariaLabel = `${label}: ${name}`;
+  return `<aside class="detail-block sponsor-ad" aria-label="${esc(ariaLabel)}">
+<div class="sponsor-card-head"><p class="eyebrow">${esc(label)}</p>${badge ? `<span class="sponsor-badge">✓ ${esc(badge)}</span>` : ""}</div>
+<div class="sponsor-card-body">
+<div class="sponsor-card-info"><p class="sponsor-card-title">${esc(name)}</p>${tagline ? `<p class="sponsor-card-desc">${esc(tagline)}</p>` : ""}</div>
+<a class="button button-primary sponsor-card-btn" href="${esc(url.toString())}" rel="sponsored nofollow noopener" target="_blank">${esc(cta)} <span>→</span></a>
+</div>
 </aside>`;
 };
 
@@ -120,7 +128,7 @@ export const renderSponsorPicks = (lang = DEFAULT_LOCALE, copy = getCopy(lang), 
   if (!valid.length) return "";
   const label = String(copy?.sponsored || (lang === "vi" ? "Quảng cáo" : "Advertisement"));
   const items = valid
-    .map((slot) => `<li><a href="${esc(slot.url)}" rel="sponsored nofollow noopener" target="_blank">${esc(slot.tagline ? `${slot.name} — ${slot.tagline}` : slot.name)}</a></li>`)
+    .map((slot) => `<li><a href="${esc(slot.url)}" rel="sponsored nofollow noopener" target="_blank"><span class="sponsor-picks-text">${esc(slot.tagline ? `${slot.name} — ${slot.tagline}` : slot.name)}</span><span class="sponsor-picks-arrow" aria-hidden="true">→</span></a></li>`)
     .join("\n");
   return `<aside class="detail-block sponsor-picks" aria-label="${esc(label)}">
 <p class="eyebrow">${esc(label)}</p>

@@ -26,6 +26,10 @@ export function normalizeSponsor(item) {
   // closing shortlist). An unknown context is dropped, not guessed: the slot
   // stays a general one rather than landing somewhere it does not fit.
   if (SPONSOR_CONTEXTS.includes(item.context)) slot.context = item.context;
+  // Optional trust badge shown on the card (e.g. "Chính hãng SanDisk"). Owner
+  // supplied like name/tagline, capped so a stray config cannot blow up the card.
+  const badge = String(item.badge ?? "").trim();
+  if (badge) slot.badge = badge.slice(0, 48);
   return slot;
 }
 

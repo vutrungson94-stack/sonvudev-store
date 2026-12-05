@@ -60,6 +60,7 @@ Fly and Render already provide two-way failover. A third independent host lowers
 
 `deploy-latest.sh` lives on the VM, not in the repo. It:
 
+0. `docker system prune -af` (never `--volumes` — the app data volume lives there): the disk is 10 GB and every rebuild leaves a dangling image, which is how run `47533638780` died mid-build with `no space left on device`. The push job prunes before invoking this script too, but the cron fallback has only this line.
 1. `git fetch origin` in `/home/vutrungson94/sonvudev-store`;
 2. compares `HEAD` with `origin/main`;
 3. only when different, `git merge --ff-only`, rebuilds the image with `GIT_COMMIT=<sha>`, recreates the container, and appends to `/opt/sonvudev/deploy.log`.

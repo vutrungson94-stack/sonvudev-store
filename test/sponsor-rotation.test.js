@@ -87,5 +87,5 @@ test('trang free render đúng 1 slot từ JSON, không dùng slot legacy', () =
 test('trang trả phí vẫn không có slot quảng cáo', () => {
   const paid = { ...freeProduct, id: 'pc-cleanup', price: 99000, free: false };
   const html = renderProductPage(paid, 'vi', [], []);
-  assert.ok(!html.includes('sponsor-ad'));
+  assert.ok(!html.includes('<aside class="detail-block sponsor-ad"'), 'paid page renders no sponsor aside (CSS rules may mention the class)');
 });

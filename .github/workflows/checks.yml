@@ -451,8 +451,16 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
           chmod 600 ~/.ssh/gcp_ci
+          # Prune BEFORE the build, best-effort: the VM disk is 10GB
+          # (docs/THIRD-ORIGIN-GCP.md) and every deploy left a dangling image
+          # behind until run 47533638780 died mid-build with ENOSPC. This needs
+          # docker-group membership for the SSH user; a permission failure is
+          # warned about and must not block the deploy. Volumes are never
+          # pruned (the app data volume lives there). The root-cron fallback
+          # runs deploy-latest.sh without this step — the same prune belongs
+          # at the top of that script on the VM (docs/THIRD-ORIGIN-GCP.md).
           ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
-            "$GCP_VM_USER@$GCP_VM_IP" 'sudo /opt/sonvudev/deploy-latest.sh'
+            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af; then echo prune-ok; else echo "::warning::docker prune skipped (permission?), continuing"; fi; sudo /opt/sonvudev/deploy-latest.sh'
 
   # The live site, checked the way a crawler sees it. Runs after the checks so it
   # never audits a commit that cannot build, and it waits for the deploy to serve

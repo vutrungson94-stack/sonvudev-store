@@ -5,8 +5,8 @@ import './helpers/env.mjs';
 // Five contextual slots, configured the way the owner configures them in
 // production: one accessory, one official store, three closing picks.
 process.env.SPONSORS_JSON = JSON.stringify([
-  { name: 'Card Reader Pro', url: 'https://reader.example/offer', tagline: 'USB 3.0 and Type-C', context: 'accessory' },
-  { name: 'Official Store', url: 'https://official.example/store', tagline: 'Genuine drives only', context: 'official' },
+  { name: 'Card Reader Pro', url: 'https://reader.example/offer', tagline: 'USB 3.0 and Type-C', context: 'accessory', badge: 'Type-C + USB' },
+  { name: 'Official Store', url: 'https://official.example/store', tagline: 'Genuine drives only', context: 'official', badge: 'Chính hãng' },
   { name: 'USB 64 GB', url: 'https://pick1.example/offer', tagline: 'Best value', context: 'pick' },
   { name: 'USB Extreme', url: 'https://pick2.example/offer', tagline: 'Fastest', context: 'pick' },
   { name: 'USB 256 GB', url: 'https://pick3.example/offer', tagline: 'Largest', context: 'pick' },
@@ -40,6 +40,8 @@ const DAY = 86_400_000;
 test('normalizeSponsor keeps a valid context and drops an unknown one', () => {
   const slot = normalizeSponsor({ name: 'A', url: 'https://a.example/x', context: 'pick' });
   assert.equal(slot.context, 'pick');
+  const badged = normalizeSponsor({ name: 'A', url: 'https://a.example/x', badge: '  Chính hãng  ' });
+  assert.equal(badged.badge, 'Chính hãng', 'badge is trimmed and kept for the card header');
   const general = normalizeSponsor({ name: 'A', url: 'https://a.example/x', context: 'footer' });
   assert.equal(general.context, undefined, 'unknown context must not invent a placement');
   assert.equal('context' in general, false, 'a general slot carries no context key');
@@ -89,6 +91,8 @@ test('trang sản phẩm free đặt 5 link theo ngữ cảnh, trang trả phí 
   assert.ok(at('detail-block sponsor-picks') < at('pick1.example') && at('pick1.example') > at('official.example'),
     'the three picks close the article');
   assert.ok(html.includes('class="sponsor-picks-list"'), 'picks render as one shortlist block');
+  assert.ok(html.includes('sponsor-badge') && html.includes('Chính hãng'), 'thẻ đơn hiện huy hiệu tin cậy từ cấu hình slot');
+  assert.ok(html.includes('sponsor-card-btn') && html.includes('Mua ngay'), 'thẻ đơn có nút CTA rõ ràng thay vì link gạch chân');
   const paid = renderProductPage(paidProduct, 'vi', [], []);
   assert.ok(!paid.includes('sponsored'), 'paid product pages get no sponsor placements');
 });

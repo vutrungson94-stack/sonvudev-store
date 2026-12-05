@@ -571,9 +571,27 @@ body.modal-open{overflow:hidden}
 .detail-block.disclaimer{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;border-left:4px solid var(--green)}
 .detail-block.disclaimer h2{margin:0 0 10px;color:#16302a}
 .detail-block.disclaimer p{margin:0;line-height:1.7;color:#4b6159;font-size:14px}
-.detail-block .sponsor-picks-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.detail-block .sponsor-picks-list a{font-weight:600;color:var(--green);text-decoration:none}
-.detail-block .sponsor-picks-list a:hover{text-decoration:underline;text-underline-offset:3px}
+/* Sponsor card: a bordered recommendation card instead of a bare underlined
+   link (which reads as footer furniture and gets skipped). Header carries the
+   disclosure label and an optional owner-supplied trust badge; body pairs the
+   name/tagline with the existing primary button. Anchored on .detail-block so
+   the blog CSS subset (built from classes rendered without sponsors
+   configured) keeps these rules on the guide page too. */
+.detail-block.sponsor-ad,.detail-block.sponsor-picks{background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 18px;box-shadow:0 4px 16px rgba(18,54,46,.08)}
+.detail-block .sponsor-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.detail-block .sponsor-card-head .eyebrow{margin:0}
+.detail-block .sponsor-badge{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--brand-ink);background:var(--brand-wash);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.detail-block .sponsor-card-body{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.detail-block .sponsor-card-info{flex:1 1 auto;min-width:0}
+.detail-block .sponsor-card-title{font:600 16px/1.4 'Space Grotesk','Space Grotesk Fallback';color:var(--ink);margin:0 0 4px}
+.detail-block .sponsor-card-desc{font-size:13px;line-height:1.55;color:var(--muted);margin:0}
+.detail-block .sponsor-card-btn{flex:0 0 auto}
+@media(max-width:640px){.detail-block .sponsor-card-body{flex-direction:column;align-items:stretch}.detail-block .sponsor-card-btn{justify-content:center}}
+.detail-block .sponsor-picks-list{list-style:none;margin:0;padding:0;display:grid}
+.detail-block .sponsor-picks-list a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 2px;border-top:1px solid var(--line);font-weight:600;color:var(--ink);text-decoration:none}
+.detail-block .sponsor-picks-list li:first-child a{border-top:0}
+.detail-block .sponsor-picks-list a:hover{color:var(--brand-ink)}
+.detail-block .sponsor-picks-arrow{flex:0 0 auto;color:var(--coral-ink);font-weight:700}
 .feature-grid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
 .feature-grid li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 17px;font-size:13.5px;line-height:1.62;color:#41544c}
 .feature-grid li::before{content:'✓';color:var(--green);font-weight:700;margin-right:9px}

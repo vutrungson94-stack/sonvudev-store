@@ -50,7 +50,9 @@ test('banner không có script, pixel hay host quảng cáo bên thứ ba', () =
 
 test('SP trả phí KHÔNG có banner sponsor', () => {
   const html = renderProductPage(paidProduct, 'vi', [], []);
-  assert.doesNotMatch(html, /sponsor-ad/, 'banner chỉ dành cho SP free/0đ');
+  // The stylesheet legitimately contains .sponsor-ad rules on every page;
+  // the contract is about the rendered aside, not the CSS selector.
+  assert.doesNotMatch(html, /<aside class="detail-block sponsor-ad"/, 'banner chỉ dành cho SP free/0đ');
 });
 
 test('nhãn sponsor theo ngôn ngữ của route', () => {
