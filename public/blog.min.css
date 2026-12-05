@@ -129,6 +129,9 @@ body.modal-open{overflow:hidden}
 .detail-block.disclaimer{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;border-left:4px solid var(--green)}
 .detail-block.disclaimer h2{margin:0 0 10px;color:#16302a}
 .detail-block.disclaimer p{margin:0;line-height:1.7;color:#4b6159;font-size:14px}
+.detail-block .sponsor-picks-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.detail-block .sponsor-picks-list a{font-weight:600;color:var(--green);text-decoration:none}
+.detail-block .sponsor-picks-list a:hover{text-decoration:underline;text-underline-offset:3px}
 .review-box .button{width:auto}
 @media(max-width:800px){.wrap,.site-header{width:min(100% - var(--gutter) - var(--gutter),600px)}
 .detail-footer .button{width:100%}}

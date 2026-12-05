@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import './helpers/env.mjs';
+
+// Five contextual slots, configured the way the owner configures them in
+// production: one accessory, one official store, three closing picks.
+process.env.SPONSORS_JSON = JSON.stringify([
+  { name: 'Card Reader Pro', url: 'https://reader.example/offer', tagline: 'USB 3.0 and Type-C', context: 'accessory' },
+  { name: 'Official Store', url: 'https://official.example/store', tagline: 'Genuine drives only', context: 'official' },
+  { name: 'USB 64 GB', url: 'https://pick1.example/offer', tagline: 'Best value', context: 'pick' },
+  { name: 'USB Extreme', url: 'https://pick2.example/offer', tagline: 'Fastest', context: 'pick' },
+  { name: 'USB 256 GB', url: 'https://pick3.example/offer', tagline: 'Largest', context: 'pick' },
+  { name: 'General A', url: 'https://general.example/a' },
+  { name: 'General B', url: 'https://general.example/b' },
+]);
+
+const { normalizeSponsor, sponsorSlotFor, sponsorPicks } = await import('../src/lib/sponsors.mjs');
+const { renderProductPage } = await import('../src/pages.js');
+const { renderBlogPost, getBlogPostBySlug } = await import('../src/blog.js');
+
+const freeProduct = {
+  id: 'spark-free',
+  slug: 'spark-capacity-tester-pro',
+  name: 'Spark Capacity Tester',
+  shortDescription: 'Kiểm tra dung lượng thật',
+  description: 'Kiểm tra dung lượng thật của USB.',
+  category: 'Tiện ích',
+  platform: 'Windows',
+  version: '1.5.0',
+  price: 0,
+  free: true,
+  currency: 'VND',
+  fileKey: 'products/spark.zip',
+  status: 'active',
+};
+const paidProduct = { ...freeProduct, id: 'pc-cleanup', slug: 'pc-cleanup', price: 99000, free: false };
+
+const DAY = 86_400_000;
+
+test('normalizeSponsor keeps a valid context and drops an unknown one', () => {
+  const slot = normalizeSponsor({ name: 'A', url: 'https://a.example/x', context: 'pick' });
+  assert.equal(slot.context, 'pick');
+  const general = normalizeSponsor({ name: 'A', url: 'https://a.example/x', context: 'footer' });
+  assert.equal(general.context, undefined, 'unknown context must not invent a placement');
+  assert.equal('context' in general, false, 'a general slot carries no context key');
+});
+
+test('sponsorSlotFor picks by context, rotates within it, and only official falls back', () => {
+  const slots = [
+    { name: 'Reader', url: 'https://r.example/1', context: 'accessory' },
+    { name: 'Reader 2', url: 'https://r.example/2', context: 'accessory' },
+    { name: 'General', url: 'https://g.example/1' },
+  ];
+  assert.equal(sponsorSlotFor(slots, 'accessory', 0).name, 'Reader');
+  assert.equal(sponsorSlotFor(slots, 'accessory', DAY).name, 'Reader 2', 'contextual slots rotate by day too');
+  assert.equal(sponsorSlotFor(slots, 'official', 0).name, 'General', 'official falls back to the general rotation');
+  assert.equal(sponsorSlotFor(slots, 'pick', 0), null, 'pick has no single-slot fallback');
+  assert.equal(sponsorSlotFor([{ name: 'X', url: 'https://x.example', context: 'pick' }], 'accessory', 0), null,
+    'accessory never borrows another context slot');
+});
+
+test('sponsorPicks returns the configured picks in order, capped at three', () => {
+  const slots = JSON.parse(process.env.SPONSORS_JSON);
+  const picks = sponsorPicks(slots, 'https://official.example/store');
+  assert.deepEqual(picks.map((p) => p.url), [
+    'https://pick1.example/offer',
+    'https://pick2.example/offer',
+    'https://pick3.example/offer',
+  ]);
+});
+
+test('sponsorPicks is empty without pick slots (general rotation keeps its one placement)', () => {
+  const slots = [
+    { name: 'A', url: 'https://a.example' },
+    { name: 'B', url: 'https://b.example' },
+  ];
+  assert.deepEqual(sponsorPicks(slots, 'https://a.example'), []);
+});
+
+test('trang sản phẩm free đặt 5 link theo ngữ cảnh, trang trả phí không có link nào', () => {
+  const html = renderProductPage(freeProduct, 'vi', [], []);
+  const count = (html.match(/rel="sponsored nofollow noopener"/g) || []).length;
+  assert.equal(count, 5, 'accessory 1 + official 1 + picks 3');
+  const at = (needle) => html.indexOf(needle);
+  assert.ok(at('reader.example') > at('blog-free-cta') || at('reader.example') > at('promo-free'),
+    'accessory sits in the free-download block');
+  assert.ok(at('official.example') > at('reader.example'), 'official comes after accessory');
+  assert.ok(at('official.example') < html.indexOf('Câu hỏi thường gặp'), 'official sits before the FAQ, under the result explanation');
+  assert.ok(at('detail-block sponsor-picks') < at('pick1.example') && at('pick1.example') > at('official.example'),
+    'the three picks close the article');
+  assert.ok(html.includes('class="sponsor-picks-list"'), 'picks render as one shortlist block');
+  const paid = renderProductPage(paidProduct, 'vi', [], []);
+  assert.ok(!paid.includes('sponsored'), 'paid product pages get no sponsor placements');
+});
+
+test('bài hướng dẫn USB đặt link phụ kiện, gian hàng và cụm 3 link đúng ngữ cảnh', () => {
+  const post = getBlogPostBySlug('kiem-tra-dung-luong-usb');
+  assert.ok(post, 'phải đọc được bài hướng dẫn thật');
+  const html = renderBlogPost(post, 'vi');
+  const count = (html.match(/rel="sponsored nofollow noopener"/g) || []).length;
+  assert.equal(count, 5, 'accessory 1 + official 1 + picks 3');
+  const at = (needle) => html.indexOf(needle);
+  assert.ok(at('blog-product-cta') < at('reader.example'), 'promo miễn phí trước, phụ kiện sau');
+  assert.ok(at('reader.example') < at('official.example'), 'phụ kiện trước gian hàng chính hãng');
+  assert.ok(at('official.example') < at('Câu hỏi thường gặp'), 'gian hàng nằm ngay sau mục Đọc kết quả, trước FAQ');
+  assert.ok(at('detail-block sponsor-picks') > at('official.example'), 'cụm 3 link ở cuối bài');
+  assert.ok(at('pick3.example') < at('detail-block sponsor-picks') + 2000, 'cả 3 pick nằm trong cụm cuối');
+});

@@ -20,8 +20,17 @@ export function normalizeSponsor(item) {
   const name = String(item.name ?? "").trim();
   const url = String(item.url ?? "").trim();
   if (!name || !isHttpUrl(url)) return null;
-  return { name, url, tagline: String(item.tagline ?? "").trim() };
+  const slot = { name, url, tagline: String(item.tagline ?? "").trim() };
+  // A context names where on the page the slot belongs (accessory near the
+  // test-preparation copy, official under the result explanation, pick in the
+  // closing shortlist). An unknown context is dropped, not guessed: the slot
+  // stays a general one rather than landing somewhere it does not fit.
+  if (SPONSOR_CONTEXTS.includes(item.context)) slot.context = item.context;
+  return slot;
 }
+
+// Where a slot may appear. Absent context means the general rotating slot.
+export const SPONSOR_CONTEXTS = ['accessory', 'official', 'pick'];
 
 /** Parse SPONSORS_JSON. Invalid JSON or invalid entries are ignored, never fatal. */
 export function normalizeSponsors(raw) {
@@ -48,4 +57,36 @@ export function sponsorForDay(slots, now = Date.now()) {
   const day = Math.floor(now / DAY_MS);
   const index = ((day % slots.length) + slots.length) % slots.length;
   return slots[index];
+}
+
+/**
+ * The slot for one page context. Contextual slots rotate among themselves by
+ * day, exactly like the general slot. Only 'official' falls back to the
+ * general rotation: an uncontexted slot is a storage product link, which is
+ * the right thing under the PASS/FAIL explanation, while the accessory slot
+ * must never show a USB stick where a card reader belongs.
+ */
+export function sponsorSlotFor(slots, context, now = Date.now()) {
+  if (!Array.isArray(slots)) return null;
+  const contextual = slots.filter((slot) => slot.context === context);
+  if (contextual.length) return sponsorForDay(contextual, now);
+  if (context === 'official') {
+    return sponsorForDay(slots.filter((slot) => !slot.context), now);
+  }
+  return null;
+}
+
+/**
+ * The closing shortlist: up to three 'pick' slots in configured order (a
+ * curated table, not a rotation). There is deliberately no fallback to the
+ * general rotation — when no pick slot is configured the shortlist simply
+ * does not render, and the general slot keeps its one placement (official).
+ * excludeUrl guards against the same link being configured in two contexts.
+ */
+export function sponsorPicks(slots, excludeUrl = '', limit = 3) {
+  if (!Array.isArray(slots)) return [];
+  const excluded = String(excludeUrl || '').trim();
+  return slots
+    .filter((slot) => slot.context === 'pick' && String(slot.url).trim() !== excluded)
+    .slice(0, limit);
 }

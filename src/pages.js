@@ -9,7 +9,7 @@ const AI_SUMMARIES = JSON.parse(
   readFileSync(new URL("./ai-summaries.json", import.meta.url), "utf8"),
 );
 import { env } from "./config.js";
-import { sponsorForDay } from "./lib/sponsors.mjs";
+import { sponsorForDay, sponsorPicks, sponsorSlotFor } from "./lib/sponsors.mjs";
 import { isSellable } from "./store.js";
 import { esc, money, formatBytes, initials, truncateAtWord } from "./format.js";
 
@@ -96,6 +96,49 @@ export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slo
 <p><a href="${esc(url.toString())}" rel="sponsored nofollow noopener" target="_blank">${esc(text)}</a></p>
 </aside>`;
 };
+
+/**
+ * The closing shortlist: up to three sponsored links in one labelled block at
+ * the foot of a free product page or the capacity guide. Three is the size of
+ * a shortlist a reader can actually scan (good value / fast / large); more
+ * becomes a directory nobody reads. Same first-party rules as renderSponsorAd
+ * — plain links, no script, nothing rendered when no slot is configured.
+ */
+export const renderSponsorPicks = (lang = DEFAULT_LOCALE, copy = getCopy(lang), picks = []) => {
+  const valid = (Array.isArray(picks) ? picks : [])
+    .map((slot) => {
+      const name = String(slot?.name || "").trim();
+      const rawUrl = String(slot?.url || "").trim();
+      if (!name || !rawUrl) return null;
+      try {
+        const url = new URL(rawUrl);
+        return /^https?:$/i.test(url.protocol) ? { name, url: url.toString(), tagline: String(slot?.tagline || "").trim() } : null;
+      } catch { return null; }
+    })
+    .filter(Boolean)
+    .slice(0, 3);
+  if (!valid.length) return "";
+  const label = String(copy?.sponsored || (lang === "vi" ? "Quảng cáo" : "Advertisement"));
+  const items = valid
+    .map((slot) => `<li><a href="${esc(slot.url)}" rel="sponsored nofollow noopener" target="_blank">${esc(slot.tagline ? `${slot.name} — ${slot.tagline}` : slot.name)}</a></li>`)
+    .join("\n");
+  return `<aside class="detail-block sponsor-picks" aria-label="${esc(label)}">
+<p class="eyebrow">${esc(label)}</p>
+<ul class="sponsor-picks-list">
+${items}
+</ul>
+</aside>`;
+};
+
+/** Contextual slot for a page position, with the legacy single slot as the official fallback. */
+export const sponsorSlotForContext = (context) => {
+  const slot = sponsorSlotFor(env.sponsors, context);
+  if (slot) return slot;
+  return context === "official" ? env.sponsor : null;
+};
+
+/** The closing shortlist for a page, never repeating the official slot URL. */
+export const sponsorPickList = (excludeUrl = "") => sponsorPicks(env.sponsors, excludeUrl);
 
 /**
  * A single inline link from a product page to the guide blog post that already
@@ -2675,6 +2718,13 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   const title = productSeoTitle(product);
   const description = metaDescriptionFor(product, lang);
   const faq = faqSchema(product, lang);
+  // Contextual sponsor placements (free products only, see WORKFLOW.md 7.5):
+  // accessory beside the free-download block, official under the PASS/FAIL
+  // explanation at the end of the description groups, and the three-link
+  // shortlist closing the article. Unconfigured contexts render nothing.
+  const sponsorAccessory = isFreeProduct(product) ? sponsorSlotForContext("accessory") : null;
+  const sponsorOfficial = isFreeProduct(product) ? sponsorSlotForContext("official") : null;
+  const sponsorPickItems = isFreeProduct(product) ? sponsorPickList(sponsorOfficial?.url || "") : [];
   // The header below closes the brand link before the navigation.
   //
   // It did not, and the cost was not visible in the markup: the HTML parser
@@ -2729,7 +2779,7 @@ ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang)
 </div>
 </header>
 ${renderProductGuideLink(product, lang, homePrefix)}
-${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix)}${renderSponsorAd(lang, copy, sponsorForDay(env.sponsors) || env.sponsor)}` : ""}
+${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix)}${renderSponsorAd(lang, copy, sponsorAccessory)}` : ""}
 ${aiSummaryBlock(product, lang, copy)}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}
@@ -2738,6 +2788,7 @@ ${trustBlock(product, copy)}
 ${product.disclaimer ? `<section class="detail-block disclaimer"><h2>${esc(copy.disclaimerHeading || 'Thông báo pháp lý')}</h2><p>${esc(product.disclaimer)}</p><p class="trademark-note">${esc(copy.trademarkNote)}</p></section>` : `<section class="detail-block disclaimer"><h2>${esc(copy.disclaimerHeading || 'Thông báo pháp lý')}</h2><p class="trademark-note">${esc(copy.trademarkNote)}</p></section>`}
 ${intro ? `<section class="detail-block prose">${paragraphBlocks(intro)}</section>` : ""}
 ${groups.map((group) => `<section class="detail-block prose">${paragraphBlocks(group)}</section>`).join("")}
+${renderSponsorAd(lang, copy, sponsorOfficial)}
 <section class="detail-block">
 <h2>${esc(copy.faqHeading)}</h2>
 <dl class="faq-mini">
@@ -2745,6 +2796,7 @@ ${faq.mainEntity.map((entry) => `<dt>${esc(entry.name)}</dt><dd>${esc(entry.acce
 </dl>
 </section>
 ${reviews.length ? `<section class="detail-block reviews"><h2>${esc(copy.reviewsHeading)}</h2><ul class="review-list">${reviews.map((review) => `<li><p>${esc(review.body)}</p><small>${esc(review.authorName || copy.anonymous)}</small></li>`).join("")}</ul></section>` : ""}
+${isFreeProduct(product) ? renderSponsorPicks(lang, copy, sponsorPickItems) : ""}
 </article>
 ${related && related.length ? `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${related.map((entry) => { const shown = localize(entry, lang); return `<a class="related-card" href="${esc(absolute(productUrl(entry.slug, lang)))}"><b>${esc(shown.name)}</b><span>v${esc(shown.version)} · ${esc(shown.platform || "Windows")}</span><span>${esc(displayPrice(entry))}</span></a>`; }).join("")}</div></section>` : `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${esc(copy.loading)}</div></section>`}
 </main>

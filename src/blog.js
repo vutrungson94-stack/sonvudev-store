@@ -7,7 +7,7 @@ import { env } from "./config.js";
 import { dataDir } from "./store.js";
 import { esc, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
-import { analyticsMeta, isFreeProduct, loadLocaleJson, renderSponsorAd, sponsorSlot } from "./pages.js";
+import { analyticsMeta, isFreeProduct, loadLocaleJson, renderSponsorAd, renderSponsorPicks, sponsorPickList, sponsorSlot, sponsorSlotForContext } from "./pages.js";
 import { assetUrl } from "./lib/assets.mjs";
 import { inlineBlogStyles } from "./lib/inline-styles.mjs";
 
@@ -310,6 +310,17 @@ const insertPromo = (html, promo) => {
   return html.slice(0, at) + promo + html.slice(at);
 };
 
+// Insert a snippet before the h2 at `index` (0-based; -1 = the last h2).
+// Returns the html unchanged when the post has no such section, so a
+// contextual slot never lands at the foot of the article by accident.
+const insertBeforeH2 = (html, snippet, index) => {
+  if (!snippet) return html;
+  const offsets = [...html.matchAll(/<h2\b/gi)].map((m) => m.index);
+  const at = index < 0 ? offsets[offsets.length - 1] : offsets[index];
+  if (at === undefined) return html;
+  return html.slice(0, at) + snippet + html.slice(at);
+};
+
 // Render a single blog post as a full HTML document.
 export function renderBlogPost(post, lang = "vi") {
   const ui = blogUi(lang);
@@ -349,6 +360,22 @@ export function renderBlogPost(post, lang = "vi") {
   // One guide owns the free tool. The CTA is a normal crawlable link (no ?buy):
   // it leads to the free landing page, where the email + consent form lives.
   const freePromo = post.slug === FREE_GUIDE_SLUG ? freeToolPromo(lang) : "";
+  // Contextual sponsor placements on the guide only (see WORKFLOW.md 7.5):
+  // the accessory slot sits where the reader is about to test by hand, the
+  // official-store slot right after the PASS/FAIL explanation (before the
+  // FAQ, the last section in every locale), and the three-link shortlist
+  // replaces the single rotating slot after the article. Insert from the
+  // bottom up so earlier offsets stay valid.
+  const isGuide = post.slug === FREE_GUIDE_SLUG;
+  const guideOfficial = isGuide ? sponsorSlotForContext("official") : null;
+  const guideAccessory = isGuide ? renderSponsorAd(lang, undefined, sponsorSlotForContext("accessory")) : "";
+  const guideOfficialHtml = isGuide ? renderSponsorAd(lang, undefined, guideOfficial) : "";
+  const guidedContent = insertBeforeH2(
+    insertBeforeH2(contentHtml, guideOfficialHtml, -1),
+    guideAccessory,
+    3,
+  );
+  const guidePicks = isGuide ? sponsorPickList(guideOfficial?.url || "") : [];
   const section = blogField(post, lang, "section");
   // The document title keeps the section and the brand, and caps the headline so
   // the whole string stays inside 70 characters. The brand used to be appended
@@ -440,9 +467,9 @@ ${analyticsMeta()}
       <p class="blog-lead">${esc(description)}</p>
     </header>
     <div class="blog-content">
-      ${noticeHtml}${insertPromo(contentHtml, freePromo)}
+      ${noticeHtml}${insertPromo(guidedContent, freePromo)}
     </div>
-    ${renderSponsorAd(lang, undefined, sponsorSlot())}
+    ${isGuide ? renderSponsorPicks(lang, undefined, guidePicks) : renderSponsorAd(lang, undefined, sponsorSlot())}
     <footer class="blog-footer">
       <div class="blog-related">
         <h2>${ui.related}</h2>
