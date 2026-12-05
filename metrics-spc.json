@@ -1,37 +1,39 @@
 {
-  "generatedAt": "2026-12-02T06:35:57.406Z",
+  "generatedAt": "2026-12-05T11:28:20.523Z",
   "metrics": {
     "tests": {
-      "mean": 613.0769,
-      "stdev": 107.4827,
-      "ucl": 935.525,
-      "lcl": 290.6288,
-      "latest": 808,
+      "mean": 631.9286,
+      "stdev": 123.8844,
+      "ucl": 1003.5819,
+      "lcl": 260.2753,
+      "latest": 877,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "testFiles": {
-      "mean": 88.1538,
-      "stdev": 21.8943,
-      "ucl": 153.8368,
-      "lcl": 22.4709,
-      "latest": 126,
+      "mean": 91.5714,
+      "stdev": 24.4327,
+      "ucl": 164.8697,
+      "lcl": 18.2732,
+      "latest": 136,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "dependencies": {
-      "mean": 6.5385,
-      "stdev": 0.4985,
-      "ucl": 8.034,
-      "lcl": 5.0429,
+      "mean": 6.5714,
+      "stdev": 0.4949,
+      "ucl": 8.056,
+      "lcl": 5.0868,
       "latest": 7,
-      "inControl": true,
-      "signals": [],
-      "n": 13,
+      "inControl": false,
+      "signals": [
+        "eight-points-one-side-of-mean"
+      ],
+      "n": 14,
       "sufficient": false
     },
     "escCopies": {
@@ -42,7 +44,7 @@
       "latest": 2,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "moneyCopies": {
@@ -53,7 +55,7 @@
       "latest": 2,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "initialsCopies": {
@@ -64,7 +66,7 @@
       "latest": 2,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "sizeCopies": {
@@ -75,29 +77,31 @@
       "latest": 2,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "i18nKeys": {
-      "mean": 911.3846,
-      "stdev": 68.6592,
-      "ucl": 1117.3622,
-      "lcl": 705.4071,
+      "mean": 918.4286,
+      "stdev": 70.8688,
+      "ucl": 1131.035,
+      "lcl": 705.8222,
       "latest": 1010,
-      "inControl": true,
-      "signals": [],
-      "n": 13,
+      "inControl": false,
+      "signals": [
+        "eight-points-one-side-of-mean"
+      ],
+      "n": 14,
       "sufficient": false
     },
     "indexablePages": {
-      "mean": 6.6923,
-      "stdev": 0.6057,
-      "ucl": 8.5094,
-      "lcl": 4.8752,
+      "mean": 6.7143,
+      "stdev": 0.589,
+      "ucl": 8.4813,
+      "lcl": 4.9472,
       "latest": 7,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "productPageLocales": {
@@ -108,18 +112,18 @@
       "latest": 2,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "localizedPages": {
-      "mean": 10.0769,
-      "stdev": 1.0714,
-      "ucl": 13.2912,
-      "lcl": 6.8627,
+      "mean": 10.2143,
+      "stdev": 1.1451,
+      "ucl": 13.6495,
+      "lcl": 6.779,
       "latest": 12,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "productPageRenderers": {
@@ -130,40 +134,46 @@
       "latest": 1,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "deploymentFrequency": {
-      "mean": 2.52,
-      "stdev": 0.9525,
-      "ucl": 5.3774,
-      "lcl": -0.3374,
+      "mean": 2.56,
+      "stdev": 0.9051,
+      "ucl": 5.2753,
+      "lcl": -0.1553,
       "latest": 2.88,
-      "inControl": true,
-      "signals": [],
-      "n": 8,
+      "inControl": false,
+      "signals": [
+        "eight-points-one-side-of-mean"
+      ],
+      "n": 9,
       "sufficient": false
     },
     "leadTimeDays": {
-      "mean": 0.0088,
-      "stdev": 0.0033,
-      "ucl": 0.0187,
-      "lcl": -0.0012,
+      "mean": 0.0089,
+      "stdev": 0.0031,
+      "ucl": 0.0183,
+      "lcl": -0.0005,
       "latest": 0.01,
-      "inControl": true,
-      "signals": [],
-      "n": 8,
+      "inControl": false,
+      "signals": [
+        "eight-points-one-side-of-mean"
+      ],
+      "n": 9,
       "sufficient": false
     },
     "changeFailureRate": {
-      "mean": 0.1419,
-      "stdev": 0.0536,
-      "ucl": 0.3029,
-      "lcl": -0.019,
+      "mean": 0.1442,
+      "stdev": 0.051,
+      "ucl": 0.2971,
+      "lcl": -0.0087,
       "latest": 0.1622,
-      "inControl": true,
-      "signals": [],
-      "n": 8,
+      "inControl": false,
+      "signals": [
+        "eight-points-one-side-of-mean"
+      ],
+      "n": 9,
       "sufficient": false
     },
     "sloBreachCount": {
@@ -174,7 +184,7 @@
       "latest": 0,
       "inControl": true,
       "signals": [],
-      "n": 8,
+      "n": 9,
       "sufficient": false
     }
   },

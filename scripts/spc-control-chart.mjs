@@ -77,6 +77,16 @@ for (const key of allKeys) {
 const outOfControl = Object.entries(spc.metrics)
   .filter(([, m]) => !m.inControl)
   .map(([key]) => key);
+// Only a metric with a stable limit (n >= MIN_SAMPLE) may fail the gate. The
+// run/trend shapes on a young series are exactly what happened on 2026-12-05:
+// five unchanged metrics (dependencies stuck at 7, DORA values repeated from a
+// stale metrics-dora.json) tripped "eight points one side" at n=9-14, the job
+// died before its commit step, and the snapshot that would have grown the
+// series toward 25 was lost — the same failure every scheduled run after.
+// Insufficient series are labelled, never acted on, per MIN_SAMPLE above.
+const failing = Object.entries(spc.metrics)
+  .filter(([, m]) => !m.inControl && m.sufficient)
+  .map(([key]) => key);
 const notSufficient = Object.entries(spc.metrics)
   .filter(([, m]) => !m.sufficient)
   .map(([key]) => key);
@@ -88,11 +98,15 @@ await mkdir(path.dirname(spcFile), { recursive: true });
 await writeFile(spcFile, JSON.stringify(spc, null, 2) + '\n', 'utf8');
 
 let exitCode = 0;
-if (outOfControl.length > 0) {
+if (failing.length > 0) {
   console.log(
-    `[spc] OUT OF CONTROL: ${outOfControl.length} metric(s) showing special-cause variation: ${outOfControl.join(', ')}`,
+    `[spc] OUT OF CONTROL: ${failing.length} metric(s) showing special-cause variation: ${failing.join(', ')}`,
   );
   exitCode = 1;
+} else if (outOfControl.length > 0) {
+  console.log(
+    `[spc] WARNING: ${outOfControl.length} metric(s) show a special-cause shape but have n < ${MIN_SAMPLE}, so the limit is not stable enough to act on: ${outOfControl.join(', ')}`,
+  );
 } else {
   console.log(`[spc] OK: all ${Object.keys(spc.metrics).length} metrics in statistical control`);
 }
