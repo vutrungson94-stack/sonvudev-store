@@ -805,7 +805,11 @@ body.modal-open{overflow:hidden}
 .site-footer{display:flex;flex-direction:column;align-items:center;text-align:center;background:rgba(247,249,248,.92);border-top:1px solid var(--line);padding:32px 0 20px;gap:0}
 .site-footer .brand{flex:0 0 auto}
 .site-footer p{flex:0 0 auto;max-width:none;margin:0}
-.site-footer .brand+p{margin-top:6px;line-height:1.35;font-size:11px}
+/* Tagline sized to the wordmark: at 11px the Vietnamese line measured 135px
+   against the 130.9px lockup (32px mark + 23px wordmark) on the live site;
+   10.7px makes the two widths match. The English line is a few px shorter —
+   one font size cannot equalise two different sentence lengths. */
+.site-footer .brand+p{margin-top:6px;line-height:1.35;font-size:10.7px}
 .footer-contact{flex:0 0 auto;display:grid;justify-items:center;gap:4px;width:100%;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
 .footer-contact p{line-height:1.55;overflow-wrap:anywhere}
 .footer-links{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 28px;width:100%;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;white-space:normal}
