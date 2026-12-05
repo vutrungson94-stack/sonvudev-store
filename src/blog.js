@@ -7,7 +7,7 @@ import { env } from "./config.js";
 import { dataDir } from "./store.js";
 import { esc, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
-import { analyticsMeta, isFreeProduct, renderSponsorAd, sponsorSlot } from "./pages.js";
+import { analyticsMeta, isFreeProduct, loadLocaleJson, renderSponsorAd, sponsorSlot } from "./pages.js";
 import { assetUrl } from "./lib/assets.mjs";
 import { inlineBlogStyles } from "./lib/inline-styles.mjs";
 
@@ -273,6 +273,43 @@ const blogUi = (lang) => BLOG_UI[lang] || BLOG_UI['en'];
 // internal link does not depend on publication dates.
 export const FREE_GUIDE_SLUG = "kiem-tra-dung-luong-usb";
 
+// A promo box for the free capacity tool, in the reader's language.
+//
+// The words are the /free landing page's own locale strings (free.eyebrow,
+// free.h1, free.lead, free.cta): one copy to translate, not two, and the blog
+// page shows them without JavaScript because the server renders them here.
+// `vi` has no locale file by design, so its source strings are the fallbacks.
+// Spark Capacity Tester is free (price 0), so the box never quotes a price and
+// its CTA goes to the free download page, never to checkout.
+const freeToolPromo = (lang = "vi") => {
+  const json = loadLocaleJson(lang);
+  const pick = (key, vi) => String((json && json[key]) || vi);
+  const eyebrow = pick("free.eyebrow", "Công cụ miễn phí");
+  const title = pick("free.h1", "Kiểm tra dung lượng thật của USB");
+  const text = pick("free.lead", "USB 128 GB nhưng chỉ lưu được 8 GB? Công cụ này ghi và đọc lại dữ liệu để nói thẳng dung lượng thật. Miễn phí, chạy offline trên Windows, không cần tài khoản.");
+  const cta = pick("free.cta", "Tải miễn phí");
+  const href = lang === "vi" ? "/free" : `/${lang}/free`;
+  return `<aside class="blog-product-cta" aria-label="${esc(eyebrow)}">
+<p class="blog-product-cta-eyebrow">${esc(eyebrow)}</p>
+<p class="blog-product-cta-title">${esc(title)}</p>
+<p class="blog-product-cta-desc">${esc(text)}</p>
+<a class="button button-primary blog-product-cta-btn" href="${esc(href)}">${esc(cta)} <span>→</span></a>
+</aside>`;
+};
+
+// Place the promo after the first section: that is where the reader has just
+// met the problem and is deciding how to solve it. A post with a single
+// section gets it at the end, still inside the article and before the related
+// link at its foot.
+const insertPromo = (html, promo) => {
+  if (!promo) return html;
+  const first = html.search(/<h2\b/i);
+  const second = first < 0 ? -1 : html.slice(first + 1).search(/<h2\b/i);
+  if (second < 0) return html + promo;
+  const at = first + 1 + second;
+  return html.slice(0, at) + promo + html.slice(at);
+};
+
 // Render a single blog post as a full HTML document.
 export function renderBlogPost(post, lang = "vi") {
   const ui = blogUi(lang);
@@ -311,9 +348,7 @@ export function renderBlogPost(post, lang = "vi") {
   );
   // One guide owns the free tool. The CTA is a normal crawlable link (no ?buy):
   // it leads to the free landing page, where the email + consent form lives.
-  const freeCta = post.slug === FREE_GUIDE_SLUG
-    ? `<aside class="blog-free-cta"><p data-i18n="blog.freeCta">Bạn muốn làm nhanh? Tải công cụ miễn phí, không cần thanh toán.</p><a class="button-primary" href="/free"><span data-i18n="free.cta">Tải miễn phí</span> ↗</a></aside>`
-    : "";
+  const freePromo = post.slug === FREE_GUIDE_SLUG ? freeToolPromo(lang) : "";
   const section = blogField(post, lang, "section");
   // The document title keeps the section and the brand, and caps the headline so
   // the whole string stays inside 70 characters. The brand used to be appended
@@ -405,7 +440,7 @@ ${analyticsMeta()}
       <p class="blog-lead">${esc(description)}</p>
     </header>
     <div class="blog-content">
-      ${noticeHtml}${contentHtml}${freeCta}
+      ${noticeHtml}${insertPromo(contentHtml, freePromo)}
     </div>
     ${renderSponsorAd(lang, undefined, sponsorSlot())}
     <footer class="blog-footer">

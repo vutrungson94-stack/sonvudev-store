@@ -383,7 +383,12 @@ function render() {
   } else if (!list.length) {
     grid.innerHTML = `<div class="empty-state"><b>${esc(T('products.emptyTitle'))}</b><p>${esc(T('products.emptyText'))}</p></div>`;
   } else {
-    grid.innerHTML = list.map((p) => card(localized(p))).join('');
+    // The server already rendered this grid, and i18n:ready repaints it right
+    // after boot. Assigning innerHTML tears down and rebuilds every card (style
+    // + layout for the whole grid) even when the bytes are identical, so a
+    // no-op has to stay a no-op.
+    const html = list.map((p) => card(localized(p))).join('');
+    if (grid.innerHTML !== html) grid.innerHTML = html;
   }
   // L5 discoverability measurement hook (no PII beyond search intent term): lets owners
   // connect analytics and observe zero-result queries / filter usage.
@@ -907,6 +912,7 @@ loadPayOptions();
 // that are related to the products they are browsing.
 const blogCards = document.getElementById('blog-cards');
 if (blogCards) {
+  const loadBlogCards = () => {
   // A plain /blog.json can still hit a Worker Cache entry created before the
   // locale fields were added. A fresh query key makes every load read the
   // current feed; the feed is small and the origin now answers no-store.
@@ -929,7 +935,9 @@ if (blogCards) {
         .sort((a, b) => new Date(b.date || b.published || 0) - new Date(a.date || a.published || 0))
         .slice(0, featured ? 2 : 3),
     ].filter(Boolean);
-    blogCards.innerHTML = sorted.length
+    // Same no-op rule as the product grid: the feed can resolve after
+    // i18n:ready, and a second identical paint would rebuild every card.
+    const cardsHtml = sorted.length
       ? sorted.map(post => {
           // The feed carries _title/_description/_url for every shipped locale.
           // Picking only En here made every non-Vietnamese homepage read English
@@ -946,7 +954,26 @@ if (blogCards) {
           return `<a class="blog-card" href="${esc(href)}"><div class="blog-card-meta"><span>${esc(date)}</span><span>${esc(T('blog.readMore'))}</span></div><h3>${safeTitle}</h3>${safeDesc ? `<p>${safeDesc}</p>` : ''}</a>`;
         }).join('')
       : `<p style="color:var(--muted);font-size:13px">${esc(T('blog.noPosts'))}</p>`;
+    if (blogCards.innerHTML !== cardsHtml) blogCards.innerHTML = cardsHtml;
   }).catch(() => {
     blogCards.innerHTML = `<p style="color:var(--muted);font-size:13px">${esc(T('blog.loadError'))}</p>`;
   });
+  };
+  // The server already rendered these cards into the page, so refreshing them
+  // from the feed does not have to happen during the first paint: doing it as
+  // soon as the script loads put a second render task (and its style/layout)
+  // inside the load window Lighthouse measures. Wait until the section is
+  // about to scroll into view instead. Without IntersectionObserver (older
+  // engines, the test DOM) the refresh runs immediately, as before.
+  if (typeof IntersectionObserver === 'function') {
+    const blogObserver = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        blogObserver.disconnect();
+        loadBlogCards();
+      }
+    }, { rootMargin: '400px' });
+    blogObserver.observe(blogCards);
+  } else {
+    loadBlogCards();
+  }
 }

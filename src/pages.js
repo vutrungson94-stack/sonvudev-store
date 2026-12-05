@@ -416,7 +416,9 @@ const labelSlug = (value) => String(value || "")
 // never mistaken for an Italian/French sentence.
 const VIETNAMESE_RE = /[ăĂơƠưƯĐđẠ-ỹ]/;
 const localeJsonCache = new Map();
-const loadLocaleJson = (lang) => {
+// Exported so the blog renders the same translated words as the storefront
+// (src/blog.js) instead of keeping a second copy of the copy.
+export const loadLocaleJson = (lang) => {
   if (!lang || lang === "vi") return null; // vi is the source language; the templates carry it already
   if (localeJsonCache.has(lang)) return localeJsonCache.get(lang);
   try {

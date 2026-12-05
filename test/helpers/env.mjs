@@ -33,6 +33,13 @@ export const TEST_ENV = {
   // products in the real catalogue.
   SUPABASE_URL: '',
   SUPABASE_SERVICE_ROLE_KEY: '',
+  // SPONSORS_JSON must be blank too: a rotation configured in a developer .env
+  // wins over the single SPONSOR_* slot a test sets for itself
+  // (sponsor-ad.test.js), so the fixture never sees the slot it configured.
+  SPONSORS_JSON: '',
+  SPONSOR_NAME: '',
+  SPONSOR_TAGLINE: '',
+  SPONSOR_URL: '',
   // A product with no release file cannot be sold, so without these every checkout
   // answers 503 and the tests fail in ways that look like a product bug.
   R2_ACCOUNT_ID: 'test-account',

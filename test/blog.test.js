@@ -291,6 +291,25 @@ test('liên kết sản phẩm liên quan trên blog đi đến trang sản ph�
   assert.ok(!en.includes('/?buy='), 'liên kết liên quan tiếng Anh không được mở form thanh toán');
 });
 
+// The promo used to be one "Related Product →" line at the very foot of the
+// article, after the conclusion: the reader who found the answer had already
+// left. It is now a real box inside the article, and because Spark Capacity
+// Tester is free (price 0) it must say so and never quote a price.
+test('khung quảng cáo công cụ miễn phí nằm trong bài, nói miễn phí và không báo giá', () => {
+  const post = getBlogPostBySlug('kiem-tra-dung-luong-usb');
+  const vi = renderBlogPost(post, 'vi');
+  assert.ok(vi.includes('class="blog-product-cta"'), 'phải có khung quảng cáo sản phẩm');
+  assert.ok(vi.includes('miễn phí') || vi.includes('Miễn phí'), 'khung phải nói sản phẩm miễn phí');
+  assert.ok(!/\d[\d.]*\s*₫/.test(vi), 'sản phẩm miễn phí không được ghi giá');
+  assert.ok(vi.indexOf('class="blog-product-cta"') < vi.indexOf('class="blog-footer"'),
+    'khung phải nằm trong bài đọc, trước footer');
+  assert.ok(vi.includes('href="/free"'), 'CTA phải tới trang tải miễn phí, không tới form thanh toán');
+  assert.ok(!vi.includes('/?buy='), 'CTA miễn phí không được mở checkout');
+  const en = renderBlogPost(post, 'en');
+  assert.ok(en.includes('Free tool'), 'khung tiếng Anh phải lấy chữ từ locale en');
+  assert.ok(en.includes('href="/en/free"'), 'CTA tiếng Anh phải giữ prefix locale');
+});
+
 test('liên kết /product trong nội dung blog: xem chi tiết -> trang sản phẩm, CTA mua rõ ràng -> form mua', async () => {
   await fs.mkdir(path.join(tempDir, 'data'), { recursive: true });
   await fs.writeFile(path.join(tempDir, 'data', 'products.json'), JSON.stringify([
