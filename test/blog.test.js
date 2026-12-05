@@ -147,6 +147,13 @@ test('blog inline CSS rút gọn và phủ hết class đang dùng', async () =>
   const faces = (text) => (text.match(/@font-face/g) || []).length;
   assert.equal(faces(subset), faces(full),
     'subset phải giữ đủ @font-face — thiếu một unicode-range là mất dấu tiếng Việt');
+  // The fixture pages above render without sponsors configured, so their
+  // class walk cannot see the sponsor card. The subset must still carry its
+  // rules: scripts/subset-blog-css.mjs renders with a fixture configuration
+  // for exactly this reason (the guide served unstyled stacked text otherwise).
+  for (const cls of ['.sponsor-card-head', '.sponsor-badge', '.sponsor-card-btn', '.sponsor-picks-list']) {
+    assert.ok(subset.includes(cls), `blog.min.css thiếu ${cls} — subset script phải render với cấu hình sponsor mẫu`);
+  }
   for (const page of [index, post]) {
     for (const match of page.matchAll(/class="([^"]+)"/g)) {
       for (const name of match[1].split(/\s+/)) {

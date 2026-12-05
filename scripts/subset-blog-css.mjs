@@ -11,8 +11,24 @@
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadBlogPosts, renderBlogIndex, renderBlogPost } from "../src/blog.js";
-import { EXTRA_BLOG_LOCALES } from "../src/blog.js";
+
+// Render with a fixture sponsor configuration, unconditionally. The class
+// list below is only as complete as the pages rendered here: without any
+// SPONSORS_JSON in the build environment (CI has no .env), no sponsor card
+// renders, its classes never enter the used set, and the blog subset silently
+// drops every sponsor-card rule — the guide then serves unstyled card markup
+// (plain stacked text) while product pages, on the full sheet, look right.
+// The fixture URLs are reserved .example names and never ship: only the class
+// names read back from the rendered HTML are used. Set before the dynamic
+// import because src/config.js parses the environment at module load.
+process.env.SPONSORS_JSON = JSON.stringify([
+  { name: 'Fixture Reader', url: 'https://reader.example/offer', tagline: 'fixture', badge: 'Fixture', context: 'accessory' },
+  { name: 'Fixture Store', url: 'https://official.example/store', tagline: 'fixture', badge: 'Fixture', context: 'official' },
+  { name: 'Fixture Pick 1', url: 'https://pick1.example/offer', tagline: 'fixture', context: 'pick' },
+  { name: 'Fixture Pick 2', url: 'https://pick2.example/offer', tagline: 'fixture', context: 'pick' },
+  { name: 'Fixture Pick 3', url: 'https://pick3.example/offer', tagline: 'fixture', context: 'pick' },
+]);
+const { loadBlogPosts, renderBlogIndex, renderBlogPost, EXTRA_BLOG_LOCALES } = await import("../src/blog.js");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourcePath = path.join(root, "public", "styles.css");
