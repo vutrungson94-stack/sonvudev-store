@@ -16,9 +16,9 @@ button,input{font:inherit}
 .announcement a span{font-size:15px;margin-left:4px}
 .dot{width:6px;height:6px;background:var(--coral);border-radius:50%}#stats,#products,#why,#faq{scroll-margin-top:96px}
 .site-header{height:78px;width:min(1144px,calc(100% - var(--gutter) - var(--gutter)));margin:auto;display:flex;align-items:center;justify-content:space-between;gap:30px;position:sticky;top:0;z-index:20;background:rgba(247,249,248,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;font:700 20px 'Space Grotesk','Space Grotesk Fallback',sans-serif;letter-spacing:-.04em}
+.brand{display:flex;align-items:center;gap:10px;font:700 23px 'Space Grotesk','Space Grotesk Fallback',sans-serif;letter-spacing:-.04em}
 .brand>span:last-child>span{color:var(--coral-ink)}
-.brand-mark{width:29px;height:29px;display:grid;place-items:center;background:var(--paper);color:var(--green);border-radius:8px;font-size:17px}
+.brand-mark{width:32px;height:32px;display:grid;place-items:center;background:var(--paper);color:var(--green);border-radius:8px;font-size:19px}
 nav{display:flex;gap:32px;color:#1f2d36;font-size:13px}
 nav a:hover{color:var(--green)}
 .header-cta{border:1px solid #cdd8d5;padding:10px 16px;border-radius:7px;font-size:13px;font-weight:700}
@@ -722,11 +722,11 @@ body.modal-open{overflow:hidden}#modal-content{display:flex;flex-direction:colum
 .admin-page .site-header{height:auto;min-height:56px}
 .footer-links{flex-wrap:wrap;white-space:normal;row-gap:10px;column-gap:16px}}
 @media (max-width:480px){.site-header{column-gap:10px}
-.site-header .brand{font-size:18px;gap:8px}
+.site-header .brand{font-size:23px;gap:8px}
 .lang-label{display:none}
 .site-header .header-cta{padding:8px 12px;font-size:12px}}
 @media (max-width:360px){.site-header{column-gap:8px}
-.site-header .brand{font-size:17px;gap:6px}
+.site-header .brand{font-size:23px;gap:6px}
 .site-header .header-cta{padding:8px 9px}}
 .admin-alert[hidden]{display:none}
 .admin-more[hidden]{display:none}
