@@ -1,28 +1,39 @@
 {
-  "generatedAt": "2026-11-25T11:57:01.340Z",
+  "generatedAt": "2026-12-05T11:30:40.528Z",
   "origin": "https://sonvudev.com",
-  "hitRate": 0.25,
-  "hits": 2,
-  "total": 8,
-  "steadyStateHitRate": 0.25,
-  "steadyStateHits": 1,
+  "samples": 3,
+  "hitRate": 0.667,
+  "hits": 8,
+  "total": 12,
+  "errors": 0,
+  "steadyStateHitRate": 1,
+  "steadyStateHits": 4,
   "steadyStateTotal": 4,
+  "steadyStateErrors": 0,
+  "status": "ok",
   "results": [
     {
       "path": "/",
       "readings": [
         {
-          "cache": "HIT",
-          "age": "57827",
+          "cache": "MISS",
+          "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a600792a5b8a6af4-ATL",
+          "ray": "a652b84569cb6bb4-SJC",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "57827",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a600792accdb6af4-ATL",
+          "ray": "a652b8512c726bb4-SJC",
+          "status": 200
+        },
+        {
+          "cache": "HIT",
+          "age": "0",
+          "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
+          "ray": "a652b8518d546bb4-SJC",
           "status": 200
         }
       ]
@@ -31,18 +42,25 @@
       "path": "/en/",
       "readings": [
         {
-          "cache": "missing",
+          "cache": "MISS",
           "age": null,
-          "cacheControl": null,
-          "ray": "a600792afd526af4-ATL",
-          "status": 502
+          "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
+          "ray": "a652b851ddd96bb4-SJC",
+          "status": 200
         },
         {
-          "cache": "missing",
-          "age": null,
-          "cacheControl": null,
-          "ray": "a600792cabf5e8de-ATL",
-          "status": 502
+          "cache": "HIT",
+          "age": "0",
+          "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
+          "ray": "a652b854cc336bb4-SJC",
+          "status": 200
+        },
+        {
+          "cache": "HIT",
+          "age": "0",
+          "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
+          "ray": "a652b8550cbb6bb4-SJC",
+          "status": 200
         }
       ]
     },
@@ -50,18 +68,25 @@
       "path": "/styles.min.css",
       "readings": [
         {
-          "cache": "missing",
+          "cache": "MISS",
           "age": null,
-          "cacheControl": null,
-          "ray": "a600792ded2c6af4-ATL",
-          "status": 502
+          "cacheControl": "public, max-age=31536000",
+          "ray": "a652b8554d5d6bb4-SJC",
+          "status": 200
         },
         {
-          "cache": "missing",
-          "age": null,
-          "cacheControl": null,
-          "ray": "a600792f7b7ce8de-ATL",
-          "status": 502
+          "cache": "HIT",
+          "age": "0",
+          "cacheControl": "public, max-age=31536000",
+          "ray": "a652b857eaf06bb4-SJC",
+          "status": 200
+        },
+        {
+          "cache": "HIT",
+          "age": "0",
+          "cacheControl": "public, max-age=31536000",
+          "ray": "a652b8581b686bb4-SJC",
+          "status": 200
         }
       ]
     },
@@ -69,18 +94,25 @@
       "path": "/product/pc-cleanup",
       "readings": [
         {
-          "cache": "missing",
+          "cache": "DYNAMIC",
           "age": null,
-          "cacheControl": null,
-          "ray": "a60079313ffc6af4-ATL",
-          "status": 502
+          "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
+          "ray": "a652b8584be26bb4-SJC",
+          "status": 200
         },
         {
-          "cache": "missing",
-          "age": null,
-          "cacheControl": null,
-          "ray": "a60079326adbe8de-ATL",
-          "status": 502
+          "cache": "HIT",
+          "age": "0",
+          "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
+          "ray": "a652b85ad91f6bb4-SJC",
+          "status": 200
+        },
+        {
+          "cache": "HIT",
+          "age": "0",
+          "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
+          "ray": "a652b85b09756bb4-SJC",
+          "status": 200
         }
       ]
     }

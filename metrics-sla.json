@@ -1,6 +1,16 @@
 {
-  "generatedAt": "2026-11-25T11:56:59.427Z",
-  "overall": "ok",
+  "generatedAt": "2026-12-05T11:30:36.193Z",
+  "overall": "degraded",
+  "gaps": [
+    "availability",
+    "errorRate",
+    "latencyP95",
+    "testPassRate",
+    "buildSuccessRate",
+    "deploySuccessRate",
+    "escapeRate"
+  ],
+  "observedMisses": [],
   "measurements": {
     "availability": {
       "id": "availability",
@@ -17,7 +27,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-11-25T11:56:59.428Z"
+      "measuredAt": "2026-12-05T11:30:36.194Z"
     },
     "errorRate": {
       "id": "errorRate",
@@ -34,7 +44,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-11-25T11:56:59.428Z"
+      "measuredAt": "2026-12-05T11:30:36.194Z"
     },
     "latencyP95": {
       "id": "latencyP95",
@@ -51,7 +61,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-11-25T11:56:59.428Z"
+      "measuredAt": "2026-12-05T11:30:36.194Z"
     },
     "testPassRate": {
       "id": "testPassRate",
@@ -68,7 +78,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-11-25T11:56:59.428Z"
+      "measuredAt": "2026-12-05T11:30:36.194Z"
     },
     "buildSuccessRate": {
       "id": "buildSuccessRate",
@@ -85,7 +95,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-11-25T11:56:59.428Z"
+      "measuredAt": "2026-12-05T11:30:36.194Z"
     },
     "deploySuccessRate": {
       "id": "deploySuccessRate",
@@ -102,7 +112,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-11-25T11:56:59.428Z"
+      "measuredAt": "2026-12-05T11:30:36.194Z"
     },
     "escapeRate": {
       "id": "escapeRate",
@@ -119,7 +129,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-11-25T11:56:59.429Z"
+      "measuredAt": "2026-12-05T11:30:36.195Z"
     }
   }
 }
