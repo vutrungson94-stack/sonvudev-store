@@ -463,7 +463,11 @@ jobs:
   deployed-site:
     needs: [checks, deploy-fly, deploy-worker, deploy-gcp, sync-catalog]
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # 20, not 12: the poll loop below may wait up to 15 minutes for the deploy
+    # to land, and a 12-minute job timeout killed it at attempt 67/90 while the
+    # host was already serving a NEWER commit (run 47514778006) — the loop and
+    # its ceiling have to agree, with room left for the seo audit after it.
+    timeout-minutes: 20
     # Only on the branch that is live. Every other run would report against a URL
     # that is not the one people visit.
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
@@ -500,6 +504,7 @@ jobs:
           fi
           base="${CHECK_URL%/}"
           found=""
+          fetched=""
           # 15 minutes. The window was 9, and a deploy that took ten minutes
           # was reported as a failed gate on a site that was serving the new
           # commit two minutes later: the check was measuring Render's queue,
@@ -512,6 +517,20 @@ jobs:
               echo "deploy phuc vu dung commit $EXPECTED_SHA"
               found=1
               break
+            fi
+            if [ -n "$commit" ] && [ "$commit" != "$EXPECTED_SHA" ] && [ "$commit" != "$fetched" ]; then
+              # A newer main commit may already be serving (run 47514778006
+              # waited for 247180c while the host served the metrics bot's
+              # 87dcda4, which landed on main during the deploy). The gate
+              # wants "at least this commit is live": fetch the served sha
+              # and accept when it descends from the expected one — the
+              # audit then measures a superset of this run's code.
+              fetched="$commit"
+              if git fetch -q --depth=50 origin "$commit" 2>/dev/null && git merge-base --is-ancestor "$EXPECTED_SHA" "$commit" 2>/dev/null; then
+                echo "host dang phuc vu $commit (hau due cua $EXPECTED_SHA); chap nhan"
+                found=1
+                break
+              fi
             fi
             if [ -n "$commit" ]; then
               echo "host dang phuc vu $commit; cho $EXPECTED_SHA ... ($i/90)"
