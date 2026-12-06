@@ -158,6 +158,8 @@ test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo
     'deploy GCP phải khóa đơn luồng với cron/prune trên VM');
   assert.match(yaml, /GIT_COMMIT=/,
     'phải verify container GIT_COMMIT sau deploy — skip rebuild im lặng là xanh giả');
+  assert.match(yaml, /chmod 666 \/tmp\/sonvudev-deploy\.lock/,
+    'file khóa phải 666 — tạo bởi user SSH, mở bởi sudo target và root cron; 644 đã làm deploy chết Permission denied (run 47662696083)');
   // deployed-site must wait for every deploy, and since 2026-12-01 also for
   // sync-catalog: the SEO gate has to audit a site whose catalogue/price was
   // already pushed to Supabase and whose edge cache was purged. Accepting the
