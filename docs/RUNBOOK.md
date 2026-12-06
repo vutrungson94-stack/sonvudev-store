@@ -166,16 +166,19 @@ không ảnh hưởng request.
 
 ## 5a. Slot quảng cáo first-party
 
-Slot quảng cáo nằm trên trang sản phẩm **free/0đ** và trên bài hướng dẫn USB
-(`kiem-tra-dung-luong-usb`), không nằm trên trang trả phí. Đó là text link/card
+Slot quảng cáo nằm trên trang sản phẩm **free/0đ** và trên bài hướng dẫn của sản
+phẩm đó (ví dụ `kiem-tra-dung-luong-usb` cho Spark, `con-lan-chuot-vba` cho
+MouseWheel), không nằm trên trang trả phí. Đó là text link/card
 do chủ shop bán trực tiếp, không phải mạng quảng cáo: không script, pixel,
 iframe hay asset từ bên thứ ba. Mỗi slot có thể mang trường `context`:
 `accessory` (khối tải miễn phí), `official` (dưới mục giải thích PASS/FAIL,
 fallback về slot xoay vòng chung rồi slot đơn `SPONSOR_*`) và `pick` (tối đa 3
 link thành cụm cuối bài). Đủ cấu hình là 5 link/trang; context chưa cấu hình
-thì không render gì. Slot không có `context` giữ hành vi cũ: xoay vòng theo
-ngày UTC ở vị trí official và trên blog thường/trang chủ blog. Trường `badge`
-tùy chọn hiển thị huy hiệu tin cậy trên thẻ đơn.
+thì không render gì. **Slot mang trường `slug` chỉ hiện trên trang/bài của
+đúng sản phẩm đó** (`src/lib/sponsors.mjs`): bộ USB của Spark không bao giờ rò
+sang MouseWheel và ngược lại; slot không có `slug` giữ hành vi cũ (xoay vòng
+theo ngày UTC ở vị trí official và trên blog thường/trang chủ blog). Trường
+`badge` tùy chọn hiển thị huy hiệu tin cậy trên thẻ đơn.
 
 ```bash
 # Trang sản phẩm free: 5 link sponsored khi cấu hình đủ, có huy hiệu và nút CTA
@@ -188,7 +191,7 @@ curl -fsS 'https://sonvudev.com/product/pc-cleanup?cb=check' \
 ```
 
 Cấu hình: sửa `SPONSORS_JSON` trên Render (nguồn chuẩn) — mảng JSON
-`[{name,url,tagline,badge?,context?}, ...]` — rồi chạy `npm run env:sync:auto`
+`[{name,url,tagline,badge?,context?,slug?}, ...]` — rồi chạy `npm run env:sync:auto`
 hoặc dispatch workflow env-sync để ghi đè Fly/GCP (kể cả token xoay vòng).
 Nếu sửa trong `.env` local, `render:sync` mặc định chỉ thêm key thiếu; muốn
 ghi đè một key cụ thể dùng `--push-different=KEY` (hoặc
