@@ -367,15 +367,21 @@ export function renderBlogPost(post, lang = "vi") {
   // replaces the single rotating slot after the article. Insert from the
   // bottom up so earlier offsets stay valid.
   const isGuide = post.slug === FREE_GUIDE_SLUG;
-  const guideOfficial = isGuide ? sponsorSlotForContext("official") : null;
-  const guideAccessory = isGuide ? renderSponsorAd(lang, undefined, sponsorSlotForContext("accessory")) : "";
-  const guideOfficialHtml = isGuide ? renderSponsorAd(lang, undefined, guideOfficial) : "";
+  const guideSlug = String(post.relatedProductSlug || "");
+  const hasGuidePlacements = Boolean(guideSlug);
+  const guideOfficial = hasGuidePlacements ? sponsorSlotForContext("official", guideSlug) : null;
+  const guideAccessory = hasGuidePlacements ? renderSponsorAd(lang, undefined, sponsorSlotForContext("accessory", guideSlug)) : "";
+  const guideOfficialHtml = hasGuidePlacements ? renderSponsorAd(lang, undefined, guideOfficial) : "";
+  // Accessory sits after the manual-workaround steps: after the free-tools
+  // section on the Spark guide (4th h2), after the how-to steps on the
+  // MouseWheel guide (3rd h2). Positional by article structure, deliberate.
+  const accessoryAt = guideSlug === "mousewheel-vba" ? 2 : 3;
   const guidedContent = insertBeforeH2(
     insertBeforeH2(contentHtml, guideOfficialHtml, -1),
     guideAccessory,
-    3,
+    accessoryAt,
   );
-  const guidePicks = isGuide ? sponsorPickList(guideOfficial?.url || "") : [];
+  const guidePicks = hasGuidePlacements ? sponsorPickList(guideOfficial?.url || "", guideSlug) : [];
   const section = blogField(post, lang, "section");
   // The document title keeps the section and the brand, and caps the headline so
   // the whole string stays inside 70 characters. The brand used to be appended
@@ -469,7 +475,7 @@ ${analyticsMeta()}
     <div class="blog-content">
       ${noticeHtml}${insertPromo(guidedContent, freePromo)}
     </div>
-    ${isGuide ? renderSponsorPicks(lang, undefined, guidePicks) : renderSponsorAd(lang, undefined, sponsorSlot())}
+    ${hasGuidePlacements ? renderSponsorPicks(lang, undefined, guidePicks) : renderSponsorAd(lang, undefined, sponsorSlot())}
     <footer class="blog-footer">
       <div class="blog-related">
         <h2>${ui.related}</h2>

@@ -51,7 +51,7 @@
     "category": "Công cụ",
     "platform": "Windows",
     "version": "1.0.0",
-    "price": 99000,
+    "price": 0,
     "priceUsd": 4,
     "currency": "VND",
     "badge": "",
@@ -71,7 +71,7 @@
     ],
     "requirements": "Windows 10/11 + Microsoft Office (Excel/Access/Word/PowerPoint) 2010 trở lên, hoặc VB6. Không hoạt động trên Office cho Mac.",
     "status": "active",
-    "fileKey": "products/mousewheel-vba/1.0.0/1791969502371-MouseWheel-for-VBA-v1.0.0.zip",
+    "fileKey": "products/mousewheel-vba/1.0.0/1796543313806-MouseWheel-for-VBA-v1.0.0.zip",
     "featured": true,
     "imageUrl": "https://sonvudev.com/og/mousewheel-vba-v2.png",
     "nameEn": "MouseWheel for VBA",
@@ -93,10 +93,11 @@
       "Free lifetime updates"
     ],
     "seoTitle": "MouseWheel for VBA — Cuộn chuột trong ListBox, ComboBox | SonVuDev",
-    "seoDescription": "Module VBA bật cuộn con lăn chuột cho ListBox, ComboBox, Frame, UserForm. Chỉ 1 file, 2 dòng code. Mua một lần dùng vĩnh viễn.",
+    "seoDescription": "Module VBA bật cuộn con lăn chuột cho ListBox, ComboBox, Frame, UserForm. Chỉ 1 file, 2 dòng code. Miễn phí tải xuống, dùng cho mọi dự án VBA.",
     "seoTitleEn": "MouseWheel for VBA — Enable Mouse Scroll in ListBox & ComboBox | SonVuDev",
-    "seoDescriptionEn": "Single VBA module adds mouse-wheel scrolling to ListBox, ComboBox, Frame, UserForm. Just 1 file, 2 lines of code. Lifetime license.",
-    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Excel, Access, Word, PowerPoint, VBA là thương hiệu của Microsoft Corporation."
+    "seoDescriptionEn": "Single VBA module adds mouse-wheel scrolling to ListBox, ComboBox, Frame, UserForm. Just 1 file, 2 lines of code. Free download, use in any VBA project.",
+    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Excel, Access, Word, PowerPoint, VBA là thương hiệu của Microsoft Corporation.",
+    "free": true
   },
   {
     "id": "721383af-e2ca-41a6-8f7b-b175fe288f9e",

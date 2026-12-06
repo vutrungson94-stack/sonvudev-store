@@ -53,12 +53,28 @@ test('sponsorSlotFor picks by context, rotates within it, and only official fall
     { name: 'Reader 2', url: 'https://r.example/2', context: 'accessory' },
     { name: 'General', url: 'https://g.example/1' },
   ];
-  assert.equal(sponsorSlotFor(slots, 'accessory', 0).name, 'Reader');
-  assert.equal(sponsorSlotFor(slots, 'accessory', DAY).name, 'Reader 2', 'contextual slots rotate by day too');
-  assert.equal(sponsorSlotFor(slots, 'official', 0).name, 'General', 'official falls back to the general rotation');
-  assert.equal(sponsorSlotFor(slots, 'pick', 0), null, 'pick has no single-slot fallback');
-  assert.equal(sponsorSlotFor([{ name: 'X', url: 'https://x.example', context: 'pick' }], 'accessory', 0), null,
+  assert.equal(sponsorSlotFor(slots, 'accessory', undefined, 0).name, 'Reader');
+  assert.equal(sponsorSlotFor(slots, 'accessory', undefined, DAY).name, 'Reader 2', 'contextual slots rotate by day too');
+  assert.equal(sponsorSlotFor(slots, 'official', undefined, 0).name, 'General', 'official falls back to the general rotation');
+  assert.equal(sponsorSlotFor(slots, 'pick', undefined, 0), null, 'pick has no single-slot fallback');
+  assert.equal(sponsorSlotFor([{ name: 'X', url: 'https://x.example', context: 'pick' }], 'accessory', undefined, 0), null,
     'accessory never borrows another context slot');
+});
+
+test('sponsorSlotFor/sponsorPicks only match slots scoped to the requested product', () => {
+  const slots = [
+    { name: 'USB reader', url: 'https://u.example', context: 'accessory', slug: 'spark-capacity-tester-pro' },
+    { name: 'Ergo mouse', url: 'https://m.example', context: 'accessory', slug: 'mousewheel-vba' },
+    { name: 'USB store', url: 'https://s.example', context: 'official', slug: 'spark-capacity-tester-pro' },
+    { name: 'Keyboard', url: 'https://k.example', context: 'pick', slug: 'mousewheel-vba' },
+    { name: 'USB stick', url: 'https://p.example', context: 'pick', slug: 'spark-capacity-tester-pro' },
+  ];
+  assert.equal(sponsorSlotFor(slots, 'accessory', 'mousewheel-vba', 0).name, 'Ergo mouse');
+  assert.equal(sponsorSlotFor(slots, 'accessory', 'spark-capacity-tester-pro', 0).name, 'USB reader');
+  assert.equal(sponsorSlotFor(slots, 'official', 'mousewheel-vba', 0), null,
+    'a Spark-scoped official slot must not fall back onto the MouseWheel page');
+  assert.deepEqual(sponsorPicks(slots, '', 'mousewheel-vba').map((p) => p.name), ['Keyboard']);
+  assert.deepEqual(sponsorPicks(slots, '', 'spark-capacity-tester-pro').map((p) => p.name), ['USB stick']);
 });
 
 test('sponsorPicks returns the configured picks in order, capped at three', () => {

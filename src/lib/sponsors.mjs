@@ -30,6 +30,11 @@ export function normalizeSponsor(item) {
   // supplied like name/tagline, capped so a stray config cannot blow up the card.
   const badge = String(item.badge ?? "").trim();
   if (badge) slot.badge = badge.slice(0, 48);
+  // Optional product slug scoping: a slot with a slug only ever renders for
+  // that product (USB storage ads belong on the Spark Capacity Tester page,
+  // never on the MouseWheel page). Absent slug means the slot is global.
+  const slug = String(item.slug ?? "").trim().toLowerCase();
+  if (/^[a-z0-9-]+$/.test(slug)) slot.slug = slug;
   return slot;
 }
 
@@ -70,12 +75,13 @@ export function sponsorForDay(slots, now = Date.now()) {
  * the right thing under the PASS/FAIL explanation, while the accessory slot
  * must never show a USB stick where a card reader belongs.
  */
-export function sponsorSlotFor(slots, context, now = Date.now()) {
+export function sponsorSlotFor(slots, context, slug, now = Date.now()) {
   if (!Array.isArray(slots)) return null;
-  const contextual = slots.filter((slot) => slot.context === context);
+  const matchesSlug = (slot) => !slot.slug || (slug && slot.slug === slug);
+  const contextual = slots.filter((slot) => slot.context === context && matchesSlug(slot));
   if (contextual.length) return sponsorForDay(contextual, now);
   if (context === 'official') {
-    return sponsorForDay(slots.filter((slot) => !slot.context), now);
+    return sponsorForDay(slots.filter((slot) => !slot.context && matchesSlug(slot)), now);
   }
   return null;
 }
@@ -87,10 +93,11 @@ export function sponsorSlotFor(slots, context, now = Date.now()) {
  * does not render, and the general slot keeps its one placement (official).
  * excludeUrl guards against the same link being configured in two contexts.
  */
-export function sponsorPicks(slots, excludeUrl = '', limit = 3) {
+export function sponsorPicks(slots, excludeUrl = '', slug, limit = 3) {
   if (!Array.isArray(slots)) return [];
   const excluded = String(excludeUrl || '').trim();
+  const matchesSlug = (slot) => !slot.slug || (slug && slot.slug === slug);
   return slots
-    .filter((slot) => slot.context === 'pick' && String(slot.url).trim() !== excluded)
+    .filter((slot) => slot.context === 'pick' && matchesSlug(slot) && String(slot.url).trim() !== excluded)
     .slice(0, limit);
 }

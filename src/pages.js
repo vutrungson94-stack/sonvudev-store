@@ -138,15 +138,16 @@ ${items}
 </aside>`;
 };
 
-/** Contextual slot for a page position, with the legacy single slot as the official fallback. */
-export const sponsorSlotForContext = (context) => {
-  const slot = sponsorSlotFor(env.sponsors, context);
+/** Contextual slot for a page position and product slug, with the legacy single slot as the official fallback for the product it was configured for (Spark Capacity Tester). */
+export const sponsorSlotForContext = (context, slug) => {
+  const slot = sponsorSlotFor(env.sponsors, context, slug);
   if (slot) return slot;
-  return context === "official" ? env.sponsor : null;
+  const legacyApplies = slug === undefined || slug === "spark-capacity-tester-pro";
+  return context === "official" && legacyApplies ? env.sponsor : null;
 };
 
 /** The closing shortlist for a page, never repeating the official slot URL. */
-export const sponsorPickList = (excludeUrl = "") => sponsorPicks(env.sponsors, excludeUrl);
+export const sponsorPickList = (excludeUrl = "", slug) => sponsorPicks(env.sponsors, excludeUrl, slug);
 
 /**
  * A single inline link from a product page to the guide blog post that already
@@ -2730,9 +2731,9 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   // accessory beside the free-download block, official under the PASS/FAIL
   // explanation at the end of the description groups, and the three-link
   // shortlist closing the article. Unconfigured contexts render nothing.
-  const sponsorAccessory = isFreeProduct(product) ? sponsorSlotForContext("accessory") : null;
-  const sponsorOfficial = isFreeProduct(product) ? sponsorSlotForContext("official") : null;
-  const sponsorPickItems = isFreeProduct(product) ? sponsorPickList(sponsorOfficial?.url || "") : [];
+  const sponsorAccessory = isFreeProduct(product) ? sponsorSlotForContext("accessory", product.slug) : null;
+  const sponsorOfficial = isFreeProduct(product) ? sponsorSlotForContext("official", product.slug) : null;
+  const sponsorPickItems = isFreeProduct(product) ? sponsorPickList(sponsorOfficial?.url || "", product.slug) : [];
   // The header below closes the brand link before the navigation.
   //
   // It did not, and the cost was not visible in the markup: the HTML parser
