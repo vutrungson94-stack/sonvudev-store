@@ -37,7 +37,7 @@ jobs:
           printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
           chmod 600 ~/.ssh/gcp_ci
           ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
-            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af; then echo prune-ok; else echo "::error::docker prune failed (permission?)"; exit 1; fi; df -h / | tail -1'
+            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af --keep-storage 2GB; then echo prune-ok; elif docker system prune -af; then echo prune-ok-plain; else echo "::error::docker prune failed (permission?)"; exit 1; fi; df -h / | tail -1'
 
   # Dispatch-only: patch the VM's own deploy script so the root-cron fallback
   # (every 30 minutes) prunes before it builds, not just the push deploy and

@@ -155,7 +155,13 @@ jobs:
       - name: service catalog
         run: npm run catalog:check
 
+      # The suite runs once per Node version, not twice: Node 24 runs the plain
+      # suite, Node 22 (production) runs it under coverage below, which is a
+      # superset of the plain run plus the thresholds gate. Running both steps
+      # on both legs executed the whole suite four times per push for no extra
+      # signal — the legs were the longest jobs in the workflow.
       - name: test
+        if: matrix.node-version == '24'
         run: npm test
 
       # Coverage is a gate, not a report: the thresholds are the lowest the
@@ -164,6 +170,7 @@ jobs:
       # recorded here so the next person knows what "normal" is and does not
       # raise the bar by guessing.
       - name: coverage
+        if: matrix.node-version == '22'
         run: npm run coverage
 
       # The shop as a buyer meets it: boot a real server, create a product,
@@ -456,11 +463,14 @@ jobs:
           # behind until run 47533638780 died mid-build with ENOSPC. This needs
           # docker-group membership for the SSH user; a permission failure is
           # warned about and must not block the deploy. Volumes are never
-          # pruned (the app data volume lives there). The root-cron fallback
+          # pruned (the app data volume lives there). Builder cache is capped
+          # (--keep-storage 2GB, plain prune as fallback for older Docker) so
+          # an unchanged lockfile reuses layers instead of reinstalling from
+          # scratch on every deploy. The root-cron fallback
           # runs deploy-latest.sh without this step — the same prune belongs
           # at the top of that script on the VM (docs/THIRD-ORIGIN-GCP.md).
           ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
-            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af; then echo prune-ok; else echo "::warning::docker prune skipped (permission?), continuing"; fi; sudo /opt/sonvudev/deploy-latest.sh'
+            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af --keep-storage 2GB; then echo prune-ok; elif docker system prune -af; then echo prune-ok-plain; else echo "::warning::docker prune skipped (permission?), continuing"; fi; sudo /opt/sonvudev/deploy-latest.sh'
 
   # The live site, checked the way a crawler sees it. Runs after the checks so it
   # never audits a commit that cannot build, and it waits for the deploy to serve
