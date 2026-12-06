@@ -627,7 +627,7 @@ jobs:
           # "unknown parent image ID"; the retry then went green in 6s because
           # deploy-latest.sh skips when HEAD==origin even though the container
           # still served the old commit. So prune and deploy both take
-          # /tmp/sonvudev-deploy.lock (exit 75 = locked -> retry here), and the
+          # /tmp/sonvudev-locks/deploy.lock (exit 75 = locked -> retry here), and the
           # step VERIFIES the running container GIT_COMMIT equals this commit
           # before it may pass — a skipped rebuild is a loud failure, not a
           # green lie. The VM-side stale guard (gcp-prune maintain) makes the
@@ -635,8 +635,10 @@ jobs:
           ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
             "$GCP_VM_USER@$GCP_VM_IP" '
           df -h / | tail -1
-          touch /tmp/sonvudev-deploy.lock; chmod 666 /tmp/sonvudev-deploy.lock 2>/dev/null || echo "::warning::khong chmod duoc lock file (co the da dung quyen 666)"
-          if flock -n /tmp/sonvudev-deploy.lock docker system prune -af --keep-storage 2GB; then echo prune-ok; elif flock -n /tmp/sonvudev-deploy.lock docker system prune -af; then echo prune-ok-plain; else echo "::warning::prune skipped (deploy dang chay hoac thieu quyen docker), tiep tuc"; fi
+          mkdir -p /tmp/sonvudev-locks 2>/dev/null || echo "::warning::khong tao duoc thu muc khoa"
+          chmod 777 /tmp/sonvudev-locks 2>/dev/null || echo "::warning::khong chmod duoc thu muc khoa (co the da dung quyen)"
+          touch /tmp/sonvudev-locks/deploy.lock; chmod 666 /tmp/sonvudev-locks/deploy.lock 2>/dev/null || echo "::warning::khong chmod duoc lock file (co the da dung quyen 666)"
+          if flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af --keep-storage 2GB; then echo prune-ok; elif flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af; then echo prune-ok-plain; else echo "::warning::prune skipped (deploy dang chay hoac thieu quyen docker), tiep tuc"; fi
           deployed=""
           for attempt in 1 2 3 4 5 6; do
             sudo /opt/sonvudev/deploy-latest.sh; ec=$?

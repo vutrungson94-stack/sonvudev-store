@@ -154,12 +154,12 @@ test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo
   // raced the builder cache ("unknown parent image ID"), and the retry went
   // green in 6s on the already-current skip while the container served the
   // old commit. Removing either guard reopens both failure shapes.
-  assert.match(yaml, /flock -n \/tmp\/sonvudev-deploy\.lock/,
+  assert.match(yaml, /flock -n \/tmp\/sonvudev-locks\/deploy\.lock/,
     'deploy GCP phải khóa đơn luồng với cron/prune trên VM');
   assert.match(yaml, /GIT_COMMIT=/,
     'phải verify container GIT_COMMIT sau deploy — skip rebuild im lặng là xanh giả');
-  assert.match(yaml, /chmod 666 \/tmp\/sonvudev-deploy\.lock/,
-    'file khóa phải 666 — tạo bởi user SSH, mở bởi sudo target và root cron; 644 đã làm deploy chết Permission denied (run 47662696083)');
+  assert.match(yaml, /chmod 777 \/tmp\/sonvudev-locks/,
+    'thư mục khóa phải 777 không-sticky — fs.protected_regular chặn root mở file của user khác trong /tmp sticky kể cả khi file đã 666 (run 47662696083)');
   // deployed-site must wait for every deploy, and since 2026-12-01 also for
   // sync-catalog: the SEO gate has to audit a site whose catalogue/price was
   // already pushed to Supabase and whose edge cache was purged. Accepting the

@@ -1,6 +1,15 @@
 # Change plan — 2026-12-06: GCP deploy single-flight + stale-container guard, deployed-site Fly fast-path, sharded coverage
 
 rev: 1 — initial plan.
+rev: 2 — V1 guard installed on the VM passed its fixture but the first patched
+  deploy died at `exec 9>/tmp/sonvudev-deploy.lock` (Permission denied, run
+  47662696083). V2 made the file 666 — still denied. A temporary diagnostic
+  workflow (created, run, deleted) proved: sudo target is root, file was
+  666 in sticky /tmp — fs.protected_regular denies even root opening another
+  user's file there. V3 moves the lock to /tmp/sonvudev-locks/deploy.lock
+  (777 non-sticky dir, file 666 via umask 000; prune steps mkdir+chmod
+  first); patcher strips any older SVD block. Fixture re-proven 11/11
+  including the V1->V3 upgrade path.
 
 ```yaml
 task: "Stop deploy-gcp failing or false-passing, bound deployed-site by the fastest origin, and shard every CI part over 3 minutes"
