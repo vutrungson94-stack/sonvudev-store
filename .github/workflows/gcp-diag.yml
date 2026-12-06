@@ -1,0 +1,35 @@
+name: GCP diag (temporary)
+
+# TEMPORARY diagnostic for the deploy lock Permission denied (run 47663623508).
+# Prints who the sudo target is, the lock file mode/owner, /tmp mount options
+# and whether the sudo-run script can open the lock. Delete this file after.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: diagnose VM lock environment
+        env:
+          GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+          GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+          GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
+        run: |
+          test -n "$GCP_SSH_KEY" || { echo '::error::missing GCP_SSH_KEY'; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
+          chmod 600 ~/.ssh/gcp_ci
+          ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
+            "$GCP_VM_USER@$GCP_VM_IP" '
+          echo "=== id ==="; id
+          echo "=== sudo -l ==="; sudo -l 2>&1 | head -20
+          echo "=== lock stat ==="; ls -ld /tmp /tmp/sonvudev-deploy.lock 2>&1; stat /tmp/sonvudev-deploy.lock 2>&1 | head -8
+          echo "=== namei ==="; namei -l /tmp/sonvudev-deploy.lock 2>&1 | head -8
+          echo "=== mount /tmp ==="; mount | grep -E " on /tmp " || true
+          echo "=== script head ==="; ls -l /opt/sonvudev/deploy-latest.sh; head -8 /opt/sonvudev/deploy-latest.sh 2>&1
+          '
