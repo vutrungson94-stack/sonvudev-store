@@ -245,7 +245,6 @@ jobs:
       # recorded here so the next person knows what "normal" is and does not
       # raise the bar by guessing.
       - name: coverage
-        if: matrix.node-version == '22'
         run: npm run coverage
 
   # Plain suite on Node 24, sharded by test file across four parallel legs
