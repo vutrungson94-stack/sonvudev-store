@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import './helpers/env.mjs';
+import { closeTest } from './helpers/teardown.mjs';
+
+// /free must speak about the product the visitor clicked. Before this, every
+// free CTA linked to plain /free, whose hero was hard-coded Spark/USB copy and
+// whose form defaulted to Spark — a MouseWheel visitor read a USB page
+// (owner report, 2026-12-06).
+process.env.NODE_ENV = 'test';
+const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sonvudev-free-context-'));
+process.env.DATA_DIR = tempDir;
+process.env.SUPABASE_URL = '';
+process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+process.env.R2_ACCOUNT_ID = 'test-account';
+process.env.R2_ACCESS_KEY_ID = 'test-access-key';
+process.env.R2_SECRET_ACCESS_KEY = 'test-secret-key';
+process.env.R2_BUCKET_NAME = 'test-private-bucket';
+process.env.RESEND_API_KEY = '';
+process.env.INDEXNOW_KEY = '';
+process.env.ADMIN_API_TOKEN = 'test-admin-token';
+
+const { createApp } = await import('../src/app.js');
+const { createProduct } = await import('../src/store.js');
+const { renderProductPage } = await import('../src/pages.js');
+
+let server;
+let base;
+test.before(async () => {
+  server = (await createApp()).listen(0);
+  base = `http://127.0.0.1:${server.address().port}`;
+  await createProduct({
+    slug: 'spark-capacity-tester-pro', name: 'Spark Capacity Tester', status: 'active',
+    price: 0, free: true, currency: 'VND', version: '1.0.0',
+    shortDescription: 'Kiểm tra dung lượng thật của USB',
+    features: ['Năm chế độ test', 'Chứng nhận PASS/FAIL'],
+    fileKey: 'products/spark-capacity-tester-pro/1.0.0/test.zip',
+  });
+  await createProduct({
+    slug: 'mousewheel-vba', name: 'MouseWheel for VBA', status: 'active',
+    price: 0, free: true, currency: 'VND', version: '1.0.0',
+    shortDescription: 'Bật con lăn chuột cho ListBox, ComboBox, Frame và UserForm trong VBA',
+    features: ['Chỉ 1 file .bas, thêm 2 dòng là dùng được', 'Hỗ trợ Office 64-bit và 32-bit'],
+    fileKey: 'products/mousewheel-vba/1.0.0/test.zip',
+  });
+});
+test.after(async () => { await closeTest(server, tempDir); });
+
+const get = async (pathname) => {
+  const res = await fetch(`${base}${pathname}`);
+  assert.equal(res.status, 200, `${pathname} phải trả 200`);
+  return res.text();
+};
+
+test('/free?product=<slug> hiện hero của đúng sản phẩm đó, và sản phẩm đó dẫn đầu danh sách', async () => {
+  const html = await get('/free?product=mousewheel-vba');
+  assert.ok(html.includes('<h1>MouseWheel for VBA</h1>'), 'hero phải là MouseWheel, không phải nội dung USB của Spark');
+  assert.ok(html.includes('Bật con lăn chuột cho ListBox'), 'lead phải lấy từ mô tả của MouseWheel');
+  assert.ok(html.includes('<li>Chỉ 1 file .bas, thêm 2 dòng là dùng được</li>'), 'benefits phải là tính năng của MouseWheel');
+  assert.ok(!html.includes('<h1>Kiểm tra dung lượng thật của USB</h1>'), 'không được sót h1 Spark cứng trong template');
+  const at = (needle) => html.indexOf(needle);
+  assert.ok(at('data-free-product="mousewheel-vba"') > -1, 'danh sách phải đánh dấu sản phẩm đã chọn');
+  assert.ok(at('data-free-product="mousewheel-vba"') < at('data-free-product="spark-capacity-tester-pro"'),
+    'sản phẩm đã chọn phải đứng đầu danh sách');
+  assert.match(html, /href="[^"]*\/free\?product=mousewheel-vba" aria-current="true"/,
+    'link tải của sản phẩm đã chọn phải mang aria-current');
+});
+
+test('/free không slug và slug không tồn tại vẫn hiện hero magnet Spark cũ', async () => {
+  for (const pathname of ['/free', '/free?product=khong-ton-tai', '/free?product=%3Cscript%3E']) {
+    const html = await get(pathname);
+    assert.ok(html.includes('<h1>Kiểm tra dung lượng thật của USB</h1>'),
+      `${pathname}: phải rơi về hero Spark mặc định, không vỡ trang`);
+  }
+});
+
+test('hero theo sản phẩm hoạt động trên route locale, hero mặc định locale không bị lây', async () => {
+  const enSelected = await get('/en/free?product=mousewheel-vba');
+  assert.ok(enSelected.includes('<h1>MouseWheel for VBA</h1>'), '/en/free?product=… phải hiện hero MouseWheel');
+  const enGeneric = await get('/en/free');
+  assert.ok(!enGeneric.includes('<h1>MouseWheel for VBA</h1>'), '/en/free thường phải giữ hero magnet mặc định');
+});
+
+test('trang sản phẩm free mang slug vào cả nút mua và khung promo', () => {
+  const product = {
+    id: 'mousewheel-vba', slug: 'mousewheel-vba', name: 'MouseWheel for VBA',
+    shortDescription: 'Mô tả ngắn', description: 'Mô tả đầy đủ.',
+    category: 'Công cụ', platform: 'Windows', version: '1.0.0',
+    price: 0, priceUsd: 4, free: true, currency: 'VND',
+    features: ['Tính năng'], requirements: 'Windows',
+    status: 'active', fileKey: 'products/mousewheel-vba/1.0.0/x.zip',
+  };
+  const html = renderProductPage(product, 'vi', [], []);
+  assert.ok(html.includes('href="/free?product=mousewheel-vba"'),
+    'CTA chính và promo phải mang ?product=mousewheel-vba để /free không rơi về Spark');
+  assert.ok(!html.includes('href="/free"'), 'không được còn link /free trần từ trang sản phẩm');
+});
+
+test('CSS: link kiểu nút không gạch chân ở mọi khung, rule nằm sau các rule gạch chân ngữ cảnh', async () => {
+  const css = await fs.readFile(path.join(process.cwd(), 'public', 'styles.css'), 'utf8');
+  const rule = 'a.button,a.text-link{text-decoration:none}';
+  const atRule = css.indexOf(rule);
+  assert.ok(atRule > -1, 'phải có rule bỏ gạch chân chung cho a.button/a.text-link');
+  assert.ok(atRule > css.indexOf('.blog-content a{'), 'rule chung phải nằm sau .blog-content a để thắng khi hoà specificity');
+  assert.ok(atRule > css.indexOf('.legal a{'), 'rule chung phải nằm sau .legal a');
+  assert.ok(atRule > css.indexOf('.order-help a{'), 'rule chung phải nằm sau .order-help a');
+  assert.ok(css.includes('.blog-video iframe{'), 'khung video phải có style cho iframe sau khi bấm facade');
+  assert.ok(css.includes('.blog-video-label{'), 'khung video phải có nhãn YouTube');
+});

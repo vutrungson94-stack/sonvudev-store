@@ -29,7 +29,7 @@ test('trang sản phẩm free có khối quảng cáo first-party dẫn vào /fr
   const html = renderProductPage(freeProduct, 'vi', [], []);
   const promo = promoOf(html);
   assert.ok(promo, 'sản phẩm 0đ phải có khối promo');
-  assert.match(promo, /href="\/free" rel="nofollow"/, 'CTA promo đi thẳng vào funnel /free, có rel=nofollow');
+  assert.match(promo, /href="\/free\?product=spark-capacity-tester-pro" rel="nofollow"/, 'CTA promo đi thẳng vào funnel /free kèm slug sản phẩm, có rel=nofollow');
   assert.doesNotMatch(promo, /data-i18n/, 'trang sản phẩm không được phụ thuộc i18n.js (test/seo.test.js)');
   assert.ok(promo.includes('Công cụ miễn phí'), 'bản vi phải render chữ Việt ngay trong HTML');
   assert.doesNotMatch(promo, /\/\?buy=/, 'sản phẩm free không được mở form thanh toán');
@@ -56,5 +56,5 @@ test('promo trên route ngôn ngữ khác dùng chữ của ngôn ngữ đó và
   const promo = promoOf(renderProductPage(freeProduct, 'de', [], []));
   assert.ok(promo);
   assert.ok(promo.includes(json['free.eyebrow']), 'phải render eyebrow tiếng Đức từ locale có sẵn');
-  assert.match(promo, /href="\/de\/free"/, 'CTA phải giữ prefix ngôn ngữ của trang');
+  assert.match(promo, /href="\/de\/free\?product=spark-capacity-tester-pro"/, 'CTA phải giữ prefix ngôn ngữ của trang và mang slug sản phẩm');
 });

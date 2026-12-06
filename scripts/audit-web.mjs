@@ -531,6 +531,11 @@ const thirdParty = new Set(["www.w3.org", "schema.org", "www.sitemaps.org", "loc
   // GA4 is OPT-IN (GA4_MEASUREMENT_ID); when enabled the official gtag host is
   // used and CSP opens to Google. These hosts are constants by nature.
   "googletagmanager.com", "www.googletagmanager.com", "google-analytics.com", "www.google-analytics.com", "analytics.google.com",
+  // Blog guide-video facade (public/blog-video.js): the embed host is a
+  // constant of the click-to-play swap, not a config value. Only the
+  // nocookie host is ever written into a file; CSP frame-src additionally
+  // permits www.youtube.com for player redirects.
+  "www.youtube-nocookie.com",
   ]);
 // i18n.js is scanned too: brand.supportEmail is the configured default the pages
 // fall back to, so letting it drift away from .env would mean an empty mailto on

@@ -79,7 +79,7 @@ test('the USB guide carries a crawlable free CTA, not a buy link', async () => {
   const res = await fetch(`${base}/blog/kiem-tra-dung-luong-usb`);
   assert.equal(res.status, 200);
   const html = await res.text();
-  assert.match(html, /href="\/free"/);
+  assert.match(html, /href="\/free\?product=spark-capacity-tester-pro"/, 'CTA miễn phí mang slug Spark để /free hiện đúng hero');
 });
 
 test('invalid requests never create an order', async () => {

@@ -48,13 +48,15 @@ export const freePointNote = (lang = "vi") =>
  * The copy reuses keys that already ship in every locale, so the block is in the
  * reader's language even without JavaScript and needs no new dictionary entries.
  */
-export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "") => {
+export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "", slug = "") => {
   const json = loadLocaleJson(lang);
   const pick = (key, vi) => String((json && json[key]) || vi);
   const eyebrow = pick("free.eyebrow", "Công cụ miễn phí");
   const text = pick("blog.freeCta", "Bạn muốn làm nhanh? Tải công cụ miễn phí, không cần thanh toán.");
   const cta = pick("free.cta", "Tải miễn phí");
-  const href = homePrefix ? `${homePrefix}/free` : "/free";
+  // Carry the product being viewed: /free without it defaults to the Spark
+  // magnet, so a MouseWheel visitor landed on a USB-storage page (2026-12-06).
+  const href = `${homePrefix}/free${slug ? `?product=${encodeURIComponent(slug)}` : ""}`;
   // Product pages carry no data-i18n: a crawler (and a reader without JS) must
   // see real words, so the locale JSON is rendered here instead of being left
   // for i18n.js. test/seo.test.js holds that contract.
@@ -185,8 +187,11 @@ export const freeGuideHref = (lang = DEFAULT_LOCALE) => {
  * template, list or config edit. The download link carries the product's slug so
  * the form returns that product's file, not a hard-coded one.
  */
-export const renderFreeProductsList = (products, lang = DEFAULT_LOCALE, homePrefix = "") => {
-  const free = (products || []).filter(isSellable).filter(isFreeProduct);
+export const renderFreeProductsList = (products, lang = DEFAULT_LOCALE, homePrefix = "", selectedSlug = "") => {
+  const free = (products || []).filter(isSellable).filter(isFreeProduct)
+    // The product the visitor arrived for leads the list; the rest keep
+    // catalogue order. A plain /free visit selects nothing and changes nothing.
+    .sort((a, b) => (a.slug === selectedSlug ? 0 : 1) - (b.slug === selectedSlug ? 0 : 1));
   if (!free.length) return "";
   const json = loadLocaleJson(lang);
   const heading = String((json && json["free.eyebrow"]) || "Công cụ miễn phí");
@@ -197,10 +202,44 @@ export const renderFreeProductsList = (products, lang = DEFAULT_LOCALE, homePref
     const slug = encodeURIComponent(product.slug);
     const name = esc(String(shown.name || product.name || ""));
     const desc = esc(String(shown.shortDescription || shown.description || product.shortDescription || "").replace(/\s+/g, " ").trim().slice(0, 160));
-    return `<li><a class="text-link" href="${esc(absolute(productUrl(product.slug, lang)))}">${name} <span>→</span></a><br><small>${desc}</small><br>`
-      + `<a class="text-link" href="${esc(absolute(`${base}free?product=${slug}`))}">${esc(cta)} ↓</a></li>`;
+    const current = product.slug === selectedSlug ? ' aria-current="true"' : "";
+    return `<li data-free-product="${esc(product.slug)}"><a class="text-link" href="${esc(absolute(productUrl(product.slug, lang)))}">${name} <span>→</span></a><br><small>${desc}</small><br>`
+      + `<a class="text-link" href="${esc(absolute(`${base}free?product=${slug}`))}"${current}>${esc(cta)} ↓</a></li>`;
   }).join("\n");
   return `<section class="detail-block free-products"><h2>${esc(heading)}</h2><ul class="feature-grid">${items}</ul></section>`;
+};
+
+/**
+ * The /free hero (h1 + lead + two benefits) for the product the visitor
+ * arrived for — `/free?product=<slug>`. Without a slug (or with one that is
+ * not a published free product) it is the legacy Spark magnet copy, exactly as
+ * the template used to hard-code it.
+ *
+ * Server-rendered in the page locale on purpose: the old template carried
+ * `data-i18n="free.h1"` etc., so i18n.js repainted the Spark words over any
+ * product context the URL named. With no data-i18n on the hero, the selected
+ * product's own localized name/description/features stand until the visitor
+ * picks another product from the list below.
+ */
+export const renderFreeHero = (products, lang = DEFAULT_LOCALE, selectedSlug = "") => {
+  const json = loadLocaleJson(lang);
+  const pick = (key, vi) => String((json && json[key]) || vi);
+  const free = (products || []).filter(isSellable).filter(isFreeProduct);
+  const selected = selectedSlug ? free.find((item) => item.slug === selectedSlug) : null;
+  if (selected) {
+    const shown = localize(selected, lang);
+    const name = String(shown.name || selected.name || "");
+    const lead = String(shown.shortDescription || shown.description || selected.shortDescription || "").replace(/\s+/g, " ").trim();
+    const benefits = (shown.features || []).slice(0, 2).map((item) => String(item || "").trim()).filter(Boolean);
+    return `<h1>${esc(name)}</h1>${lead ? `<p>${esc(lead)}</p>` : ""}${benefits.length ? `<ul>${benefits.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : ""}`;
+  }
+  const benefits = [
+    pick("free.benefit1", "Năm chế độ test, từ nhanh đến Full, kết quả PASS/FAIL rõ ràng."),
+    pick("free.benefit2", "Kèm chứng nhận để bạn dùng làm bằng chứng đổi trả hoặc bảo hành."),
+  ].filter(Boolean);
+  return `<h1>${esc(pick("free.h1", "Kiểm tra dung lượng thật của USB"))}</h1>`
+    + `<p>${esc(pick("free.lead", "USB 128 GB nhưng chỉ lưu được 8 GB? Công cụ này ghi và đọc lại dữ liệu để nói thẳng dung lượng thật. Miễn phí, chạy offline trên Windows, không cần tài khoản."))}</p>`
+    + `<ul>${benefits.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
 };
 import { commitHash } from "./lib/git.mjs";
 import { assetUrl } from "./lib/assets.mjs";
@@ -1349,7 +1388,7 @@ export const PAGE_TOKENS = [
   "localeRegistry",
   "reviewMinLength", "reviewMaxLength", "year", "legalEntityLine", "businessContactHtml", "jsonLd", "iconLinks", "cssVersion",
   "policyUpdated", "policyUpdatedDisplay", "headerNav", "footerLinks", "founder", "brandPhone", "brandAddress",
-  "contactPhoneCardAttr", "contactAddressCardAttr", "freeGuideHref", "freeProductsHtml",
+  "contactPhoneCardAttr", "contactAddressCardAttr", "freeGuideHref", "freeProductsHtml", "freeHeroHtml",
 ];
 /**
  * The date printed at the top of the refund policy.
@@ -1404,7 +1443,7 @@ export const KNOWN_TEMPLATE_TOKENS = [...PAGE_TOKENS, ...COPY_TOKENS];
  * under their own prefix for every locale, so the chrome links and the
  * policy-date format follow it instead of assuming Vietnamese.
  */
-export function pageTokenValues({ products = [], reviewLimits = null, page = "", lang = DEFAULT_LOCALE } = {}) {
+export function pageTokenValues({ products = [], reviewLimits = null, page = "", lang = DEFAULT_LOCALE, freeProductSlug = "" } = {}) {
   const route = routeForFile(page);
   const prefix = lang === DEFAULT_LOCALE ? "" : `/${lang}`;
   return {
@@ -1446,7 +1485,10 @@ export function pageTokenValues({ products = [], reviewLimits = null, page = "",
     // The /free page closes the loop with the guide that already links to it,
     // and lists every free product the admin published — no code edit needed.
     freeGuideHref: freeGuideHref(lang),
-    freeProductsHtml: renderFreeProductsList(products, lang, prefix),
+    // /free?product=<slug> renders that product's hero; only the /free
+    // template carries the token, so other pages stay byte-identical.
+    freeHeroHtml: page === "free.html" ? renderFreeHero(products, lang, freeProductSlug) : "",
+    freeProductsHtml: renderFreeProductsList(products, lang, prefix, freeProductSlug),
     cssVersion,
     founder: esc(env.brand.founderName || env.brand.name),
     brandPhone: esc(env.brand.phone || ''),
@@ -1908,7 +1950,7 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
     // together, in every locale.
     const homePrefix = localePrefix(lang);
     const buyUrl = isFreeProduct(product)
-      ? (homePrefix ? `${homePrefix}/free` : "/free")
+      ? `${homePrefix}/free?product=${encodeURIComponent(product.slug)}`
       : `/?buy=${encodeURIComponent(product.id)}`;
     const badgeRaw = String(product.badge || "").trim();
     const badgeFilled = fillCopy(badgeRaw);
@@ -2783,12 +2825,12 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 -->
 <div class="buy-price">${esc(priceLabel)}</div>
 ${isFreeProduct(product) ? `<p class="buy-note">${esc(freeBuyNote(lang))}</p>` : `<p class="buy-note">${esc(copy.buyNote)}</p>`}
-<a class="button button-primary button-wide buy-btn" href="${isFreeProduct(product) ? (homePrefix ? `${homePrefix}/free` : "/free") : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(isFreeProduct(product) ? freeLabel(lang) : copy.buyNow)} <span>→</span></a>
+<a class="button button-primary button-wide buy-btn" href="${isFreeProduct(product) ? `${homePrefix}/free?product=${encodeURIComponent(product.slug)}` : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(isFreeProduct(product) ? freeLabel(lang) : copy.buyNow)} <span>→</span></a>
 ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang))}</li></ul>` : `<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>`}
 </div>
 </header>
 ${renderProductGuideLink(product, lang, homePrefix)}
-${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix)}${renderSponsorAd(lang, copy, sponsorAccessory)}` : ""}
+${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix, product.slug)}${renderSponsorAd(lang, copy, sponsorAccessory)}` : ""}
 ${aiSummaryBlock(product, lang, copy)}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}

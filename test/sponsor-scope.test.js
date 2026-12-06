@@ -54,7 +54,7 @@ test('trang MouseWheel (miễn phí) hiện quảng cáo chuột/bàn phím, kh�
   assert.ok(html.includes('mouse.example') && html.includes('gear-store.example') && html.includes('keyboard.example'));
   assert.ok(!html.includes('usb-reader.example') && !html.includes('usb-store.example') && !html.includes('usb-pick.example'),
     'quảng cáo USB của Spark không được rò sang trang MouseWheel');
-  assert.ok(html.includes('href="/free"'), 'sản phẩm free: CTA vẫn về trang tải miễn phí');
+  assert.ok(html.includes('href="/free?product=mousewheel-vba"'), 'sản phẩm free: CTA về trang tải miễn phí kèm slug của chính nó, không rơi về magnet Spark');
 });
 
 test('bài hướng dẫn MouseWheel đặt quảng cáo theo ngữ cảnh của nó, không dính USB', () => {

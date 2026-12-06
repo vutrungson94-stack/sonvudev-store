@@ -30,7 +30,7 @@ nav a:hover{color:var(--green)}
 .hero h1 em,.why-copy em{color:var(--coral-ink);font-style:normal}
 .hero-text{max-width:470px;color:var(--muted);font-size:16px;line-height:1.7;margin:0 0 30px}
 .hero-actions{display:flex;align-items:center;gap:25px}
-.button{border:0;border-radius:6px;padding:13px 18px;font-weight:700;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:22px}
+.button{border:0;border-radius:6px;padding:13px 18px;font-weight:700;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:22px;text-decoration:none}
 .button-primary{background:linear-gradient(135deg,var(--brand-ink),var(--brand-deep));color:var(--brand-mist);box-shadow:0 8px 18px rgba(18,54,46,.18);transition:transform .18s ease,box-shadow .18s ease}
 .button-primary:hover{background:linear-gradient(135deg,var(--brand),var(--brand-ink));transform:translateY(-2px);box-shadow:0 12px 26px rgba(18,54,46,.26)}
 .button span{color:var(--coral-ink);font-size:18px}
@@ -296,13 +296,16 @@ nav a:hover{color:var(--green)}
 .blog-content pre code{background:transparent;padding:0}
 .blog-content blockquote{border-left:3px solid var(--brand);padding-left:14px;margin:14px 0;color:var(--muted)}
 .blog-content a{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
+.blog-content a.button,.blog-content a.text-link{text-decoration:none}
 .blog-content img{max-width:100%;height:auto;border-radius:10px;margin:14px 0}
-.blog-content .blog-video{margin:18px 0}
-.blog-content .blog-video a{display:block;position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-.blog-content .blog-video img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin:0;border-radius:0}
-.blog-content .blog-video-play{position:absolute;inset:0;display:grid;place-items:center}
-.blog-content .blog-video-play::before{content:"▶";display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:rgba(13,107,77,.92);color:#fff;font-size:24px;padding-left:4px;box-shadow:0 6px 20px rgba(18,54,46,.35)}
-.blog-content .blog-video figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.blog-video{margin:18px 0}
+.blog-video a{display:block;position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);text-decoration:none}
+.blog-video img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin:0;border-radius:0}
+.blog-video iframe{display:block;width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000}
+.blog-video-play{position:absolute;inset:0;display:grid;place-items:center}
+.blog-video-play::before{content:"▶";display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:rgba(13,107,77,.92);color:#fff;font-size:24px;padding-left:4px;box-shadow:0 6px 20px rgba(18,54,46,.35)}
+.blog-video-label{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:700;line-height:1;padding:5px 8px;border-radius:6px;letter-spacing:.02em}
+.blog-video figcaption{font-size:13px;color:var(--muted);margin-top:8px}
 .blog-footer{margin-top:40px;border-top:1px solid var(--line);padding-top:22px}
 .blog-related h2{font:600 17px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 10px}
 .blog-related-link{display:inline-flex;align-items:center;gap:6px;color:var(--brand-ink);text-decoration:none;font-weight:600;font-size:13px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);transition:background .2s ease}
@@ -422,6 +425,7 @@ nav a:hover{color:var(--green)}
 .order-qr{margin-top:8px;border:1px solid var(--line);border-radius:8px;align-self:start}
 .order-help{margin:24px 0 0;color:var(--muted);font-size:12px}
 .order-help a{color:var(--green);text-decoration:underline;text-underline-offset:2px}
+a.button,a.text-link{text-decoration:none}
 .admin-alert{display:flex;align-items:center;gap:12px;grid-column:1/-1;background:#fff5f3;border:1px solid #f7c4ba;border-left:4px solid var(--coral);border-radius:10px;padding:13px 16px;margin-bottom:14px;animation:alertPulse 1.6s ease-in-out 3}
 .admin-alert-dot{width:9px;height:9px;flex:none;border-radius:50%;background:var(--coral);box-shadow:0 0 0 0 rgba(255,118,91,.55);animation:alertDot 1.4s infinite}
 @keyframes alertDot{70%{box-shadow:0 0 0 9px rgba(255,118,91,0)}100%{box-shadow:0 0 0 0 rgba(255,118,91,0)}}
@@ -596,7 +600,7 @@ body.modal-open{overflow:hidden}#modal-content{display:flex;flex-direction:colum
 .detail-block .sponsor-card-info{flex:1 1 auto;min-width:0}
 .detail-block .sponsor-card-title{font:600 16px/1.4 'Space Grotesk','Space Grotesk Fallback';color:var(--ink);margin:0 0 4px}
 .detail-block .sponsor-card-desc{font-size:13px;line-height:1.55;color:var(--muted);margin:0}
-.detail-block .sponsor-card-btn{flex:0 0 auto;color:var(--brand-mist)}
+.detail-block .sponsor-card-btn{flex:0 0 auto;color:var(--brand-mist);text-decoration:none}
 @media(max-width:640px){.detail-block .sponsor-card-body{flex-direction:column;align-items:stretch}
 .detail-block .sponsor-card-btn{justify-content:center}}
 .detail-block .sponsor-picks-list{list-style:none;margin:0;padding:0;display:grid}

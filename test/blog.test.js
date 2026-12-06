@@ -310,20 +310,29 @@ test('khung quảng cáo công cụ miễn phí nằm trong bài, nói miễn ph
   assert.ok(!/\d[\d.]*\s*₫/.test(vi), 'sản phẩm miễn phí không được ghi giá');
   assert.ok(vi.indexOf('class="blog-product-cta"') < vi.indexOf('class="blog-footer"'),
     'khung phải nằm trong bài đọc, trước footer');
-  assert.ok(vi.includes('href="/free"'), 'CTA phải tới trang tải miễn phí, không tới form thanh toán');
+  assert.ok(vi.includes('href="/free?product=spark-capacity-tester-pro"'), 'CTA phải tới trang tải miễn phí kèm slug sản phẩm, không tới form thanh toán');
   assert.ok(!vi.includes('/?buy='), 'CTA miễn phí không được mở checkout');
   const en = renderBlogPost(post, 'en');
   assert.ok(en.includes('Free tool'), 'khung tiếng Anh phải lấy chữ từ locale en');
-  assert.ok(en.includes('href="/en/free"'), 'CTA tiếng Anh phải giữ prefix locale');
+  assert.ok(en.includes('href="/en/free?product=spark-capacity-tester-pro"'), 'CTA tiếng Anh phải giữ prefix locale và slug sản phẩm');
 });
 
-test('bài MouseWheel có facade video YouTube tự host, không iframe bên thứ ba', async () => {
+test('bài MouseWheel có facade video YouTube tự host, không iframe bên thứ ba trong HTML gốc', async () => {
   const post = JSON.parse(await fs.readFile(new URL('../src/blog-posts/con-lan-chuot-vba.json', import.meta.url), 'utf8'));
   for (const lang of ['vi', 'en']) {
     const html = renderBlogPost(post, lang);
     assert.ok(html.includes('class="blog-video"'), `${lang}: phải có khối video`);
     assert.ok(html.includes('youtube.com/watch?v=D6tnZ4va01c'), `${lang}: link phải trỏ đúng clip hướng dẫn`);
     assert.ok(html.includes('/img/mousewheel/video-guide.jpg'), `${lang}: thumbnail phải tự host (CSP img-src 'self')`);
+    // Click-to-play: the facade carries the video id/start for blog-video.js,
+    // the caption keeps a plain "watch on YouTube" link, and the embed iframe
+    // exists only after a click — never in the served HTML.
+    assert.ok(html.includes('class="blog-video-facade"'), `${lang}: facade phải có class để blog-video.js bắt click`);
+    assert.ok(html.includes('data-video-id="D6tnZ4va01c"'), `${lang}: figure phải mang data-video-id`);
+    assert.ok(html.includes('data-video-start="242"'), `${lang}: figure phải mang mốc bắt đầu 242s`);
+    assert.ok((html.match(/youtube\.com\/watch\?v=D6tnZ4va01c/g) || []).length >= 2,
+      `${lang}: phải có cả link facade và link mở YouTube ở caption`);
+    assert.ok(html.includes('/blog-video.js'), `${lang}: trang bài viết phải nạp blog-video.js (defer)`);
     assert.ok(!html.includes('<iframe'), `${lang}: không nhúng iframe bên thứ ba vào trang`);
   }
 });

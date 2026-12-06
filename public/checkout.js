@@ -82,7 +82,10 @@ function openPurchaseForm(idOrSlug) {
   // page instead of opening a PayPal/MoMo form for a zero-dong order.
   if (isFreeProduct(raw)) {
     pendingBuyId = null;
-    window.location.assign('/free');
+    // Carry the product: plain /free defaults to the Spark magnet (hero and
+    // download), which is the wrong tool for a MouseWheel click.
+    const freePrefix = currentLang() === 'vi' ? '' : '/' + currentLang();
+    window.location.assign(freePrefix + '/free?product=' + encodeURIComponent(raw.slug));
     return;
   }
   pendingBuyId = null;

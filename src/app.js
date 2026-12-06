@@ -412,7 +412,10 @@ app.use((req, res, next) => {
     connectSrc.push("https://www.googletagmanager.com", "https://www.google-analytics.com", "https://*.google-analytics.com", "https://analytics.google.com", "https://*.analytics.google.com");
     imgSrc.push("https://www.googletagmanager.com", "https://www.google-analytics.com");
   }
-  res.setHeader("Content-Security-Policy", `default-src 'self'; script-src ${scriptSrc.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${imgSrc.join(" ")}; connect-src ${connectSrc.join(" ")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
+  // The blog guide-video facade (public/blog-video.js) swaps its thumbnail for
+  // a youtube-nocookie iframe only after an explicit click; the served HTML
+  // contains no third-party frame, and no-JS keeps the plain YouTube link.
+  res.setHeader("Content-Security-Policy", `default-src 'self'; script-src ${scriptSrc.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${imgSrc.join(" ")}; connect-src ${connectSrc.join(" ")}; frame-src https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   next();
 });
@@ -646,8 +649,11 @@ const invalidatePages = () => {
   htmlInflight.clear();
 };
 
-async function renderPage(file, lang = DEFAULT_LOCALE) {
-  const cacheKey = `${file}::${lang}`;
+async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
+  // The slug is part of the key: /free?product=<slug> renders a different hero,
+  // and a key that ignored the query served one product's hero to the next
+  // visitor (and could poison the generic /free for a minute).
+  const cacheKey = `${file}::${lang}${freeProductSlug ? `::${freeProductSlug}` : ""}`;
   if (CACHE_ENABLED) {
     const cached = pageCache.get(cacheKey);
     if (cached && Date.now() - cached.at < PAGE_TTL_MS) return cached.html;
@@ -667,7 +673,7 @@ async function renderPage(file, lang = DEFAULT_LOCALE) {
   // The language travels the same path for every static page, so a localized
   // route serves a page whose chrome and metadata actually belong to its reader
   // rather than a Vietnamese skeleton with a language prefix.
-  const values = pageTokenValues({ products, reviewLimits, page: file, lang });
+  const values = pageTokenValues({ products, reviewLimits, page: file, lang, freeProductSlug });
   // Only the homepage has the blog grid; loading the posts for every static page
   // would be a disk read per render with nothing to put it in.
   const homeBlogCards = file === "index.html" ? renderHomeBlogCards(loadBlogPosts(), lang) : "";
@@ -722,9 +728,14 @@ async function renderPage(file, lang = DEFAULT_LOCALE) {
 // fallback. Only HTML uses this constant; CSS/JS/images keep their own cache.
 const PUBLIC_PAGE_CACHE = "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000";
 
-const sendPage = (file, lang = DEFAULT_LOCALE) => async (_req, res) => {
+const sendPage = (file, lang = DEFAULT_LOCALE) => async (req, res) => {
   try {
-    res.set("Cache-Control", PUBLIC_PAGE_CACHE).type("html").send(await renderPage(file, lang));
+    // /free?product=<slug> renders that product's hero (see renderPage), so the
+    // slug is a render input validated like the free-download API validates it,
+    // never a client-only hint the cached HTML could ignore.
+    const rawSlug = file === "free.html" ? String(req.query?.product || "") : "";
+    const freeProductSlug = /^[a-z0-9][a-z0-9_-]{0,79}$/i.test(rawSlug) ? rawSlug : "";
+    res.set("Cache-Control", PUBLIC_PAGE_CACHE).type("html").send(await renderPage(file, lang, freeProductSlug));
   } catch (error) {
     console.error(error);
     // A broken template must not take the storefront down with it.

@@ -41,7 +41,7 @@ const targetDir = dirFlag !== -1
 // same treatment, they are shipped JS on the critical interaction path.
 // related.js, format.js and the rest are smaller and are not on the critical path
 // of a storefront visit.
-const TARGETS = ["app.js", "checkout.js", "search.js", "blog-cards.js", "i18n.js", "admin.js", "order-client.js", "hydrate-storefront.js"];
+const TARGETS = ["app.js", "checkout.js", "search.js", "blog-cards.js", "blog-video.js", "i18n.js", "admin.js", "order-client.js", "hydrate-storefront.js"];
 
 let saved = 0;
 for (const name of TARGETS) {

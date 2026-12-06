@@ -66,9 +66,12 @@ const productPageHref = (slug, lang = "vi") => {
 const buyHref = (slug, lang = "vi") => {
   const product = productForSlug(slug);
   if (!product) return productPageHref(slug, lang);
+  const prefix = lang && lang !== "vi" ? `/${lang}` : "";
   // A free/0đ product is a lead magnet: its CTA goes to the free download page,
-  // never to a payment form. Paid products keep the canonical /?buy=<id> flow.
-  if (isFreeProduct(product)) return absolute("/free");
+  // never to a payment form — and it carries the product slug, because /free
+  // without one defaults to the Spark magnet (a MouseWheel reader landed on a
+  // USB page). Paid products keep the canonical /?buy=<id> flow.
+  if (isFreeProduct(product)) return absolute(`${prefix}/free?product=${encodeURIComponent(String(slug || ""))}`);
   return absolute(`/?buy=${encodeURIComponent(product.id)}#products`);
 };
 
@@ -288,7 +291,12 @@ const freeToolPromo = (lang = "vi") => {
   const title = pick("free.h1", "Kiểm tra dung lượng thật của USB");
   const text = pick("free.lead", "USB 128 GB nhưng chỉ lưu được 8 GB? Công cụ này ghi và đọc lại dữ liệu để nói thẳng dung lượng thật. Miễn phí, chạy offline trên Windows, không cần tài khoản.");
   const cta = pick("free.cta", "Tải miễn phí");
-  const href = lang === "vi" ? "/free" : `/${lang}/free`;
+  // Carry the guide's own product slug: /free defaults to the Spark magnet
+  // without it, which is right here, but explicit beats accidental if the
+  // magnet ever changes (see FREE_MAGNET in src/freebies.mjs).
+  const guide = (loadBlogPosts() || []).find((item) => item && item.slug === FREE_GUIDE_SLUG);
+  const slug = encodeURIComponent(String(guide?.relatedProductSlug || "spark-capacity-tester-pro"));
+  const href = `${lang === "vi" ? "" : `/${lang}`}/free?product=${slug}`;
   return `<aside class="blog-product-cta" aria-label="${esc(eyebrow)}">
 <p class="blog-product-cta-eyebrow">${esc(eyebrow)}</p>
 <p class="blog-product-cta-title">${esc(title)}</p>
@@ -485,6 +493,7 @@ ${analyticsMeta()}
   </article>
   <script defer src="${assetUrl('/lang-detect.js')}"></script>
   <script defer src="${assetUrl('/quality.js')}"></script>
+  <script defer src="${assetUrl('/blog-video.js')}"></script>
 </body>
 </html>`);
 }
