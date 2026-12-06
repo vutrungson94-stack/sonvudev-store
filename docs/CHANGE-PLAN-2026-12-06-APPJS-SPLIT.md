@@ -56,3 +56,18 @@ Acceptance (from docs/CMMI-L5-ROADMAP.md §3.3, unchanged): first-party
 `unused-javascript` at ~0 KB on the homepage, purchase-link-contract and
 the full suite green, and the click-through above recorded before the
 commit lands on `main`.
+
+## Verified (2026-12-06)
+
+- Baseline before the split: targeted purchase/search/blog suite 101/101.
+- After: targeted suite 108/108, full `npm test` exit 0, `npm run build`
+  PASS (app.js 28,017 → 12,482 bytes minified; chunks 14,919 + 1,993 +
+  1,709 bytes, all hashed into the loader version).
+- Artifact click-through in headless Chrome: zero chunk requests before
+  interaction; buy click loads checkout.js once and the form shows the
+  price; Escape closes via the stub; typing loads search.js and shows
+  suggestions; scrolling loads blog-cards.js and fills the cards;
+  `?buy=<paid>` opens the form directly; `?buy=<free>` redirects to `/free`
+  with no form; no console errors.
+- `npm run lighthouse:check` on the artifact: PASS with no unused-JS
+  warning (previously warned on app.js by name).

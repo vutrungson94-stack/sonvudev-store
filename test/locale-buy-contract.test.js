@@ -48,7 +48,7 @@ test('every supported locale: store grid buy vs discovery contract', () => {
 });
 
 test('`?buy` handler is safe when product not loaded or not found (no wrong form, queued/toast)', () => {
-  const app = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'public', 'app.js'), 'utf8') + '\n' + fs.readFileSync(path.join(root, 'public', 'checkout.js'), 'utf8');
   // product still loading -> queue intent + toast, do not fail/navigate
   assert.match(app, /if \(!products \|\| !products\.length\) \{\s*pendingBuyId = idOrSlug;/, '`?buy` while catalog loading must queue pendingBuyId');
   assert.match(app, /pendingBuyId = idOrSlug;/);

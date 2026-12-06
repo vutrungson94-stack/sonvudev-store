@@ -49,7 +49,7 @@ test('le flux /blog.json fournit les titres, résumés et liens de chaque langue
 });
 
 test('la page d’accueil lit les champs localisés du flux, pas seulement _titleEn', () => {
-  const src = read(path.join('public', 'app.js'));
+  const src = read(path.join('public', 'blog-cards.js'));
   assert.match(src, /_title\$\{suffix\}/, 'le titre doit être choisi selon la langue courante');
   assert.match(src, /_description\$\{suffix\}/, 'le résumé doit être choisi selon la langue courante');
   assert.match(src, /_url\$\{suffix\}/, 'le lien doit rester dans la langue courante');

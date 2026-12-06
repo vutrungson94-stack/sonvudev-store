@@ -80,7 +80,7 @@ test('showOrder viết trọn một khối, không bị cắt lúng giữa dòng
   // Regression guard: the tail of showOrder (dl.hidden / dl.onclick / closing
   // brace) once ended up stranded after loadProducts(), which killed the whole
   // script and left the product grid stuck on the loading skeleton.
-  const source = read('app.js');
+  const source = read('app.js') + '\n' + read('checkout.js');
   const start = source.indexOf('function showOrder(');
   assert.ok(start > 0, 'phải có hàm showOrder');
   const end = source.indexOf('\nasync function checkOrder(', start);
@@ -476,7 +476,7 @@ test('openProduct và openCheckout phải nằm ở cấp global', () => {
   // A stray brace once turned these into a bare block, which parses fine and
   // silently hides the functions from the rest of the page: tapping a product
   // then did nothing. Assert they are reachable, not merely present in the file.
-  const source = read('app.js');
+  const source = read('app.js') + '\n' + read('checkout.js');
   assert.ok(/^function openProduct\(/m.test(source), 'openProduct phai khai bao o dau dong');
   assert.ok(/^function openCheckout\(/m.test(source), 'openCheckout phai khai bao o dau dong');
   // Every top-level function must be balanced: no function may be swallowed by
@@ -581,7 +581,7 @@ test('mở modal phải khoá trang nền lại', () => {
   // over the sheet moved the store instead of the modal.
   assert.ok(/body\.modal-open\{[^}]*overflow:hidden/.test(css), 'mo phai khoa cuon trang nen');
   assert.ok(/body\.modal-open\{[^}]*position:fixed/.test(css), 'tren dien thoai phai gan body de khong doi vi tri');
-  const source = read('app.js');
+  const source = read('app.js') + '\n' + read('checkout.js');
   assert.ok(/document\.body\.classList\.add\('modal-open'\)/.test(source), 'mo modal phai them class modal-open');
   assert.ok(/document\.body\.classList\.remove\('modal-open'\)/.test(source), 'dong modal phai go class modal-open');
 });
@@ -647,7 +647,7 @@ test('#modal-content phai la flex column, va la noi app.js ghi vao', () => {
   const modal = html.match(/<div class="modal"[\s\S]*?<\/div>\s*<\/div>/);
   assert.ok(modal, 'can tim thay .modal trong index.html');
   assert.ok(modal[0].includes('id="modal-content"'), '#modal-content phai nam trong .modal');
-  const source = read('app.js');
+  const source = read('app.js') + '\n' + read('checkout.js');
   assert.match(source, /getElementById\('modal-content'\)/, 'app.js phai ghi vao #modal-content');
   // Every section that has to scroll has to be a child of that wrapper.
   for (const cls of ['detail-body', 'detail-footer', 'checkout-head', 'checkout-form', 'success-state']) {

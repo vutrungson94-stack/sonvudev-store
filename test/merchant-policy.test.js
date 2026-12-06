@@ -232,7 +232,7 @@ test('blog posts carry no scarcity/discount claims', () => {
 // paying. The checkout modal used to collect name + email and jump straight to
 // the payment step with no price anywhere on that screen.
 test('checkout hiển thị giá, quy đổi PayPal, cách nhận và hoàn tiền trước khi trả', () => {
-  const app = read('public/app.js');
+  const app = read('public/app.js') + '\n' + read('public/checkout.js');
   const form = app.slice(app.indexOf('function openCheckout'));
   assert.ok(form.includes('priceFor(p)'), 'openCheckout phải render giá sản phẩm (priceFor(p))');
   assert.ok(form.includes("T('cart.conversion')"), 'phải ghi chú quy đổi VND→USD của PayPal');

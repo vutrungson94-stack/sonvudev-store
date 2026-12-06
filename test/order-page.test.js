@@ -280,7 +280,7 @@ test('số tiền theo currency, không theo ngôn ngữ của trang', async () 
 
 test('mọi trang đơn hàng đều dùng chung một bộ nhãn trạng thái', () => {
   const source = read('order.js');
-  const app = read('app.js');
+  const app = read('app.js') + '\n' + read('checkout.js');
   // Two copies of this map had already drifted: the same order read as awaiting
   // payment in one place and awaiting a bank transfer in the other. Then the two
   // copies of the *hint* drifted the same way, and worse: the checkout modal knew
@@ -327,7 +327,7 @@ test('phi bản đơn dùng chung một nơi: khoá, khởi động, và báo đ
   assert.match(client, /deliveredAt/, 'quản đơn phải đọc deliveredAt, không chỉ status');
 
   for (const name of ['order.js', 'app.js', 'paypal-return.js', 'lookup.js']) {
-    const file = read(name);
+    const file = name === 'app.js' ? read(name) + '\n' + read('checkout.js') : read(name);
     // The key, once, and never as a literal in a page.
     assert.ok(!/sessionStorage\.(setItem|getItem|removeItem)\(\s*['"]sonvudev_order/.test(file), `${name} khong duoc tu ghi khoa session`);
     assert.ok(!/sonvudev_order/.test(file), `${name} khong duoc chua ten khoa session`);
@@ -357,7 +357,7 @@ test('phi bản đơn dùng chung một nơi: khoá, khởi động, và báo đ
 // calculation, zero padding and HH:MM:SS formatting, which is exactly the class of
 // drift the hint checks above were written for.
 test('đếm ngược chỉ có một cách tính, và đo theo đồng hồ của máy chủ', () => {
-  const files = [['order.js', read('order.js')], ['app.js', read('app.js')]];
+  const files = [['order.js', read('order.js')], ['app.js', read('app.js') + '\n' + read('checkout.js')]];
   for (const [name, file] of files) {
     assert.ok(/I18N\.clock\(/.test(file), `${name} phai dung bo dem nguoc chung`);
     // Narrow on the clock's own padding, not padStart in general: the product

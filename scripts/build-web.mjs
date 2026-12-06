@@ -274,7 +274,7 @@ for (const file of artifactFiles) {
 // loader was published under its own hash and the unversioned app.js it loaded
 // was the one that still opened a zero-dong checkout for a free product.
 const loaderKey = '/hydrate-storefront.js';
-const loaderParts = [loaderKey, '/i18n.js', '/app.js'].map((key) => assetManifest[key]);
+const loaderParts = [loaderKey, '/i18n.js', '/app.js', '/checkout.js', '/blog-cards.js', '/search.js'].map((key) => assetManifest[key]);
 if (loaderParts.every(Boolean)) {
   assetManifest[loaderKey] = createHash('sha256').update(loaderParts.join('\n')).digest('hex').slice(0, 12);
 }

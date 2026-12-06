@@ -17,6 +17,23 @@ const withSharedFormat = (code) => {
   return `${sharedFormat}\n${code}`;
 };
 
+// The lazily loaded app.js chunks (checkout/search/blog-cards) share the
+// storefront global scope in the browser, but there they arrive through a
+// dynamic <script> the fake DOM cannot execute. Appending them here — the
+// same trick as format.js above — keeps every boot() call site unchanged:
+// tests still exercise the real chunk code, in load order, synchronously.
+let sharedChunks = null;
+const withLazyChunks = (code) => {
+  const source = String(code);
+  if (!source.includes('__svdLoadChunk') || source.includes('__svdChunks.checkout =')) return source;
+  if (!sharedChunks) {
+    sharedChunks = ['checkout.js', 'search.js', 'blog-cards.js']
+      .map((name) => fs.readFileSync(path.join(projectRoot, 'public', name), 'utf8'))
+      .join('\n');
+  }
+  return `${source}\n${sharedChunks}`;
+};
+
 
 // Minimal DOM stand-in so public/app.js can be executed in Node. It implements
 // only what the storefront touches: element lookups, innerHTML, dataset, class
@@ -266,7 +283,7 @@ export async function runScript(code, { document, window: winOverrides = {}, ...
   win.globalThis = win;
   win.self = win;
   try {
-    const script = new vm.Script(withSharedFormat(code), { filename: 'storefront.js' });
+    const script = new vm.Script(withSharedFormat(withLazyChunks(code)), { filename: 'storefront.js' });
     script.runInContext(vm.createContext(win));
   } catch (error) {
     errors.push(`${error.name}: ${error.message}`);

@@ -63,6 +63,8 @@ test('free product buy affordance goes to /free, paid product keeps /?buy=<id>',
 test('client `?buy` handler redirects a free product to /free instead of opening checkout', async () => {
   const app = await (await import('node:fs/promises')).readFile(
     new URL('../public/app.js', import.meta.url), 'utf8',
+  ) + '\n' + await (await import('node:fs/promises')).readFile(
+    new URL('../public/checkout.js', import.meta.url), 'utf8',
   );
   assert.match(app, /if \(isFreeProduct\(raw\)\) \{\s*pendingBuyId = null;\s*window\.location\.assign\('\/free'\);\s*return;\s*\}/,
     '`?buy` on a free product must redirect to /free before openCheckout');

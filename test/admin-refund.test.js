@@ -176,7 +176,7 @@ test('bảng điều khiển có ô tìm, lọc trạng thái và hộp hoàn ti
 });
 
 test('trang thanh toán bắt tích đồng ý, và từ điển nói đúng điều đó', async () => {
-  const source = await fs.readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  const source = await fs.readFile(path.join(root, 'public', 'app.js'), 'utf8') + '\n' + await fs.readFile(path.join(root, 'public', 'checkout.js'), 'utf8');
   assert.ok(/name="acceptPolicy"/.test(source), 'form thanh toán phải có ô tích đồng ý');
   const vi = await fs.readFile(path.join(root, 'public', 'i18n.js'), 'utf8');
   assert.match(vi, /'cart\.agree': 'Tôi đã đọc .*hoàn tiền chỉ áp dụng theo các trường hợp nêu trong Chính sách hoàn tiền\.'/, 'câu đồng ý phải nói rõ hoàn tiền áp dụng theo chính sách');

@@ -37,9 +37,11 @@ const targetDir = dirFlag !== -1
 // The files Lighthouse named, plus admin.js: the panel is its own page, and
 // Lighthouse charges it ~4 KiB of whitespace and comments ("Minify JavaScript").
 // order-client.js is small but loaded on every page, so minify it too.
+// checkout.js/search.js/blog-cards.js are the lazily loaded app.js chunks —
+// same treatment, they are shipped JS on the critical interaction path.
 // related.js, format.js and the rest are smaller and are not on the critical path
 // of a storefront visit.
-const TARGETS = ["app.js", "i18n.js", "admin.js", "order-client.js", "hydrate-storefront.js"];
+const TARGETS = ["app.js", "checkout.js", "search.js", "blog-cards.js", "i18n.js", "admin.js", "order-client.js", "hydrate-storefront.js"];
 
 let saved = 0;
 for (const name of TARGETS) {

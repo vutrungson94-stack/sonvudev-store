@@ -124,7 +124,7 @@ không, đừng đụng.
   **không** trở thành dependency, mà được gọi qua `npx` ở phiên bản ghim. Bề mặt
   dependency của storefront không đổi, và gate license giữ nguyên giá trị.
 
-### 3.3 Việc còn mở (P1) — tách `app.js`
+### 3.3 Tách `app.js` (đã xong 2026-12-06)
 
 `npm run lighthouse:check` báo: **21.493 byte trong 26.970 byte của `public/app.js`
 không chạy lúc tải trang**. Đó là luồng mua hàng, modal chi tiết sản phẩm, tìm
@@ -138,6 +138,13 @@ riêng: tách theo ranh giới hành vi, giữ nguyên hợp đồng `/?buy=`, v
 **Tiêu chí nghiệm thu:** `unused-javascript` của first-party = 0 KB,
 `test/purchase-link-contract.test.js` và toàn bộ test vẫn xanh, và luồng mua được
 kiểm thử tay trên staging trước khi đưa lên `main`.
+
+**Đã thi công 2026-12-06** theo `docs/CHANGE-PLAN-2026-12-06-APPJS-SPLIT.md`:
+core giữ lưới/tìm kiếm cơ bản, ba chunk nạp lười (`checkout.js`, `search.js`,
+`blog-cards.js`) qua stub tại `window.__svdChunks`, version bằng loader hash.
+Kiểm chứng: full suite xanh, click-through trên artefact (mua, `?buy=`,
+free→`/free`, gợi ý tìm kiếm, thẻ blog khi cuộn) không lỗi console,
+`lighthouse:check` hết cảnh báo unused-JS của first-party.
 
 ### 3.4 Đã xong trong đợt 2026-11-12
 

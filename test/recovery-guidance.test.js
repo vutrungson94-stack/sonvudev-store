@@ -17,7 +17,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => fs.readFileSync(path.join(root, 'public', p), 'utf8');
 
 test('biểu mẫu thanh toán nói trước khi khách trả tiền', async () => {
-  const source = read('app.js');
+  const source = read('app.js') + '\n' + read('checkout.js');
   assert.ok(source.includes("T('cart.safety')"), 'form phải có dòng bảo đảm về mất mạng');
   // It has to sit on the form, not after it: once the money has moved the buyer
   // has already left the page and the line is worth nothing.
@@ -27,7 +27,7 @@ test('biểu mẫu thanh toán nói trước khi khách trả tiền', async () 
 });
 
 test('khối mã tra cứu nói rõ phải lưu lại', async () => {
-  const source = read('app.js');
+  const source = read('app.js') + '\n' + read('checkout.js');
   assert.ok(source.includes("T('order.keepCode')"), 'phải giải thích vì sao cần giữ mã');
   assert.ok(source.includes('/lookup?order='), 'phải có link tra cứu mang sẵn mã đơn');
   // The id belongs in the link, not just in prose: a buyer who has to read it

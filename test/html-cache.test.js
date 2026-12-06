@@ -82,8 +82,8 @@ test('build hashes the hydration loader over itself and the two scripts it loads
   const build = await fs.readFile(new URL('../scripts/build-web.mjs', import.meta.url), 'utf8');
   assert.match(build, /const loaderKey = '\/hydrate-storefront\.js';/,
     'build must name the hydration loader');
-  assert.match(build, /const loaderParts = \[loaderKey, '\/i18n\.js', '\/app\.js'\]/,
-    'loader version must cover both scripts it loads');
+  assert.match(build, /const loaderParts = \[loaderKey, '\/i18n\.js', '\/app\.js', '\/checkout\.js', '\/blog-cards\.js', '\/search\.js'\]/,
+    'loader version must cover the scripts it loads and the lazy chunks app.js loads');
   assert.match(build, /assetManifest\[loaderKey\] = createHash\('sha256'\)/,
     'loader manifest entry must become the combined hash');
 });

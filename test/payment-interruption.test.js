@@ -81,7 +81,7 @@ test('3. Đang chuyển khoản, app ngân hàng treo: chỉ ra việc nằm ở
 });
 
 test('4. Mất mạng giữa lúc gọi checkout: form nói đơn vẫn còn, thử lại được', () => {
-  const source = read('app.js');
+  const source = read('app.js') + '\n' + read('checkout.js');
   // The buyer must be able to retry without being told they would be charged
   // twice, and without losing an order that already exists.
   assert.ok(source.includes("T('cart.errNetwork')"), 'phải có thông báo riêng cho mất mạng');

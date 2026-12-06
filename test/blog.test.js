@@ -377,7 +377,7 @@ test('homepage đọc /blog.json theo cấu trúc JSON Feed, không theo mảng'
   // /blog.json từng đổi sang JSON Feed ({ title, items: [...] }) khiến homepage
   // vỡ: app.js coi phản hồi là mảng, posts.filter ném TypeError và trang hiện
   // "Không thể tải bài viết." — fix: đọc data.items + extension đa ngữ.
-  const src = await fs.readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const src = await fs.readFile(new URL('../public/blog-cards.js', import.meta.url), 'utf8');
   assert.match(src, /data\.items/, 'homepage phải đọc mảng items của JSON Feed');
   assert.match(src, /post\._titleVi/, 'homepage phải đọc extension field _titleVi cho tiếng Việt');
   assert.match(src, /post\._titleEn/, 'homepage phải đọc extension field _titleEn cho tiếng Anh');
