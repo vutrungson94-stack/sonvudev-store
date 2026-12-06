@@ -108,8 +108,10 @@ test('job chỉ chạy trên nhánh đang phục vụ, và có giới hạn th�
   // the deprecation warnings — but if versions silently shrink back to one,
   // this diffing back to a single tested version is exactly what happened
   // before, so the guard keeps demanding the full list.
-  assert.match(yaml, /matrix:[\s\S]*node-version:\s*\['22',\s*'24'\]/,
-    'ma trận Node 22/24 phải còn — production chạy 22 và package.json cho phép cài 24; teo về một version là mất kiểm chứng');
+  assert.match(yaml, /node-version:\s*'22'/,
+    'Node 22 (production) phải còn được kiểm chứng — gates, coverage và e2e/axe chạy trên 22');
+  assert.match(yaml, /node-version:\s*\['24'\][\s\S]*shard:\s*\[0,\s*1,\s*2,\s*3\]/,
+    'Node 24 phải còn được kiểm chứng qua ma trận shard của test thường; teo về một version là mất kiểm chứng');
 });
 
 test('không job nào có thể bỏ qua lỗi để báo xanh', async () => {
@@ -135,7 +137,7 @@ test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo
   // sync-catalog: the SEO gate has to audit a site whose catalogue/price was
   // already pushed to Supabase and whose edge cache was purged. Accepting the
   // extra job keeps the original GCP guarantee intact instead of weakening it.
-  assert.match(yaml, /needs:\s*\[checks, deploy-fly, deploy-worker, deploy-gcp(?:, sync-catalog)?\]/,
+  assert.match(yaml, /needs:\s*\[gates, test-coverage, test-plain, e2e-axe, deploy-fly, deploy-worker, deploy-gcp, sync-catalog\]/,
     'deployed-site phải đợi cả GCP (và sync-catalog), nếu không seo:check có thể audit sha cũ');
   assert.doesNotMatch(yaml, /34\.59\.167\.197/, 'IP thật không được gõ vào workflow');
 });

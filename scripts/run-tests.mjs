@@ -51,6 +51,29 @@ if (!found.length) {
 
 const extra = process.argv.slice(2);
 
+// Optional stride sharding for CI: --shard=i/n keeps every n-th file (sorted
+// order above, so shards are deterministic and disjoint; their union is the
+// whole suite). Used by the Node 24 plain-test job in checks.yml, which runs
+// four shards in parallel instead of one long leg. Coverage keeps running
+// unsharded on Node 22, where the thresholds gate is measured.
+const shardArg = extra.find((arg) => arg.startsWith('--shard='));
+let testFiles = found;
+if (shardArg) {
+  const m = shardArg.match(/^--shard=(\d+)\/(\d+)$/);
+  const total = m ? Number(m[2]) : 0;
+  const index = m ? Number(m[1]) : -1;
+  if (!m || total < 1 || index < 0 || index >= total) {
+    console.error(`[test] FAIL: --shard phải có dạng i/n với 0 <= i < n, nhận: ${shardArg}`);
+    process.exit(1);
+  }
+  extra.splice(extra.indexOf(shardArg), 1);
+  testFiles = found.filter((_, i) => i % total === index);
+  if (!testFiles.length) {
+    console.error(`[test] FAIL: shard ${index}/${total} không có file test nào`);
+    process.exit(1);
+  }
+}
+
 // Node's test runner defaults to one worker per reported CPU, and every file here
 // boots an Express server and shells out to build/audit at least once. On a 16 GB
 // developer machine with a browser open that is enough to exhaust the heap: the run
@@ -83,7 +106,7 @@ const heap = process.env.TEST_HEAP || '768';
 // past with the other output and is gone by the time anyone scrolls back.
 const result = spawnSync(
   process.execPath,
-  ['--test', `--test-concurrency=${concurrency}`, `--max-old-space-size=${heap}`, ...extra, ...found],
+  ['--test', `--test-concurrency=${concurrency}`, `--max-old-space-size=${heap}`, ...extra, ...testFiles],
   { stdio: ['inherit', 'inherit', 'pipe'], cwd: root, maxBuffer: 64 * 1024 * 1024 },
 );
 
@@ -96,7 +119,7 @@ try {
 } catch { /* a read-only checkout must not turn a green suite red over a log file */ }
 
 if (result.status !== 0) {
-  console.error(`\n[test] FAIL — ${found.length} file test, exit=${result.status ?? 'signal ' + result.signal}.`);
+  console.error(`\n[test] FAIL — ${testFiles.length} file test, exit=${result.status ?? 'signal ' + result.signal}.`);
   console.error('[test] stderr của worker đã lưu ở logs/test-stderr.log.');
   if (stderr.trim()) {
     // The tail rather than the whole thing: the first lines of a long run are the

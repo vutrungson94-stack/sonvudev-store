@@ -28,10 +28,14 @@ ENV NODE_ENV=production
 ENV GIT_COMMIT=$GIT_COMMIT
 RUN addgroup -S app && adduser -S app -G app
 # Chỉ artifact được đưa vào image: cùng thứ render.yaml startCommand dùng.
+# Runtime deps are installed from the artifact lockfile BEFORE the artifact
+# copy: the copy changes on every commit, so installing after it re-ran
+# `npm ci` on every deploy (~50s on the VM). With the manifests copied first,
+# an unchanged lockfile hits the layer cache and only the copy reruns.
+COPY --from=build /app/publish-output/node/package.json /app/package.json
+COPY --from=build /app/publish-output/node/package-lock.json /app/package-lock.json
+RUN npm ci --omit=dev --ignore-scripts
 COPY --from=build --chown=app:app /app/publish-output/node/ ./
-# Artifact không kèm node_modules (build-web.mjs chỉ copy source). Cài runtime
-# deps từ lockfile đã có trong artifact, rồi chạy bằng user không-root.
-RUN npm ci --omit=dev --ignore-scripts && chown -R app:app /app
 # Không có Supabase → tiến trình ghi data/*.json và logs/*.log dưới /app; tạo
 # sẵn và trao quyền cho user app để không chết EACCES ở lần ghi đầu tiên.
 # .dockerignore vẫn giữ dữ liệu thật ngoài image.

@@ -34,20 +34,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    # Two Node versions: what production runs (22) and the current release
-    # (24). package.json invites an operator to install either, so both have
-    # to pass here rather than on a user's machine. Node 20 was the original
-    # floor and was dropped from CI to silence the deprecation warnings;
-    # removing it from the matrix is the last gate that still says so.
-    #
-    # A matrix line lost its indentation once and closed this workflow for
-    # every Node version at once: two identical keys at column 0, and GitHub
-    # refused to start a run. Keep the eight spaces.
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: ['22', '24']
+  # Quick gates + build on the production Node version. Split out of the old
+  # matrix `checks` job (2026-12-06) so the slow full-suite legs no longer
+  # carry every sequential gate step inside them.
+  gates:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -66,14 +56,12 @@ jobs:
       SUPABASE_URL: ''
       SUPABASE_SERVICE_ROLE_KEY: ''
 
-    name: node ${{ matrix.node-version }}
-
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: '22'
           cache: npm
 
       # The lockfile is committed and npm ci is the install. A range in package.json
@@ -155,76 +143,6 @@ jobs:
       - name: service catalog
         run: npm run catalog:check
 
-      # The suite runs once per Node version, not twice: Node 24 runs the plain
-      # suite, Node 22 (production) runs it under coverage below, which is a
-      # superset of the plain run plus the thresholds gate. Running both steps
-      # on both legs executed the whole suite four times per push for no extra
-      # signal — the legs were the longest jobs in the workflow.
-      - name: test
-        if: matrix.node-version == '24'
-        run: npm test
-
-      # Coverage is a gate, not a report: the thresholds are the lowest the
-      # project will accept, and a drop below them is a red build. The numbers
-      # they were set against (lines 89.3%, branches 73.2%, functions 81.5%) are
-      # recorded here so the next person knows what "normal" is and does not
-      # raise the bar by guessing.
-      - name: coverage
-        if: matrix.node-version == '22'
-        run: npm run coverage
-
-      # The shop as a buyer meets it: boot a real server, create a product,
-      # place an order, read it back. Unit tests cannot catch a route that
-      # compiles and then 500s on the one field the checkout needs.
-      - name: e2e purchase flow
-        run: npm run e2e:check
-
-      # The runner image can ship Chrome 157 with ChromeDriver 158 — or the other
-      # way around — and @axe-core/cli refuses to start on a mismatched pair.
-      # Installing only the driver, at the exact version of the Chrome the image
-      # already ships, keeps the browser that the runner tests and avoids a
-      # downloaded Chrome build that exits on start.
-      - name: install ChromeDriver matching the runner Chrome
-        if: matrix.node-version == '22'
-        run: |
-          set -euo pipefail
-          CHROME_BIN=/usr/bin/google-chrome-stable
-          # Ask the package database instead of running Chrome: a broken browser
-          # would make `chrome --version` fail, and with pipefail that aborted the
-          # whole step before any diagnostic was printed.
-          CHROME_PACKAGE=""
-          if ! CHROME_PACKAGE="$(dpkg-query -W -f='${Package} ${Version}' google-chrome-stable 2>/dev/null)"; then
-            CHROME_PACKAGE=""
-          fi
-          echo "installed package: ${CHROME_PACKAGE:-none}"
-          CHROME_VERSION="$(printf '%s' "$CHROME_PACKAGE" | sed -n 's/^[^ ]* \([0-9][0-9.]*\)-[0-9][0-9.]*$/\1/p')"
-          if [ -z "$CHROME_VERSION" ] && [ -x "$CHROME_BIN" ]; then
-            CHROME_RAW=""
-            if ! CHROME_RAW="$("$CHROME_BIN" --version 2>&1)"; then
-              CHROME_RAW=""
-            fi
-            echo "chrome --version: ${CHROME_RAW:-none}"
-            CHROME_VERSION="$(printf '%s' "$CHROME_RAW" | sed -n 's/.* \([0-9][0-9.]*\)$/\1/p')"
-          fi
-          echo "runner Chrome version: ${CHROME_VERSION:-unknown}"
-          test -n "$CHROME_VERSION"
-          npx --yes @puppeteer/browsers@3.2.7 install "chromedriver@$CHROME_VERSION" --path "$RUNNER_TEMP/browsers"
-          DRIVER_BIN="$(find "$RUNNER_TEMP/browsers/chromedriver" -type f -name chromedriver | head -1)"
-          test -x "$DRIVER_BIN"
-          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
-          echo "CHROMEDRIVER_PATH=$DRIVER_BIN" >> "$GITHUB_ENV"
-
-      # axe-core against the rendered fixture shop. One Node leg is enough: the
-      # page does not change between Node 22 and 24, and a second identical scan
-      # only doubles the wall clock. AXE_REQUIRE_CHROME makes a missing browser a
-      # failure instead of a silent skip — a gate that inspects nothing and
-      # reports green is the failure this repository keeps undoing.
-      - name: axe accessibility
-        if: matrix.node-version == '22'
-        env:
-          AXE_REQUIRE_CHROME: '1'
-        run: npm run axe:check
-
       # The build runs the audit again on purpose: it is what actually ships, and
       # the packaging step is the last moment a missing required file is cheap to
       # notice.
@@ -254,7 +172,7 @@ jobs:
       # byte-identical across the three legs, and a pull request has nothing to
       # deploy and so nothing to trace.
       - name: publish build report to the job summary
-        if: always() && github.ref == 'refs/heads/main' && matrix.node-version == '24'
+        if: always() && github.ref == 'refs/heads/main'
         run: |
           {
             echo "### Báo cáo build"
@@ -277,15 +195,195 @@ jobs:
             find publish-output/node -type f | sed "s|^publish-output/node/||" | sort | head -100
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-
   # Repo -> Supabase catalogue sync on every main push, the same way Fly and
   # Render deploy on push. Without this, a price edit in data/products.json
   # (a product set to 0/free, for example) reaches the code but not the runtime
   # store: the website and /merchant-feed.tsv keep quoting the old price until
   # someone remembers to run ops:catalog:apply by hand. On pull requests the
   # job is a no-op so the gate graph stays green; only main mutates live data.
+
+  # Full suite under coverage on the production Node version (the thresholds
+  # gate). This is the one leg that still runs the whole suite in one go:
+  # coverage must be measured over the whole suite to be meaningful, and
+  # merging per-shard coverage without a new dependency is not worth it.
+  test-coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      APP_URL: https://ci-fixture.example
+      SUPPORT_EMAIL: support@ci-fixture.example
+      BRAND_NAME: SonVuDev
+      BRAND_DESCRIPTION: Công cụ và tiện ích phần mềm cho doanh nghiệp và cá nhân tại Việt Nam.
+      BANK_BIN: '970436'
+      EMAIL_FROM: 'SonVuDev <no-reply@ci-fixture.example>'
+      # Secrets are never available to a pull request from a fork, and no check
+      # here may reach the network with one. These exist so a stray default can
+      # never turn a lint run into a real email or a real IndexNow ping.
+      RESEND_API_KEY: ''
+      INDEXNOW_KEY: ''
+      SUPABASE_URL: ''
+      SUPABASE_SERVICE_ROLE_KEY: ''
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      # The lockfile is committed and npm ci is the install. A range in package.json
+      # that resolved differently this week than last week is not something a
+      # passing build should depend on.
+      - name: install
+        run: npm ci
+
+      # Coverage is a gate, not a report: the thresholds are the lowest the
+      # project will accept, and a drop below them is a red build. The numbers
+      # they were set against (lines 89.3%, branches 73.2%, functions 81.5%) are
+      # recorded here so the next person knows what "normal" is and does not
+      # raise the bar by guessing.
+      - name: coverage
+        if: matrix.node-version == '22'
+        run: npm run coverage
+
+  # Plain suite on Node 24, sharded by test file across four parallel legs
+  # (scripts/run-tests.mjs --shard=i/4). Union of the shards is the full
+  # suite; Node 22 coverage above already runs every test too, so 24 is the
+  # compatibility leg, not a second coverage leg.
+  test-plain:
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['24']
+        shard: [0, 1, 2, 3]
+    name: test-plain (${{ matrix.shard }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      APP_URL: https://ci-fixture.example
+      SUPPORT_EMAIL: support@ci-fixture.example
+      BRAND_NAME: SonVuDev
+      BRAND_DESCRIPTION: Công cụ và tiện ích phần mềm cho doanh nghiệp và cá nhân tại Việt Nam.
+      BANK_BIN: '970436'
+      EMAIL_FROM: 'SonVuDev <no-reply@ci-fixture.example>'
+      # Secrets are never available to a pull request from a fork, and no check
+      # here may reach the network with one. These exist so a stray default can
+      # never turn a lint run into a real email or a real IndexNow ping.
+      RESEND_API_KEY: ''
+      INDEXNOW_KEY: ''
+      SUPABASE_URL: ''
+      SUPABASE_SERVICE_ROLE_KEY: ''
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      # The lockfile is committed and npm ci is the install. A range in package.json
+      # that resolved differently this week than last week is not something a
+      # passing build should depend on.
+      - name: install
+        run: npm ci
+
+      # The suite runs once per Node version, not twice: Node 24 runs the plain
+      # suite, Node 22 (production) runs it under coverage below, which is a
+      # superset of the plain run plus the thresholds gate. Running both steps
+      # on both legs executed the whole suite four times per push for no extra
+      # signal — the legs were the longest jobs in the workflow.
+      - name: test
+        if: matrix.node-version == '24'
+        run: npm test -- --shard=${{ matrix.shard }}/4
+
+  # End-to-end purchase flow + axe scan, on the production Node version.
+  # Independent of the unit suite, so it runs beside it instead of after it.
+  e2e-axe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      APP_URL: https://ci-fixture.example
+      SUPPORT_EMAIL: support@ci-fixture.example
+      BRAND_NAME: SonVuDev
+      BRAND_DESCRIPTION: Công cụ và tiện ích phần mềm cho doanh nghiệp và cá nhân tại Việt Nam.
+      BANK_BIN: '970436'
+      EMAIL_FROM: 'SonVuDev <no-reply@ci-fixture.example>'
+      # Secrets are never available to a pull request from a fork, and no check
+      # here may reach the network with one. These exist so a stray default can
+      # never turn a lint run into a real email or a real IndexNow ping.
+      RESEND_API_KEY: ''
+      INDEXNOW_KEY: ''
+      SUPABASE_URL: ''
+      SUPABASE_SERVICE_ROLE_KEY: ''
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      # The lockfile is committed and npm ci is the install. A range in package.json
+      # that resolved differently this week than last week is not something a
+      # passing build should depend on.
+      - name: install
+        run: npm ci
+      # The shop as a buyer meets it: boot a real server, create a product,
+      # place an order, read it back. Unit tests cannot catch a route that
+      # compiles and then 500s on the one field the checkout needs.
+      - name: e2e purchase flow
+        run: npm run e2e:check
+      # The runner image can ship Chrome 157 with ChromeDriver 158 — or the other
+      # way around — and @axe-core/cli refuses to start on a mismatched pair.
+      # Installing only the driver, at the exact version of the Chrome the image
+      # already ships, keeps the browser that the runner tests and avoids a
+      # downloaded Chrome build that exits on start.
+      - name: install ChromeDriver matching the runner Chrome
+        run: |
+          set -euo pipefail
+          CHROME_BIN=/usr/bin/google-chrome-stable
+          # Ask the package database instead of running Chrome: a broken browser
+          # would make `chrome --version` fail, and with pipefail that aborted the
+          # whole step before any diagnostic was printed.
+          CHROME_PACKAGE=""
+          if ! CHROME_PACKAGE="$(dpkg-query -W -f='${Package} ${Version}' google-chrome-stable 2>/dev/null)"; then
+            CHROME_PACKAGE=""
+          fi
+          echo "installed package: ${CHROME_PACKAGE:-none}"
+          CHROME_VERSION="$(printf '%s' "$CHROME_PACKAGE" | sed -n 's/^[^ ]* \([0-9][0-9.]*\)-[0-9][0-9.]*$/\1/p')"
+          if [ -z "$CHROME_VERSION" ] && [ -x "$CHROME_BIN" ]; then
+            CHROME_RAW=""
+            if ! CHROME_RAW="$("$CHROME_BIN" --version 2>&1)"; then
+              CHROME_RAW=""
+            fi
+            echo "chrome --version: ${CHROME_RAW:-none}"
+            CHROME_VERSION="$(printf '%s' "$CHROME_RAW" | sed -n 's/.* \([0-9][0-9.]*\)$/\1/p')"
+          fi
+          echo "runner Chrome version: ${CHROME_VERSION:-unknown}"
+          test -n "$CHROME_VERSION"
+          npx --yes @puppeteer/browsers@3.2.7 install "chromedriver@$CHROME_VERSION" --path "$RUNNER_TEMP/browsers"
+          DRIVER_BIN="$(find "$RUNNER_TEMP/browsers/chromedriver" -type f -name chromedriver | head -1)"
+          test -x "$DRIVER_BIN"
+          echo "CHROME_PATH=$CHROME_BIN" >> "$GITHUB_ENV"
+          echo "CHROMEDRIVER_PATH=$DRIVER_BIN" >> "$GITHUB_ENV"
+      # axe-core against the rendered fixture shop. One Node leg is enough: the
+      # page does not change between Node 22 and 24, and a second identical scan
+      # only doubles the wall clock. AXE_REQUIRE_CHROME makes a missing browser a
+      # failure instead of a silent skip — a gate that inspects nothing and
+      # reports green is the failure this repository keeps undoing.
+      - name: axe accessibility
+        env:
+          AXE_REQUIRE_CHROME: '1'
+        run: npm run axe:check
+
   sync-catalog:
-    needs: [checks, deploy-fly, deploy-gcp]
+    needs: [gates, test-coverage, test-plain, e2e-axe, deploy-fly, deploy-gcp]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Render is the source of truth for the admin token: rotate-admin-token.yml
@@ -350,7 +448,7 @@ jobs:
   # on ordinary pushes and made the deployed-site gate wait for a sha that
   # could never land on the origin actually serving the apex.
   deploy-fly:
-    needs: checks
+    needs: [gates, test-coverage, test-plain, e2e-axe]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -390,7 +488,7 @@ jobs:
   # and the cache purge use; wiring the deploy into the job graph is what was
   # missing. ORIGINS stays a Worker secret in Cloudflare and survives deploys.
   deploy-worker:
-    needs: checks
+    needs: [gates, test-coverage, test-plain, e2e-axe]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -438,7 +536,7 @@ jobs:
   # the SSH material lives in GitHub Secrets and the VM has a NOPASSWD sudoers
   # entry for this one script.
   deploy-gcp:
-    needs: checks
+    needs: [gates, test-coverage, test-plain, e2e-axe]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -479,7 +577,7 @@ jobs:
   # reported as a failure against it. The Worker is in the dependency chain too:
   # without it the purge and the SEO audit would measure a stale edge script.
   deployed-site:
-    needs: [checks, deploy-fly, deploy-worker, deploy-gcp, sync-catalog]
+    needs: [gates, test-coverage, test-plain, e2e-axe, deploy-fly, deploy-worker, deploy-gcp, sync-catalog]
     runs-on: ubuntu-24.04
     # 20, not 12: the poll loop below may wait up to 15 minutes for the deploy
     # to land, and a 12-minute job timeout killed it at attempt 67/90 while the
@@ -605,7 +703,7 @@ jobs:
   # The live site is checked by the `deployed-site` job; the two together cover
   # "the page is good" and "the live site is the page".
   lighthouse:
-    needs: [checks]
+    needs: [gates, test-coverage, test-plain, e2e-axe]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
@@ -683,7 +781,7 @@ jobs:
   # host is confirmed to be serving this commit, so a tag means "this was
   # deployed", not "this was committed".
   release-tag:
-    needs: [checks, deployed-site]
+    needs: [gates, test-coverage, test-plain, e2e-axe, deployed-site]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
