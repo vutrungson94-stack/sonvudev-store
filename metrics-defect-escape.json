@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T11:30:35.820Z",
+  "generatedAt": "2026-12-06T11:15:11.633Z",
   "status": "unknown",
   "source": "no defect tracker; commit subjects are not a measurement",
   "productionDefects": null,
@@ -10,9 +10,9 @@
   "withinThreshold": null,
   "proxy": {
     "basis": "git commit subjects: ^(fix|hotfix|bug): vs ^test:",
-    "productionDefects": 0,
-    "caughtDefects": 0,
-    "escapeRate": null,
+    "productionDefects": 79,
+    "caughtDefects": 2,
+    "escapeRate": 0.9753086419753086,
     "warning": "proxy only — a commit message is not a defect record"
   }
 }

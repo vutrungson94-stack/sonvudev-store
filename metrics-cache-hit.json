@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T11:30:40.528Z",
+  "generatedAt": "2026-12-06T11:15:13.954Z",
   "origin": "https://sonvudev.com",
   "samples": 3,
   "hitRate": 0.667,
@@ -16,24 +16,24 @@
       "path": "/",
       "readings": [
         {
-          "cache": "MISS",
+          "cache": "DYNAMIC",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b84569cb6bb4-SJC",
+          "ray": "a65adf12fe3052ff-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b8512c726bb4-SJC",
+          "ray": "a65adf153a0f52ff-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b8518d546bb4-SJC",
+          "ray": "a65adf157a6b52ff-SEA",
           "status": 200
         }
       ]
@@ -42,24 +42,24 @@
       "path": "/en/",
       "readings": [
         {
-          "cache": "MISS",
+          "cache": "DYNAMIC",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b851ddd96bb4-SJC",
+          "ray": "a65adf15bac752ff-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b854cc336bb4-SJC",
+          "ray": "a65adf172dbb52ff-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b8550cbb6bb4-SJC",
+          "ray": "a65adf176e3452ff-SEA",
           "status": 200
         }
       ]
@@ -71,21 +71,21 @@
           "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=31536000",
-          "ray": "a652b8554d5d6bb4-SJC",
+          "ray": "a65adf178e7152ff-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a652b857eaf06bb4-SJC",
+          "ray": "a65adf19597452ff-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a652b8581b686bb4-SJC",
+          "ray": "a65adf1979d052ff-SEA",
           "status": 200
         }
       ]
@@ -97,21 +97,21 @@
           "cache": "DYNAMIC",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b8584be26bb4-SJC",
+          "ray": "a65adf19aa3852ff-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b85ad91f6bb4-SJC",
+          "ray": "a65adf1bdec352ff-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a652b85b09756bb4-SJC",
+          "ray": "a65adf1c1f9952ff-SEA",
           "status": 200
         }
       ]
