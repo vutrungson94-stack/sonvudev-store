@@ -19,6 +19,7 @@
 // its own worker pool, so Node keeps the per-file isolation it already does —
 // this file only bounds the pool and owns the reporting around it.
 import { spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,11 +52,16 @@ if (!found.length) {
 
 const extra = process.argv.slice(2);
 
-// Optional stride sharding for CI: --shard=i/n keeps every n-th file (sorted
-// order above, so shards are deterministic and disjoint; their union is the
-// whole suite). Used by the Node 24 plain-test job in checks.yml, which runs
-// four shards in parallel instead of one long leg. Coverage keeps running
-// unsharded on Node 22, where the thresholds gate is measured.
+// Optional sharding for CI: --shard=i/n keeps one balanced slice of the
+// suite (union of the shards is the whole suite). Used by the Node 24 plain
+// job and the Node 22 coverage legs in checks.yml.
+//
+// Assignment is LPT by file size (largest first onto the currently-lightest
+// shard), not alphabetical stride: stride concentrated every slow
+// server-booting suite in the last shard (2026-12-06: shard 3 took 129s
+// against shard 2's 16s), so the "parallel" suite was gated by one serial
+// leg. File size is only a proxy for duration, but it is deterministic,
+// offline, and it beat stride every time it was measured.
 const shardArg = extra.find((arg) => arg.startsWith('--shard='));
 let testFiles = found;
 if (shardArg) {
@@ -67,7 +73,19 @@ if (shardArg) {
     process.exit(1);
   }
   extra.splice(extra.indexOf(shardArg), 1);
-  testFiles = found.filter((_, i) => i % total === index);
+  const sized = found.map((file) => {
+    let bytes = 0;
+    try { bytes = statSync(file).size; } catch { /* an unreadable file sizes as 0 and still runs */ }
+    return { file, bytes };
+  }).sort((a, b) => b.bytes - a.bytes || (a.file < b.file ? -1 : 1));
+  const buckets = Array.from({ length: total }, () => ({ files: [], bytes: 0 }));
+  for (const item of sized) {
+    let lightest = buckets[0];
+    for (const bucket of buckets) if (bucket.bytes < lightest.bytes) lightest = bucket;
+    lightest.files.push(item.file);
+    lightest.bytes += item.bytes;
+  }
+  testFiles = buckets[index].files.sort();
   if (!testFiles.length) {
     console.error(`[test] FAIL: shard ${index}/${total} không có file test nào`);
     process.exit(1);

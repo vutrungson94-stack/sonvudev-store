@@ -130,6 +130,7 @@
   },
   "devDependencies": {
     "@expo-google-fonts/space-grotesk": "^0.4.1",
+    "c8": "^12.0.0",
     "esbuild": "^0.28.2",
     "pureimage": "^0.4.20"
   }

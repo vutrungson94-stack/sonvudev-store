@@ -77,7 +77,16 @@ test('bước kiểm tra site vẫn chạy seo:check với secret, không tự g
   // this rule. The Lighthouse job starts the packaged artifact on 127.0.0.1
   // and measures it there, because a runner on another continent measures the
   // network rather than the page.
-  const RESERVED = /\.(example|test|invalid|localhost)\b|^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])([:/]|$)/;
+  //
+  // The direct origins (Fly, Render) are exempt for the same reason the
+  // loopback is: they are not a default for APP_URL but permanent addresses
+  // of this shop (the Fly app is named in deploy-fly as `-a sonvudev-store`;
+  // the Render service answers on its own service hostname), and neither
+  // changes when the apex domain does. deployed-site polls them beside the
+  // apex since run 47654560816, when the balancer's Render preference held
+  // the apex on the parent commit for 17 minutes while Fly already served
+  // the new one; the Render direct URL appears only in failure diagnostics.
+  const RESERVED = /\.(example|test|invalid|localhost)\b|^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]|sonvudev-store\.fly\.dev|sonvudev-store\.onrender\.com)([:/]|$)/;
   for (const found of noHardcodedHost.match(/https?:\/\/[^\s'"`]+/gi) || []) {
     // A template placeholder is not an address. The guard step's own error
     // message contains `https://<domain-cua-ban>` to show where the value comes
@@ -112,6 +121,14 @@ test('job chỉ chạy trên nhánh đang phục vụ, và có giới hạn th�
     'Node 22 (production) phải còn được kiểm chứng — gates, coverage và e2e/axe chạy trên 22');
   assert.match(yaml, /node-version:\s*\['24'\][\s\S]*shard:\s*\[0,\s*1,\s*2,\s*3\]/,
     'Node 24 phải còn được kiểm chứng qua ma trận shard của test thường; teo về một version là mất kiểm chứng');
+  // Coverage is sharded too (single leg was 3m11s, the only CPU job over
+  // 3 minutes): four V8 legs + a merge job holding the same 70/60/70 floors
+  // on the merged total. Losing the merge or the floors would silently turn
+  // the thresholds gate into four unmeasured runs.
+  assert.match(yaml, /NODE_V8_COVERAGE/, 'mỗi leg coverage phải xuất V8 coverage để merge');
+  assert.match(yaml, /coverage-merge:/, 'phải có job merge coverage với ngưỡng trên tổng đã gộp');
+  assert.match(yaml, /--check-coverage --lines 70 --branches 60 --functions 70/,
+    'ngưỡng coverage 70/60/70 phải giữ nguyên sau khi shard');
 });
 
 test('không job nào có thể bỏ qua lỗi để báo xanh', async () => {
@@ -133,11 +150,19 @@ test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo
   assert.match(yaml, /secrets\.GCP_VM_IP/, 'IP VM chỉ được đọc từ Secret');
   assert.match(yaml, /secrets\.GCP_VM_USER/, 'user VM chỉ được đọc từ Secret');
   assert.match(yaml, /sudo \/opt\/sonvudev\/deploy-latest\.sh/, 'job phải gọi script deploy có sẵn trên VM');
+  // Single-flight + container verification (run 47654560816): cron and CI
+  // raced the builder cache ("unknown parent image ID"), and the retry went
+  // green in 6s on the already-current skip while the container served the
+  // old commit. Removing either guard reopens both failure shapes.
+  assert.match(yaml, /flock -n \/tmp\/sonvudev-deploy\.lock/,
+    'deploy GCP phải khóa đơn luồng với cron/prune trên VM');
+  assert.match(yaml, /GIT_COMMIT=/,
+    'phải verify container GIT_COMMIT sau deploy — skip rebuild im lặng là xanh giả');
   // deployed-site must wait for every deploy, and since 2026-12-01 also for
   // sync-catalog: the SEO gate has to audit a site whose catalogue/price was
   // already pushed to Supabase and whose edge cache was purged. Accepting the
   // extra job keeps the original GCP guarantee intact instead of weakening it.
-  assert.match(yaml, /needs:\s*\[gates, test-coverage, test-plain, e2e-axe, deploy-fly, deploy-worker, deploy-gcp, sync-catalog\]/,
+  assert.match(yaml, /needs:\s*\[gates, coverage-merge, test-plain, e2e-axe, deploy-fly, deploy-worker, deploy-gcp, sync-catalog\]/,
     'deployed-site phải đợi cả GCP (và sync-catalog), nếu không seo:check có thể audit sha cũ');
   assert.doesNotMatch(yaml, /34\.59\.167\.197/, 'IP thật không được gõ vào workflow');
 });

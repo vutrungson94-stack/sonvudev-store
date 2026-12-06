@@ -203,10 +203,20 @@ jobs:
   # job is a no-op so the gate graph stays green; only main mutates live data.
 
   # Full suite under coverage on the production Node version (the thresholds
-  # gate). This is the one leg that still runs the whole suite in one go:
-  # coverage must be measured over the whole suite to be meaningful, and
-  # merging per-shard coverage without a new dependency is not worth it.
+  # gate), sharded like the plain suite (2026-12-06: the single-leg coverage
+  # job was the only CPU job over 3 minutes, 3m11s, while its plain twin was
+  # already four parallel shards). Each leg writes V8 coverage
+  # (NODE_V8_COVERAGE); coverage-merge below folds the four dumps with c8 and
+  # enforces the same 70/60/70 floors on the MERGED total. Calibrated on one
+  # full local run: c8 reported 86.04/75.92/82.61 where Node's own reporter
+  # on the same execution reported 86.12/75.14/82.41 — the floors keep their
+  # meaning, the wall clock drops to the longest shard.
   test-coverage:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    name: test-coverage (${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -239,13 +249,62 @@ jobs:
       - name: install
         run: npm ci
 
-      # Coverage is a gate, not a report: the thresholds are the lowest the
-      # project will accept, and a drop below them is a red build. The numbers
-      # they were set against (lines 89.3%, branches 73.2%, functions 81.5%) are
-      # recorded here so the next person knows what "normal" is and does not
-      # raise the bar by guessing.
-      - name: coverage
-        run: npm run coverage
+      - name: test shard under V8 coverage
+        env:
+          NODE_V8_COVERAGE: ${{ github.workspace }}/coverage-v8
+        run: |
+          mkdir -p coverage-v8
+          node scripts/run-tests.mjs --shard=${{ matrix.shard }}/4
+
+      - name: pack coverage
+        run: tar -czf "v8-coverage-${{ matrix.shard }}.tar.gz" -C coverage-v8 .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v8-coverage-${{ matrix.shard }}
+          path: v8-coverage-${{ matrix.shard }}.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  # Merges the four V8 dumps and enforces the coverage floors on the total.
+  # The thresholds are the lowest the project will accept (lines 70, branches
+  # 60, functions 70 — the same floors Node's reporter enforced before the
+  # sharding, set against measured 86/75/82), and a drop below them is a red
+  # build. Retention is 1 day because the account artifact quota is shared
+  # (see the build-report comment in the gates job).
+  coverage-merge:
+    needs: [test-coverage]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v8-coverage-*
+          path: coverage-parts
+
+      - name: merge shards and enforce coverage floors
+        run: |
+          set -eu
+          mkdir -p coverage-flat
+          for d in coverage-parts/v8-coverage-*; do
+            name="$(basename "$d")"
+            mkdir -p "coverage-parts/$name-dir"
+            tar -xzf "$d"/*.tar.gz -C "coverage-parts/$name-dir"
+            for f in coverage-parts/$name-dir/coverage-*.json; do
+              cp "$f" "coverage-flat/$name-$(basename "$f")"
+            done
+          done
+          ./node_modules/.bin/c8 report --temp-directory coverage-flat --reporter=text-summary --check-coverage --lines 70 --branches 60 --functions 70 | tee coverage-summary.txt
+          { echo "### Coverage (merged shards)"; echo '```'; cat coverage-summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   # Plain suite on Node 24, sharded by test file across four parallel legs
   # (scripts/run-tests.mjs --shard=i/4). Union of the shards is the full
@@ -382,7 +441,7 @@ jobs:
         run: npm run axe:check
 
   sync-catalog:
-    needs: [gates, test-coverage, test-plain, e2e-axe, deploy-fly, deploy-gcp]
+    needs: [gates, coverage-merge, test-plain, e2e-axe, deploy-fly, deploy-gcp]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Render is the source of truth for the admin token: rotate-admin-token.yml
@@ -447,7 +506,7 @@ jobs:
   # on ordinary pushes and made the deployed-site gate wait for a sha that
   # could never land on the origin actually serving the apex.
   deploy-fly:
-    needs: [gates, test-coverage, test-plain, e2e-axe]
+    needs: [gates, coverage-merge, test-plain, e2e-axe]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -487,7 +546,7 @@ jobs:
   # and the cache purge use; wiring the deploy into the job graph is what was
   # missing. ORIGINS stays a Worker secret in Cloudflare and survives deploys.
   deploy-worker:
-    needs: [gates, test-coverage, test-plain, e2e-axe]
+    needs: [gates, coverage-merge, test-plain, e2e-axe]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -535,7 +594,7 @@ jobs:
   # the SSH material lives in GitHub Secrets and the VM has a NOPASSWD sudoers
   # entry for this one script.
   deploy-gcp:
-    needs: [gates, test-coverage, test-plain, e2e-axe]
+    needs: [gates, coverage-merge, test-plain, e2e-axe]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -555,19 +614,40 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
           chmod 600 ~/.ssh/gcp_ci
-          # Prune BEFORE the build, best-effort: the VM disk is 10GB
-          # (docs/THIRD-ORIGIN-GCP.md) and every deploy left a dangling image
-          # behind until run 47533638780 died mid-build with ENOSPC. This needs
-          # docker-group membership for the SSH user; a permission failure is
-          # warned about and must not block the deploy. Volumes are never
-          # pruned (the app data volume lives there). Builder cache is capped
-          # (--keep-storage 2GB, plain prune as fallback for older Docker) so
-          # an unchanged lockfile reuses layers instead of reinstalling from
-          # scratch on every deploy. The root-cron fallback
-          # runs deploy-latest.sh without this step — the same prune belongs
-          # at the top of that script on the VM (docs/THIRD-ORIGIN-GCP.md).
+          # Prune BEFORE the build, best-effort AND single-flight: the VM disk
+          # is 10GB (docs/THIRD-ORIGIN-GCP.md) and every deploy left a dangling
+          # image behind until run 47533638780 died mid-build with ENOSPC.
+          # Volumes are never pruned (the app data volume lives there). Builder
+          # cache is capped (--keep-storage 2GB, plain prune as fallback) so an
+          # unchanged lockfile reuses layers instead of reinstalling from
+          # scratch on every deploy.
+          #
+          # 2026-12-06 (run 47654560816): the 30-minute cron fallback and this
+          # job built at the same time, raced the builder cache and died with
+          # "unknown parent image ID"; the retry then went green in 6s because
+          # deploy-latest.sh skips when HEAD==origin even though the container
+          # still served the old commit. So prune and deploy both take
+          # /tmp/sonvudev-deploy.lock (exit 75 = locked -> retry here), and the
+          # step VERIFIES the running container GIT_COMMIT equals this commit
+          # before it may pass — a skipped rebuild is a loud failure, not a
+          # green lie. The VM-side stale guard (gcp-prune maintain) makes the
+          # rebuild actually happen; dispatch that workflow once to install it.
           ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
-            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af --keep-storage 2GB; then echo prune-ok; elif docker system prune -af; then echo prune-ok-plain; else echo "::warning::docker prune skipped (permission?), continuing"; fi; sudo /opt/sonvudev/deploy-latest.sh'
+            "$GCP_VM_USER@$GCP_VM_IP" '
+          df -h / | tail -1
+          if flock -n /tmp/sonvudev-deploy.lock docker system prune -af --keep-storage 2GB; then echo prune-ok; elif flock -n /tmp/sonvudev-deploy.lock docker system prune -af; then echo prune-ok-plain; else echo "::warning::prune skipped (deploy dang chay hoac thieu quyen docker), tiep tuc"; fi
+          deployed=""
+          for attempt in 1 2 3 4 5 6; do
+            sudo /opt/sonvudev/deploy-latest.sh; ec=$?
+            if [ $ec -eq 0 ]; then deployed=1; break; fi
+            if [ $ec -eq 75 ]; then echo "VM dang co deploy/prune khac giu khoa, doi 30s roi thu lai ($attempt/6)"; sleep 30; continue; fi
+            echo "::error::deploy-latest.sh failed ec=$ec"; exit $ec
+          done
+          if [ -z "$deployed" ]; then echo "::error::VM giu khoa deploy lien tuc qua 6 lan thu"; exit 1; fi
+          got="$(docker inspect -f "{{range .Config.Env}}{{println .}}{{end}}" sonvudev-store 2>/dev/null | sed -n "s/^GIT_COMMIT=//p" | head -n 1)"
+          if [ "$got" != "${{ github.sha }}" ]; then echo "::error::container GCP dang phuc vu ${got:-<none>}, ky vong ${{ github.sha }} — deploy-latest.sh da bo qua rebuild (bay already-current) hoac dung giua ching; xem WORKFLOW.md muc GCP"; exit 1; fi
+          echo "GCP container verified at ${{ github.sha }}"
+          '
 
   # The live site, checked the way a crawler sees it. Runs after the checks so it
   # never audits a commit that cannot build, and it waits for the deploy to serve
@@ -576,7 +656,7 @@ jobs:
   # reported as a failure against it. The Worker is in the dependency chain too:
   # without it the purge and the SEO audit would measure a stale edge script.
   deployed-site:
-    needs: [gates, test-coverage, test-plain, e2e-axe, deploy-fly, deploy-worker, deploy-gcp, sync-catalog]
+    needs: [gates, coverage-merge, test-plain, e2e-axe, deploy-fly, deploy-worker, deploy-gcp, sync-catalog]
     runs-on: ubuntu-24.04
     # 20, not 12: the poll loop below may wait up to 15 minutes for the deploy
     # to land, and a 12-minute job timeout killed it at attempt 67/90 while the
@@ -603,6 +683,14 @@ jobs:
       # A deploy that never lands is a red gate, not a green one: that is the
       # difference between "verified deploy" and "hopeful email from Render".
       #
+      # Fly direct is polled beside the apex: the balancer prefers Render
+      # while it is alive, so a Render deploy queue can hold the apex on the
+      # parent commit for 15+ minutes after Fly already serves this commit
+      # (run 47654560816: apex held f5b22b3 for the whole poll, Fly was on
+      # 87a7249 from minute 4). Accepting Fly sustained for 3 polls bounds the
+      # wait by the fastest origin; the apex criterion is unchanged and
+      # still tried first on every iteration.
+      #
       # NOTE: the `secrets` context is NOT available in an `if:` expression
       # (startup failure: "Unrecognized named-value: 'secrets'", 0 jobs run), so
       # the secret is passed via `env` and tested inside `run` instead.
@@ -618,34 +706,51 @@ jobs:
             exit 1
           fi
           base="${CHECK_URL%/}"
+          fly_base="https://sonvudev-store.fly.dev"
           found=""
           fetched=""
-          # 15 minutes. The window was 9, and a deploy that took ten minutes
-          # was reported as a failed gate on a site that was serving the new
-          # commit two minutes later: the check was measuring Render's queue,
-          # not the shop. A deploy that never lands is still a red gate — that
-          # is what the 15 minutes are for.
+          fetched_ok=0
+          fly_fetched=""
+          fly_ok=0
+          fly_streak=0
+          acceptable() {
+            # $1 candidate commit, $2 cache slot (apex|fly). True when the
+            # commit equals EXPECTED_SHA or descends from it; the verdict is
+            # cached per commit so a sustained Fly hit keeps counting.
+            c="$1"
+            [ -n "$c" ] || return 1
+            [ "$c" = "$EXPECTED_SHA" ] && return 0
+            if [ "$2" = fly ]; then
+              if [ "$c" = "$fly_fetched" ]; then [ "$fly_ok" = 1 ]; return; fi
+              fly_fetched="$c"; fly_ok=0
+              if git fetch -q --depth=50 origin "$c" 2>/dev/null && git merge-base --is-ancestor "$EXPECTED_SHA" "$c" 2>/dev/null; then fly_ok=1; fi
+              [ "$fly_ok" = 1 ]; return
+            fi
+            if [ "$c" = "$fetched" ]; then [ "$fetched_ok" = 1 ]; return; fi
+            fetched="$c"; fetched_ok=0
+            if git fetch -q --depth=50 origin "$c" 2>/dev/null && git merge-base --is-ancestor "$EXPECTED_SHA" "$c" 2>/dev/null; then fetched_ok=1; fi
+            [ "$fetched_ok" = 1 ]
+          }
           for i in $(seq 1 90); do
             body="$(curl -s -m 15 "$base/api/health" || echo '')"
             commit="$(printf '%s' "$body" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')"
-            if [ "$commit" = "$EXPECTED_SHA" ]; then
-              echo "deploy phuc vu dung commit $EXPECTED_SHA"
+            fly_body="$(curl -s -m 15 "$fly_base/api/health" || echo '')"
+            fly_commit="$(printf '%s' "$fly_body" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')"
+            if acceptable "$commit" apex; then
+              echo "deploy phuc vu dung commit $EXPECTED_SHA (apex)"
               found=1
               break
             fi
-            if [ -n "$commit" ] && [ "$commit" != "$EXPECTED_SHA" ] && [ "$commit" != "$fetched" ]; then
-              # A newer main commit may already be serving (run 47514778006
-              # waited for 247180c while the host served the metrics bot's
-              # 87dcda4, which landed on main during the deploy). The gate
-              # wants "at least this commit is live": fetch the served sha
-              # and accept when it descends from the expected one — the
-              # audit then measures a superset of this run's code.
-              fetched="$commit"
-              if git fetch -q --depth=50 origin "$commit" 2>/dev/null && git merge-base --is-ancestor "$EXPECTED_SHA" "$commit" 2>/dev/null; then
-                echo "host dang phuc vu $commit (hau due cua $EXPECTED_SHA); chap nhan"
+            if acceptable "$fly_commit" fly; then
+              fly_streak=$((fly_streak + 1))
+              echo "Fly dang phuc vu $fly_commit (hau due cua $EXPECTED_SHA) lan $fly_streak/3; apex dang ${commit:-<none>}"
+              if [ "$fly_streak" -ge 3 ]; then
+                echo "::warning::Render chua doi sang $EXPECTED_SHA (deploy queue), nhung Fly da phuc vu dung commit — chap nhan de gate khong doan duoi hang Render; apex se tu doi khi Render deploy xong."
                 found=1
                 break
               fi
+            else
+              fly_streak=0
             fi
             if [ -n "$commit" ]; then
               echo "host dang phuc vu $commit; cho $EXPECTED_SHA ... ($i/90)"
@@ -656,7 +761,9 @@ jobs:
           done
           if [ -z "$found" ]; then
             echo "::error::Sau 15 phut, $base van chua phuc vu commit $EXPECTED_SHA."
-            echo "::error::Kiem tra tab Environments tren Render, hoac chay 'curl $base/api/health' tren may that."
+            echo "chan doan apex: $(curl -s -m 15 "$base/api/health" || echo none)"
+            echo "chan doan fly: $(curl -s -m 15 "$fly_base/api/health" || echo none)"
+            echo "chan doan render-truc-tiep: $(curl -s -m 15 https://sonvudev-store.onrender.com/api/health || echo none)"
             exit 1
           fi
 
@@ -702,7 +809,7 @@ jobs:
   # The live site is checked by the `deployed-site` job; the two together cover
   # "the page is good" and "the live site is the page".
   lighthouse:
-    needs: [gates, test-coverage, test-plain, e2e-axe]
+    needs: [gates, coverage-merge, test-plain, e2e-axe]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
@@ -780,7 +887,7 @@ jobs:
   # host is confirmed to be serving this commit, so a tag means "this was
   # deployed", not "this was committed".
   release-tag:
-    needs: [gates, test-coverage, test-plain, e2e-axe, deployed-site]
+    needs: [gates, coverage-merge, test-plain, e2e-axe, deployed-site]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'

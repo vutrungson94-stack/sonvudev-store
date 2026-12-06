@@ -137,8 +137,13 @@ test('mỗi license được duyệt đều có lý do ghi lại, không phải 
   // MIT, Apache-2.0, BSD and ISC are the standard permissive set every project starts
   // with; they need no individual argument.
   const unremarkable = new Set(['MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD']);
+  // BlueOak-1.0.0 (glob/minimatch/lru-cache/minipass/path-scurry, pulled in by
+  // c8 for the sharded coverage merge): read in full 2026-12-06 — royalty-free
+  // copyright + patent grant, no warranty or liability, notice preservation
+  // with a 30-day cure window. OSI-approved and no broader than the BSD/MIT
+  // entries above; it stays acceptable only while c8 remains dev-only tooling.
   // Everything else has to be explained here, by name, or it does not belong.
-  const explained = new Set(['MIT AND OFL-1.1']);
+  const explained = new Set(['MIT AND OFL-1.1', 'BlueOak-1.0.0']);
 
   const unexplained = allowed.filter((lic) => !unremarkable.has(lic) && !explained.has(lic));
   assert.deepEqual(unexplained, [],

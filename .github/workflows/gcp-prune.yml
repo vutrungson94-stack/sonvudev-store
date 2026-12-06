@@ -37,18 +37,26 @@ jobs:
           printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
           chmod 600 ~/.ssh/gcp_ci
           ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
-            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af --keep-storage 2GB; then echo prune-ok; elif docker system prune -af; then echo prune-ok-plain; else echo "::error::docker prune failed (permission?)"; exit 1; fi; df -h / | tail -1'
+            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if flock -n /tmp/sonvudev-deploy.lock docker system prune -af --keep-storage 2GB; then echo prune-ok; elif flock -n /tmp/sonvudev-deploy.lock docker system prune -af; then echo prune-ok-plain; elif flock -n /tmp/sonvudev-deploy.lock true; then echo "::error::docker prune failed (permission?)"; exit 1; else echo "prune skipped: deploy dang chay tren VM (flock), lan sau se prune"; fi; df -h / | tail -1'
 
   # Dispatch-only: patch the VM's own deploy script so the root-cron fallback
-  # (every 30 minutes) prunes before it builds, not just the push deploy and
-  # this scheduled prune. Idempotent: a backup is taken first, the inserted
-  # script must pass bash -n before it is kept, and re-dispatching is a no-op.
+  # (every 30 minutes) is safe on its own. Two guards, both idempotent (backup
+  # taken first, the patched script must pass bash -n, re-dispatch is a no-op):
+  #   1. flock single-flight + prune (prune first if missing) — cron and CI
+  #      raced the same builder cache and corrupted it ("unknown parent image
+  #      ID", run 47654560816); exit 75 tells the caller to retry later.
+  #   2. stale-container guard — a build that dies after the merge step left
+  #      HEAD==origin with an old container, and every later run skipped the
+  #      rebuild as "already current" (attempt 2 of run 47654560816 went green
+  #      in 6s serving the old commit). The guard rewinds HEAD one step when
+  #      the container GIT_COMMIT lags origin, forcing the normal rebuild.
+  # Proven on a fixture (git/docker stubs, 8/8 scenarios) before shipping.
   maintain:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: insert the prune into deploy-latest.sh on the VM
+      - name: install prune + flock/stale guards into deploy-latest.sh on the VM
         env:
           GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
           GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
@@ -64,21 +72,28 @@ jobs:
             "$GCP_VM_USER@$GCP_VM_IP" 'sudo sh -s' <<'REMOTE'
           set -eu
           SCRIPT=/opt/sonvudev/deploy-latest.sh
-          if grep -q 'docker system prune' "$SCRIPT"; then
-            echo "prune already present in $SCRIPT"
-          else
+          if ! grep -q 'docker system prune' "$SCRIPT"; then
             cp -p "$SCRIPT" "$SCRIPT.bak"
             awk 'BEGIN{done=0} /^set -/ && !done {print; print "if docker system prune -af; then echo prune-ok; else echo prune-skipped; fi"; done=1; next} {print}' "$SCRIPT" > "$SCRIPT.svd-tmp"
             cat "$SCRIPT.svd-tmp" > "$SCRIPT"
             rm -f "$SCRIPT.svd-tmp"
+            echo "prune inserted"
+          fi
+          if grep -q 'SVD-FLOCK' "$SCRIPT"; then
+            echo "SVD guard already present in $SCRIPT"
+          else
+            cp -p "$SCRIPT" "$SCRIPT.bak"
+            awk 'BEGIN{done=0} /^set -/ && !done {print; print "# SVD-FLOCK BEGIN (gcp-prune maintain): one deploy/prune at a time on this VM; cron(30m)+CI raced the builder cache -> unknown parent image ID (run 47654560816). Exit 75 = locked, caller retries."; print "exec 9>/tmp/sonvudev-deploy.lock"; print "flock -n 9 || { echo \"SVD: deploy/prune dang chay, bo qua (locked)\"; exit 75; }"; print "# SVD-STALE-GUARD BEGIN: container behind origin while HEAD==origin (a build died after the merge) -> rewind HEAD one step so the ff-merge+rebuild path below runs instead of skipping forever."; print "SVD_TARGET=$(git -C /home/vutrungson94/sonvudev-store rev-parse origin/main 2>/dev/null || true)"; print "SVD_CONTAINER=$(docker inspect -f \"{{range .Config.Env}}{{println .}}{{end}}\" sonvudev-store 2>/dev/null | sed -n \"s/^GIT_COMMIT=//p\" | head -n 1)"; print "if [ -n \"$SVD_TARGET\" ] && [ \"$SVD_CONTAINER\" != \"$SVD_TARGET\" ] && [ \"$(git -C /home/vutrungson94/sonvudev-store rev-parse HEAD 2>/dev/null)\" = \"$SVD_TARGET\" ]; then git -C /home/vutrungson94/sonvudev-store reset --hard HEAD~1 >/dev/null 2>&1 || true; echo \"SVD: container behind origin; rewound HEAD to force rebuild\"; fi"; done=1; next} {print}' "$SCRIPT" > "$SCRIPT.svd-tmp"
+            cat "$SCRIPT.svd-tmp" > "$SCRIPT"
+            rm -f "$SCRIPT.svd-tmp"
             if bash -n "$SCRIPT"; then
-              echo "prune inserted and syntax OK"
+              echo "SVD guard inserted and syntax OK"
             else
               echo "::error::syntax check failed; restoring backup"
               cat "$SCRIPT.bak" > "$SCRIPT"
               exit 1
             fi
           fi
-          grep -n 'docker system prune' "$SCRIPT"
+          grep -n 'SVD-FLOCK\|docker system prune' "$SCRIPT" | head -5
           df -h / | tail -1
           REMOTE
