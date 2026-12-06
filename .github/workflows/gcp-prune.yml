@@ -1,0 +1,40 @@
+name: GCP disk prune
+
+# The GCP VM has a 10 GB disk (docs/THIRD-ORIGIN-GCP.md) and every rebuild
+# leaves a dangling image behind. Run 47533638780 died mid-build with
+# "no space left on device" because nothing ever reclaimed them. The push
+# deploy (checks.yml deploy-gcp) prunes right before its build, but the VM's
+# own cron fallback runs deploy-latest.sh without that step, so this scheduled
+# prune is the backstop: every six hours, unused images and build cache only.
+# Volumes are never pruned — the app data volume lives there.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: gcp-prune-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prune:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: prune unused Docker images and build cache on the VM
+        env:
+          GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+          GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+          GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
+        run: |
+          test -n "$GCP_SSH_KEY" || { echo '::error::Thiếu GCP_SSH_KEY trong Secrets and variables'; exit 1; }
+          test -n "$GCP_VM_IP" || { echo '::error::Thiếu GCP_VM_IP trong Secrets and variables'; exit 1; }
+          test -n "$GCP_VM_USER" || { echo '::error::Thiếu GCP_VM_USER trong Secrets and variables'; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
+          chmod 600 ~/.ssh/gcp_ci
+          ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
+            "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af; then echo prune-ok; else echo "::error::docker prune failed (permission?)"; exit 1; fi; df -h / | tail -1'
