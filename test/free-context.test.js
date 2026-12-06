@@ -67,6 +67,12 @@ test('/free?product=<slug> hiện hero của đúng sản phẩm đó, và sản
     'sản phẩm đã chọn phải đứng đầu danh sách');
   assert.match(html, /href="[^"]*\/free\?product=mousewheel-vba" aria-current="true"/,
     'link tải của sản phẩm đã chọn phải mang aria-current');
+  // The closing guide link must follow the selected product too: it used to
+  // always return the Spark guide (owner report, 2026-12-06).
+  assert.match(html, /href="[^"]*\/blog\/con-lan-chuot-vba"/,
+    'link "Xem hướng dẫn kèm theo" phải trỏ bài hướng dẫn MouseWheel');
+  assert.ok(!html.includes('/blog/kiem-tra-dung-luong-usb"'),
+    'link hướng dẫn của Spark không được xuất hiện khi đã chọn MouseWheel');
 });
 
 test('/free không slug và slug không tồn tại vẫn hiện hero magnet Spark cũ', async () => {
@@ -74,6 +80,8 @@ test('/free không slug và slug không tồn tại vẫn hiện hero magnet Spa
     const html = await get(pathname);
     assert.ok(html.includes('<h1>Kiểm tra dung lượng thật của USB</h1>'),
       `${pathname}: phải rơi về hero Spark mặc định, không vỡ trang`);
+    assert.ok(html.includes('/blog/kiem-tra-dung-luong-usb"'),
+      `${pathname}: link hướng dẫn phải rơi về bài Spark mặc định`);
   }
 });
 

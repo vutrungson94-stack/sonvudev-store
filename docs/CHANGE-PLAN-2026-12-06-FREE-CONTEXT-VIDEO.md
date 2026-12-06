@@ -6,6 +6,12 @@ rev: 2 — scripts/audit-web.mjs added to scope: the new public/blog-video.js ne
   mechanism GA4/Cloudflare hosts use; the sonvudev.com literal rule is
   untouched). Test assertions in test/free-price.test.js also updated to the
   slug-carrying hrefs (same class as blog/sponsor-scope/free-funnel).
+rev: 3 — follow-up owner report: on /free?product=mousewheel-vba the closing
+  "Xem hướng dẫn kèm theo" link still pointed to the Spark guide because
+  freeGuideHref() ignored the selected product. It now resolves the guide by
+  relatedProductSlug for the selected slug (legacy Spark guide otherwise);
+  test/free-context.test.js asserts both directions. Verified: targeted
+  28/28, lint/audit/build PASS, npm test 139 files all green.
 
 ```yaml
 task: "Make every free-download CTA land on /free in the context of the product clicked, remove underlines from button-style links everywhere, and turn the MouseWheel blog video into a click-to-play YouTube-style player (watch in blog or on YouTube)"

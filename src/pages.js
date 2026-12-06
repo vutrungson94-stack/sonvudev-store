@@ -174,10 +174,16 @@ export const renderProductGuideLink = (product, lang = DEFAULT_LOCALE, homePrefi
 </section>`;
 };
 
-/** Locale-prefixed href of the one guide that owns the free tool. */
-export const freeGuideHref = (lang = DEFAULT_LOCALE) => {
+/** Locale-prefixed href of the guide for the free product being viewed. */
+export const freeGuideHref = (lang = DEFAULT_LOCALE, slug = "") => {
   const prefix = lang === DEFAULT_LOCALE ? "" : `/${lang}`;
-  const post = (loadBlogPosts() || []).find((item) => item && item.slug === FREE_GUIDE_SLUG);
+  const posts = loadBlogPosts() || [];
+  // /free?product=<slug> closes the loop with THAT product's guide. Without a
+  // slug (or a product with no guide) it keeps the legacy Spark guide — but
+  // never the other way round: always returning the Spark guide sent
+  // MouseWheel visitors to the USB blog (owner report, 2026-12-06).
+  const own = slug ? posts.find((item) => item && item.relatedProductSlug === slug) : null;
+  const post = own || posts.find((item) => item && item.slug === FREE_GUIDE_SLUG);
   return absolute(post ? `${prefix}/blog/${encodeURIComponent(post.slug)}` : `${prefix}/blog`);
 };
 
@@ -1484,7 +1490,7 @@ export function pageTokenValues({ products = [], reviewLimits = null, page = "",
     footerLinks: footerLinks(route, null, prefix),
     // The /free page closes the loop with the guide that already links to it,
     // and lists every free product the admin published — no code edit needed.
-    freeGuideHref: freeGuideHref(lang),
+    freeGuideHref: freeGuideHref(lang, freeProductSlug),
     // /free?product=<slug> renders that product's hero; only the /free
     // template carries the token, so other pages stay byte-identical.
     freeHeroHtml: page === "free.html" ? renderFreeHero(products, lang, freeProductSlug) : "",
