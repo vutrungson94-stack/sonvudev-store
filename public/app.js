@@ -136,6 +136,23 @@ function loadBlogCards() {
   __svdLoadChunk('blogCards', 'blog-cards.js').then((fn) => { if (fn) fn(); }).catch(() => {});
 }
 
+// Warm the cache for same-origin pages on hover/focus so the click that
+// follows is served from cache instead of the origin. Once per URL; a missed
+// prefetch is just the normal navigation.
+const __svdPrefetched = new Set();
+function __svdPrefetch(href) {
+  try {
+    const u = new URL(href, location.href);
+    if (u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+    const key = u.pathname + u.search;
+    if (__svdPrefetched.has(key)) return;
+    __svdPrefetched.add(key);
+    fetch(u.href, { credentials: 'same-origin' }).catch(() => {});
+  } catch (_) {}
+}
+document.addEventListener('pointerover', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a) __svdPrefetch(a.getAttribute('href')); });
+document.addEventListener('focusin', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a) __svdPrefetch(a.getAttribute('href')); });
+
 async function loadProducts() {
   try {
     const res = await fetch('/api/products');

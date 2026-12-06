@@ -48,13 +48,12 @@ test.before(async () => {
 });
 test.after(() => server?.close());
 
-// The four fonts a Vietnamese blog page uses.
+// The four fonts every page uses.
 //
-// `public/styles.min.css` keeps `@font-face src:data:font/woff2`, so regular
-// pages must NOT add unused external `<link rel=preload as=font>` hints for the
-// same URLs; browser reports those external preloads as unused. Blog pages use
-// `public/blog.min.css`, which has external `@font-face src:/fonts/*.woff2`, so
-// exactly those four external subsets remain preloaded and `crossorigin`.
+// Rendered pages swap the stylesheet's data-URI fonts for these external
+// files at inline time (src/lib/inline-styles.mjs), so every page preloads
+// exactly these four subsets — matching its @font-face srcs — and carries no
+// data:font payload in the HTML.
 const PRELOADS = [
   '/fonts/be-vietnam-pro-latin.woff2',
   '/fonts/be-vietnam-pro-vietnamese.woff2',
@@ -62,12 +61,24 @@ const PRELOADS = [
   '/fonts/space-grotesk-vietnamese.woff2',
 ];
 
-test('regular inlined pages do not preload unused external fonts', async () => {
+test('regular inlined pages preload exactly the external fonts their @font-face uses', async () => {
   const pages = ['/', '/free', '/en/free'];
   for (const pathname of pages) {
     const body = await (await fetch(`${base}${pathname}`, { redirect: 'manual' })).text();
-    assert.doesNotMatch(body, /<link rel="preload" as="font"/, `${pathname} không được preload external font khi @font-face đã inline data`);
+    assert.ok(!body.includes('data:font/woff2'), `${pathname} không được mang font data-URI trong HTML`);
     assert.ok(body.includes("font-display:optional"), `${pathname} phải giữ font-display:optional`);
+    for (const font of PRELOADS) {
+      assert.ok(
+        body.includes(`<link rel="preload" as="font" type="font/woff2" href="${font}`),
+        `${pathname} phải preload ${font} cho @font-face src external trong CSS đã inline`,
+      );
+    }
+    const preloads = [...body.matchAll(/<link rel="preload" as="font"[^>]*>/g)].map((m) => m[0]);
+    assert.equal(preloads.length, 4, `${pathname} phải đúng 4 font preload, không extra unused`);
+    for (const tag of preloads) {
+      assert.match(tag, /crossorigin/,
+        `${pathname}: preload font phải có crossorigin, nếu không trình duyệt tải file đó hai lần`);
+    }
   }
 });
 

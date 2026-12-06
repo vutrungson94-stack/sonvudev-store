@@ -23,7 +23,15 @@
 // The file on disk is still the source of truth and is still built by
 // scripts/minify-css.mjs. This module only reads the built file and puts it in
 // the page.
-import { readFileSync } from "node:fs";
+//
+// The @font-face data URIs inside that file are swapped for the external
+// /fonts/*.woff2 files (the same mapping scripts/subset-blog-css.mjs applies
+// to the blog subset) and preloaded below. Inlined, the base64 fonts add
+// ~65 KB to every HTML page — paid on every navigation, cache or not — while
+// as files they download once and sit in the year-long asset cache. The swap
+// is why this module reads the fonts directory at all; with no fonts on disk
+// it keeps the data URIs and emits no preloads.
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,16 +48,44 @@ const read = (file) => {
 };
 
 const css = read("styles.min.css");
+
+let externalCss = css;
+let fontPreloads = "";
+try {
+  const fontsDir = path.join(publicDir, "fonts");
+  let manifest = {};
+  try { manifest = JSON.parse(readFileSync(path.join(publicDir, "asset-manifest.json"), "utf8")); } catch { /* unbuilt checkout: unversioned URLs */ }
+  const versioned = (file) => {
+    const v = manifest[`/fonts/${file}`];
+    return `/fonts/${file}${v ? `?v=${v}` : ""}`;
+  };
+  const used = [];
+  for (const file of readdirSync(fontsDir).filter((f) => f.endsWith(".woff2"))) {
+    const dataUri = `url('data:font/woff2;base64,${readFileSync(path.join(fontsDir, file)).toString("base64")}')`;
+    if (css.includes(dataUri)) {
+      externalCss = externalCss.split(dataUri).join(`url('${versioned(file)}')`);
+      used.push(file);
+    }
+  }
+  const order = ["be-vietnam-pro-latin.woff2", "be-vietnam-pro-vietnamese.woff2", "space-grotesk-latin.woff2", "space-grotesk-vietnamese.woff2"];
+  fontPreloads = order
+    .filter((file) => used.includes(file))
+    .map((file) => `<link rel="preload" as="font" type="font/woff2" href="${versioned(file)}" crossorigin>`)
+    .join("\n");
+} catch {
+  externalCss = css;
+  fontPreloads = "";
+}
 // Blog pages use a fifth of the storefront stylesheet; scripts/subset-blog-css.mjs
 // generates the filtered copy from the same public/styles.css. If the build has
 // not produced it, fall back to the full sheet rather than shipping an unstyled
 // page.
 const blogCss = read("blog.min.css");
 
-const replaceLink = (html, text) => (text
+const replaceLink = (html, text, preloads = "") => (text
   ? html.replace(
     /<link rel="stylesheet" href="\/styles\.min\.css[^"]*">/g,
-    `<style id="site-styles">${text}</style>`,
+    `${preloads}<style id="site-styles">${text}</style>`,
   )
   : html);
 
@@ -59,7 +95,7 @@ const replaceLink = (html, text) => (text
  * @param {string} html the rendered page
  * @returns {string}
  */
-export const inlineStyles = (html) => replaceLink(html, css);
+export const inlineStyles = (html) => replaceLink(html, externalCss, fontPreloads);
 
 /**
  * The same inline stylesheet, filtered to the rules blog pages use.
