@@ -317,6 +317,17 @@ test('khung quảng cáo công cụ miễn phí nằm trong bài, nói miễn ph
   assert.ok(en.includes('href="/en/free"'), 'CTA tiếng Anh phải giữ prefix locale');
 });
 
+test('bài MouseWheel có facade video YouTube tự host, không iframe bên thứ ba', async () => {
+  const post = JSON.parse(await fs.readFile(new URL('../src/blog-posts/con-lan-chuot-vba.json', import.meta.url), 'utf8'));
+  for (const lang of ['vi', 'en']) {
+    const html = renderBlogPost(post, lang);
+    assert.ok(html.includes('class="blog-video"'), `${lang}: phải có khối video`);
+    assert.ok(html.includes('youtube.com/watch?v=D6tnZ4va01c'), `${lang}: link phải trỏ đúng clip hướng dẫn`);
+    assert.ok(html.includes('/img/mousewheel/video-guide.jpg'), `${lang}: thumbnail phải tự host (CSP img-src 'self')`);
+    assert.ok(!html.includes('<iframe'), `${lang}: không nhúng iframe bên thứ ba vào trang`);
+  }
+});
+
 test('liên kết /product trong nội dung blog: xem chi tiết -> trang sản phẩm, CTA mua rõ ràng -> form mua', async () => {
   await fs.mkdir(path.join(tempDir, 'data'), { recursive: true });
   await fs.writeFile(path.join(tempDir, 'data', 'products.json'), JSON.stringify([
