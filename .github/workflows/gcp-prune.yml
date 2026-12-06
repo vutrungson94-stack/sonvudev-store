@@ -38,3 +38,47 @@ jobs:
           chmod 600 ~/.ssh/gcp_ci
           ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
             "$GCP_VM_USER@$GCP_VM_IP" 'df -h / | tail -1; if docker system prune -af; then echo prune-ok; else echo "::error::docker prune failed (permission?)"; exit 1; fi; df -h / | tail -1'
+
+  # Dispatch-only: patch the VM's own deploy script so the root-cron fallback
+  # (every 30 minutes) prunes before it builds, not just the push deploy and
+  # this scheduled prune. Idempotent: a backup is taken first, the inserted
+  # script must pass bash -n before it is kept, and re-dispatching is a no-op.
+  maintain:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: insert the prune into deploy-latest.sh on the VM
+        env:
+          GCP_SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+          GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
+          GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
+        run: |
+          test -n "$GCP_SSH_KEY" || { echo '::error::Thiếu GCP_SSH_KEY trong Secrets and variables'; exit 1; }
+          test -n "$GCP_VM_IP" || { echo '::error::Thiếu GCP_VM_IP trong Secrets and variables'; exit 1; }
+          test -n "$GCP_VM_USER" || { echo '::error::Thiếu GCP_VM_USER trong Secrets and variables'; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
+          chmod 600 ~/.ssh/gcp_ci
+          ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
+            "$GCP_VM_USER@$GCP_VM_IP" 'sudo sh -s' <<'REMOTE'
+          set -eu
+          SCRIPT=/opt/sonvudev/deploy-latest.sh
+          if grep -q 'docker system prune' "$SCRIPT"; then
+            echo "prune already present in $SCRIPT"
+          else
+            cp -p "$SCRIPT" "$SCRIPT.bak"
+            awk 'BEGIN{done=0} /^set -/ && !done {print; print "if docker system prune -af; then echo prune-ok; else echo prune-skipped; fi"; done=1; next} {print}' "$SCRIPT" > "$SCRIPT.svd-tmp"
+            cat "$SCRIPT.svd-tmp" > "$SCRIPT"
+            rm -f "$SCRIPT.svd-tmp"
+            if bash -n "$SCRIPT"; then
+              echo "prune inserted and syntax OK"
+            else
+              echo "::error::syntax check failed; restoring backup"
+              cat "$SCRIPT.bak" > "$SCRIPT"
+              exit 1
+            fi
+          fi
+          grep -n 'docker system prune' "$SCRIPT"
+          df -h / | tail -1
+          REMOTE
