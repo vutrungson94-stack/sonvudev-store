@@ -12,6 +12,16 @@ rev: 3 — follow-up owner report: on /free?product=mousewheel-vba the closing
   relatedProductSlug for the selected slug (legacy Spark guide otherwise);
   test/free-context.test.js asserts both directions. Verified: targeted
   28/28, lint/audit/build PASS, npm test 139 files all green.
+rev: 4 — owner asked how future paid ⇄ free flips stay correct everywhere.
+  All funnel links now build through one helper, freeProductHref(slug, lang)
+  in src/pages.js (grid, product CTA, promo, /free list, feeds, blog buyHref
+  and guide promo); scripts/audit-web.mjs gained the "link /free trần" check
+  (36 groups) failing bare /free href literals in the renderers;
+  test/price-flip.test.js renders one fixture product in BOTH states across
+  grid/page/list/hero/guide/feeds/blog; WORKFLOW.md §7.5 gained the
+  catalogue-only flip runbook (copy pass, sync-catalog apply, live feed
+  verification, 24h HTML-cache honesty). Verified: targeted 62/62,
+  lint/audit(36)/case/workflow/build PASS, npm test 140 files all green.
 
 ```yaml
 task: "Make every free-download CTA land on /free in the context of the product clicked, remove underlines from button-style links everywhere, and turn the MouseWheel blog video into a click-to-play YouTube-style player (watch in blog or on YouTube)"

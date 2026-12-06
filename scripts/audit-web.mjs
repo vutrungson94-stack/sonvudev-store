@@ -142,6 +142,26 @@ for (const block of chromeLinkLists(pagesSource)) {
   }
 }
 
+// Bare-/free guard. Plain `/free` always resolves to the Spark magnet (hero
+// and download), so a product CTA built by hand as "/free" silently sends
+// every visitor to the wrong product — MouseWheel readers landed on the USB
+// page twice (2026-12-06). Product links into the funnel are built only by
+// freeProductHref(slug, lang) in src/pages.js; this fails any bare literal.
+// The STATIC_PAGES route table (`slug: "/free"`) is a route, not a link.
+for (const relative of ["src/pages.js", "src/blog.js", "public/checkout.js", "public/app.js"]) {
+  const source = relative === "src/pages.js" ? pagesSource : await read(path.join(...relative.split("/")));
+  for (const match of source.matchAll(/\/free(?!\?product=)(?=["'`])/g)) {
+    const lineStart = source.lastIndexOf("\n", match.index) + 1;
+    const lineEnd = source.indexOf("\n", match.index);
+    const line = source.slice(lineStart, lineEnd === -1 ? undefined : lineEnd);
+    const trimmed = line.trim();
+    if (trimmed.startsWith("*") || trimmed.startsWith("//")) continue;
+    if (line.includes('slug: "/free"')) continue;
+    const lineNo = source.slice(0, match.index).split("\n").length;
+    fail("link /free trần", `${relative}:${lineNo}`, `"/free" trần — mọi CTA sản phẩm phải qua freeProductHref(slug, lang); /free không slug luôn rơi về magnet Spark`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 2. The same Express route registered twice.
 //    Express answers with the first registration, so a second, better route is
@@ -1487,7 +1507,7 @@ const REGISTERED = new Set(findings.map((item) => item.check));
 //
 // The labels below are the call sites' spelling, character for character.
 const DECLARED = [
-  "link gãy", "route trùng", "thiếu bản dịch", "khoá i18n mồ côi", "khoá i18n chưa định nghĩa",
+  "link gãy", "link /free trần", "route trùng", "thiếu bản dịch", "khoá i18n mồ côi", "khoá i18n chưa định nghĩa",
   "khoá i18n trùng", "nút đổi ngữ không có từ điển", "dịch thiếu", "dịch lệch",
   "domain gõ tay", "email gõ tay", "R2 CORS lệch", "R2 CORS thừa origin", "biến CSS chưa khai báo",
   "nút đổi ngữ lặp hoặc thiếu", "trang chủ mất từ điển",
@@ -1577,5 +1597,5 @@ if (skipped.length) {
   console.log(`[audit] Bỏ qua ${skipped.length} nhóm vì thiếu cấu hình: ${skipped.join(", ")}`);
   console.log("[audit] Dat APP_URL va SUPPORT_EMAIL (xem .env.example) de chay day du.");
 }
-if (!findings.length) console.log("[audit] PASS: không có domain gõ tay, route trùng, link gãy, tiếng Việt mất dấu hay khoá i18n mồ côi.");
+if (!findings.length) console.log("[audit] PASS: không có domain gõ tay, route trùng, link gãy, link /free trần, tiếng Việt mất dấu hay khoá i18n mồ côi.");
 else process.exitCode = 1;

@@ -7,7 +7,7 @@ import { env } from "./config.js";
 import { dataDir } from "./store.js";
 import { esc, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
-import { analyticsMeta, isFreeProduct, loadLocaleJson, renderSponsorAd, renderSponsorPicks, sponsorPickList, sponsorSlot, sponsorSlotForContext } from "./pages.js";
+import { analyticsMeta, freeProductHref, isFreeProduct, loadLocaleJson, renderSponsorAd, renderSponsorPicks, sponsorPickList, sponsorSlot, sponsorSlotForContext } from "./pages.js";
 import { assetUrl } from "./lib/assets.mjs";
 import { inlineBlogStyles } from "./lib/inline-styles.mjs";
 
@@ -66,12 +66,11 @@ const productPageHref = (slug, lang = "vi") => {
 const buyHref = (slug, lang = "vi") => {
   const product = productForSlug(slug);
   if (!product) return productPageHref(slug, lang);
-  const prefix = lang && lang !== "vi" ? `/${lang}` : "";
   // A free/0đ product is a lead magnet: its CTA goes to the free download page,
   // never to a payment form — and it carries the product slug, because /free
   // without one defaults to the Spark magnet (a MouseWheel reader landed on a
   // USB page). Paid products keep the canonical /?buy=<id> flow.
-  if (isFreeProduct(product)) return absolute(`${prefix}/free?product=${encodeURIComponent(String(slug || ""))}`);
+  if (isFreeProduct(product)) return absolute(freeProductHref(slug, lang));
   return absolute(`/?buy=${encodeURIComponent(product.id)}#products`);
 };
 
@@ -295,8 +294,8 @@ const freeToolPromo = (lang = "vi") => {
   // without it, which is right here, but explicit beats accidental if the
   // magnet ever changes (see FREE_MAGNET in src/freebies.mjs).
   const guide = (loadBlogPosts() || []).find((item) => item && item.slug === FREE_GUIDE_SLUG);
-  const slug = encodeURIComponent(String(guide?.relatedProductSlug || "spark-capacity-tester-pro"));
-  const href = `${lang === "vi" ? "" : `/${lang}`}/free?product=${slug}`;
+  const slug = String(guide?.relatedProductSlug || "spark-capacity-tester-pro");
+  const href = freeProductHref(slug, lang);
   return `<aside class="blog-product-cta" aria-label="${esc(eyebrow)}">
 <p class="blog-product-cta-eyebrow">${esc(eyebrow)}</p>
 <p class="blog-product-cta-title">${esc(title)}</p>

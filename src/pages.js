@@ -35,6 +35,19 @@ export const freePointNote = (lang = "vi") =>
   lang === "vi" ? "Tải về và dùng ngay, chạy offline" : "Download and run it, works offline";
 
 /**
+ * The ONE builder for links into the free funnel. Plain `/free` always means
+ * the Spark magnet (hero + download), so every product-specific CTA — grid
+ * card, product page, promo box, blog CTA, /free list, feeds — carries
+ * `?product=<slug>` built here and nowhere else. The audit fails bare `/free`
+ * href literals in the renderers, and test/price-flip.test.js renders the
+ * same fixture product paid and free to hold both directions.
+ */
+export const freeProductHref = (slug, lang = DEFAULT_LOCALE) => {
+  const prefix = lang && lang !== "vi" ? `/${lang}` : "";
+  return `${prefix}/free?product=${encodeURIComponent(String(slug || ""))}`;
+};
+
+/**
  * A first-party promo for a free / 0đ product: a server-rendered block that
  * points into the /free email funnel. It is shown on free product pages only —
  * the owner asked to advertise the free/0đ products, not the paid ones. There
@@ -56,7 +69,7 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "", slug = "
   const cta = pick("free.cta", "Tải miễn phí");
   // Carry the product being viewed: /free without it defaults to the Spark
   // magnet, so a MouseWheel visitor landed on a USB-storage page (2026-12-06).
-  const href = `${homePrefix}/free${slug ? `?product=${encodeURIComponent(slug)}` : ""}`;
+  const href = freeProductHref(slug, lang);
   // Product pages carry no data-i18n: a crawler (and a reader without JS) must
   // see real words, so the locale JSON is rendered here instead of being left
   // for i18n.js. test/seo.test.js holds that contract.
@@ -202,15 +215,13 @@ export const renderFreeProductsList = (products, lang = DEFAULT_LOCALE, homePref
   const json = loadLocaleJson(lang);
   const heading = String((json && json["free.eyebrow"]) || "Công cụ miễn phí");
   const cta = String((json && json["free.cta"]) || "Tải miễn phí");
-  const base = homePrefix ? `${homePrefix}/` : "/";
   const items = free.map((product) => {
     const shown = localize(product, lang);
-    const slug = encodeURIComponent(product.slug);
     const name = esc(String(shown.name || product.name || ""));
     const desc = esc(String(shown.shortDescription || shown.description || product.shortDescription || "").replace(/\s+/g, " ").trim().slice(0, 160));
     const current = product.slug === selectedSlug ? ' aria-current="true"' : "";
     return `<li data-free-product="${esc(product.slug)}"><a class="text-link" href="${esc(absolute(productUrl(product.slug, lang)))}">${name} <span>→</span></a><br><small>${desc}</small><br>`
-      + `<a class="text-link" href="${esc(absolute(`${base}free?product=${slug}`))}"${current}>${esc(cta)} ↓</a></li>`;
+      + `<a class="text-link" href="${esc(absolute(freeProductHref(product.slug, lang)))}"${current}>${esc(cta)} ↓</a></li>`;
   }).join("\n");
   return `<section class="detail-block free-products"><h2>${esc(heading)}</h2><ul class="feature-grid">${items}</ul></section>`;
 };
@@ -1956,7 +1967,7 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
     // together, in every locale.
     const homePrefix = localePrefix(lang);
     const buyUrl = isFreeProduct(product)
-      ? `${homePrefix}/free?product=${encodeURIComponent(product.slug)}`
+      ? freeProductHref(product.slug, lang)
       : `/?buy=${encodeURIComponent(product.id)}`;
     const badgeRaw = String(product.badge || "").trim();
     const badgeFilled = fillCopy(badgeRaw);
@@ -2831,7 +2842,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 -->
 <div class="buy-price">${esc(priceLabel)}</div>
 ${isFreeProduct(product) ? `<p class="buy-note">${esc(freeBuyNote(lang))}</p>` : `<p class="buy-note">${esc(copy.buyNote)}</p>`}
-<a class="button button-primary button-wide buy-btn" href="${isFreeProduct(product) ? `${homePrefix}/free?product=${encodeURIComponent(product.slug)}` : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(isFreeProduct(product) ? freeLabel(lang) : copy.buyNow)} <span>→</span></a>
+<a class="button button-primary button-wide buy-btn" href="${isFreeProduct(product) ? esc(freeProductHref(product.slug, lang)) : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(isFreeProduct(product) ? freeLabel(lang) : copy.buyNow)} <span>→</span></a>
 ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang))}</li></ul>` : `<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>`}
 </div>
 </header>
@@ -3164,7 +3175,7 @@ export function renderFreeProductsFeed(products) {
       "0.00",
       currency,
       "true",
-      absolute(`/free?product=${encodeURIComponent(product.slug)}`),
+      absolute(freeProductHref(product.slug)),
     ].join("\t");
   });
   return [header, ...rows].join("\n") + "\n";
