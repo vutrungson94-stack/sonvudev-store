@@ -170,6 +170,23 @@
       "totalChanges": 37,
       "mttrDays": 1.48,
       "mttrSamples": 5
+    },
+    {
+      "generatedAt": "2026-12-06T04:23:25.316Z",
+      "windowDays": 90,
+      "source": "git tags (one tag per release, created by CI after a deploy)",
+      "sampleSize": 141,
+      "deploymentFrequency": 10.97,
+      "deploymentsInWindow": 141,
+      "totalDeployments": 141,
+      "leadTimeDays": 0.07,
+      "leadTimeSamples": 140,
+      "leadTimeBasis": "needs-a-previous-tag",
+      "changeFailureRate": 0.2908,
+      "failedChanges": 41,
+      "totalChanges": 141,
+      "mttrDays": 10.11,
+      "mttrSamples": 40
     }
   ]
 }

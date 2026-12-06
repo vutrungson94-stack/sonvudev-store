@@ -35,11 +35,29 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Full history + tags: the DORA numbers are computed from git tags,
+          # and a depth-1 clone has none to measure. That is how
+          # metrics-dora.json stayed at its 2026-11-16 snapshot for weeks —
+          # nothing in this job regenerated it.
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
       - run: npm ci
+      - name: refresh DORA metrics (weekly)
+        # Rolling 90-day window: refreshing daily would move leadTimeDays and
+        # changeFailureRate a tag at a time until the drift alone trips the
+        # baseline gate. Weekly (Monday UTC) keeps the input honest without
+        # daily noise; when the weekly number moves against the baseline, the
+        # re-baseline stays a deliberate human metrics:update, not a bot act.
+        run: |
+          if [ "$(date -u +%u)" = "1" ]; then
+            npm run dora:metrics
+          else
+            echo "DORA refresh runs on Mondays (UTC); keeping the committed snapshot."
+          fi
       - name: measure and analyse
         run: npm run metrics:trends
       - name: L5 measurement modules
