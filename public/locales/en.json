@@ -504,5 +504,9 @@
   "status.honesty": "Measured from Cloudflare Analytics (httpRequestsAdaptiveGroups) and the server log. No rounding, no green-washing, no hidden partial windows — when the data is incomplete the page says so instead of showing a pretty number.",
   "status.error": "Could not fetch the data — the server is erroring or unreachable.",
   "status.incidents.title": "Incidents recorded",
-  "status.incidents.note": "{total} postmortem recorded, {without} resolved without a root cause"
+  "status.incidents.note": "{total} postmortem recorded, {without} resolved without a root cause",
+  "pay.option.stripe": "International card (Stripe)",
+  "pay.option.stripe.vi": "Pay by international card via Stripe — automatic delivery right after successful payment.",
+  "pay.option.stripe.intl": "Pay by international card via Stripe with automatic delivery.",
+  "api.err.stripeUnconfigured": "Card payment is not configured yet. Please choose PayPal or bank transfer."
 }

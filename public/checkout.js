@@ -222,6 +222,10 @@ async function submitCheckout(event, p) {
       location.href = json.approvalUrl;
       return;
     }
+    if (json.checkoutUrl) {
+      location.href = json.checkoutUrl;
+      return;
+    }
     showOrder(json.order, json.accessToken, json.payment, json);
   } catch (error) {
     toastMsg(error.message, true);

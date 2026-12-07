@@ -634,5 +634,9 @@
   "status.error": "无法获取数据 — 服务器正在出错或无法到达。",
   "status.incidents.title": "已记录的事故",
   "status.incidents.note": "共 {total} 次事后分析 · {without} 次未找到根本原因",
-  "status.measuredLabel": "测量数据已更新"
+  "status.measuredLabel": "测量数据已更新",
+  "pay.option.stripe": "国际卡（Stripe）",
+  "pay.option.stripe.vi": "通过 Stripe 使用国际卡支付 — 付款成功后自动交付。",
+  "pay.option.stripe.intl": "通过 Stripe 使用国际卡支付，自动交付。",
+  "api.err.stripeUnconfigured": "卡支付尚未配置。请选择 PayPal 或银行转账。"
 }

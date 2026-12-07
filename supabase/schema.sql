@@ -89,6 +89,14 @@ create index if not exists free_leads_created_at_idx on public.free_leads(create
 
 alter table public.free_leads enable row level security;
 
+-- Nurture sequence state (docs/CHANGE-PLAN-2026-12-07-STRIPE-NURTURE.md):
+-- the follow-up runner advances nurture_step only after a successful send,
+-- and product_slug persists which free tool the lead actually took
+-- (recordFreeLead maps its camelCase field onto this snake_case column).
+alter table public.free_leads add column if not exists product_slug text;
+alter table public.free_leads add column if not exists nurture_step integer not null default 0;
+alter table public.free_leads add column if not exists nurture_updated_at timestamptz not null default now();
+
 -- These two were sitting inside the create table block above, where Postgres was
 -- still reading column definitions and gave up at the word "table". A constraint
 -- can only be attached after the table it belongs to has been closed.

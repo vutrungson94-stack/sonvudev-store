@@ -634,5 +634,9 @@
   "status.error": "No se pudieron obtener los datos — el servidor está fallando o inalcanzable.",
   "status.incidents.title": "Incidencias registradas",
   "status.incidents.note": "{total} postmortem(s) en total · {without} resueltas sin causa raíz",
-  "status.measuredLabel": "Medición actualizada"
+  "status.measuredLabel": "Medición actualizada",
+  "pay.option.stripe": "Tarjeta internacional (Stripe)",
+  "pay.option.stripe.vi": "Paga con tarjeta internacional a través de Stripe: entrega automática tras el pago correcto.",
+  "pay.option.stripe.intl": "Paga con tarjeta internacional a través de Stripe, con entrega automática.",
+  "api.err.stripeUnconfigured": "El pago con tarjeta aún no está configurado. Elige PayPal o transferencia bancaria."
 }

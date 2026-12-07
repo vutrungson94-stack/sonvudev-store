@@ -385,5 +385,92 @@ export async function notifyFreeLead(email, slug, lang = "vi") {
   }
 }
 
+/**
+ * One nurture step for a free-tool lead (src/nurture.mjs owns the schedule;
+ * this owns the words). Three honest touches, nothing invented: a usage tip
+ * with the guide, an introduction to the related paid tool, and a final
+ * guide nudge. Vietnamese when the lead asked for Vietnamese, English
+ * otherwise — the other locales fall back to English until a translation
+ * pass says otherwise, rather than sending a half-translated mail.
+ */
+export async function notifyNurture(lead, step, ctx = {}) {
+  const email = String(lead?.email || "").trim();
+  if (!email || ![1, 2, 3].includes(step)) return { sent: false, reason: "not-applicable" };
+  const isVi = (lead.lang || "vi") === "vi";
+  const productName = String(ctx.productName || "SonVuDev tool");
+  const guideUrl = String(ctx.guideUrl || "");
+  const relatedName = String(ctx.relatedName || "");
+  const relatedUrl = String(ctx.relatedUrl || "");
+  const spec = {
+    1: isVi
+      ? {
+          subject: `Một mẹo để dùng ${productName} tốt hơn`,
+          lines: [
+            `Cảm ơn bạn đã tải ${productName}. Mẹo nhỏ: chạy thử trên thư mục hoặc dữ liệu mẫu trước khi dùng cho công việc thật, và đọc file README đi kèm bản tải.`,
+            ...(guideUrl ? [`Hướng dẫn đầy đủ: ${guideUrl}`] : []),
+            "Trả lời email này nếu bạn gặp vướng mắc khi dùng thử.",
+          ],
+        }
+      : {
+          subject: `A quick tip to get more from ${productName}`,
+          lines: [
+            `Thanks for downloading ${productName}. A quick tip: try it on a sample folder or spare data first, and read the README that ships with the download.`,
+            ...(guideUrl ? [`The full guide: ${guideUrl}`] : []),
+            "Reply to this email if you get stuck trying it out.",
+          ],
+        },
+    2: isVi
+      ? {
+          subject: `Công cụ liên quan có thể hữu ích với bạn: ${relatedName}`,
+          lines: [
+            `Nếu ${productName} hữu ích với bạn, bản trả phí ${relatedName} bổ sung các tính năng nâng cao cho cùng một nhóm công việc.`,
+            relatedUrl ? `Xem ${relatedName} tại: ${relatedUrl}` : "",
+            "Cứ dùng bản miễn phí trước khi quyết định — không có hạn dùng thử nào bị ép.",
+          ].filter(Boolean),
+        }
+      : {
+          subject: `A related tool you may find useful: ${relatedName}`,
+          lines: [
+            `If ${productName} helped, the paid ${relatedName} adds the advanced features for the same kind of work.`,
+            relatedUrl ? `See ${relatedName} at: ${relatedUrl}` : "",
+            "Try the free tool first — there is no trial clock ticking on you.",
+          ].filter(Boolean),
+        },
+    3: isVi
+      ? {
+          subject: `Hướng dẫn đầy đủ: ${productName}`,
+          lines: [
+            `Đây là email cuối cùng trong chuỗi hướng dẫn về ${productName}.`,
+            ...(guideUrl ? [`Bài hướng dẫn đầy đủ: ${guideUrl}`] : []),
+            ...(relatedUrl ? [`Và nếu bạn cần bản trả phí ${relatedName}: ${relatedUrl}`] : []),
+            "Cảm ơn bạn đã dùng thử — chúc bạn làm việc hiệu quả.",
+          ].filter(Boolean),
+        }
+      : {
+          subject: `The full guide: ${productName}`,
+          lines: [
+            `This is the last email in this short series about ${productName}.`,
+            ...(guideUrl ? [`The full guide: ${guideUrl}`] : []),
+            ...(relatedUrl ? [`And if you need the paid ${relatedName}: ${relatedUrl}`] : []),
+            "Thanks for trying it — happy working.",
+          ].filter(Boolean),
+        },
+  }[step];
+  const lines = [...spec.lines, "", isVi ? "SonVuDev" : "SonVuDev"].filter(Boolean);
+  const message = {
+    subject: spec.subject,
+    text: lines.join("\n"),
+    html: `<p>${escapeHtml(spec.subject)}</p>${spec.lines.map((l) => `<p>${escapeHtml(l).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</p>`).join("")}`,
+  };
+  try {
+    const { via } = await deliver(email, message, { id: `nurture-${email}-${lead.product_slug || lead.productSlug || lead.slug || "free"}-${step}` }, `nurture-${step}`);
+    console.log(`[notify] nurture-${step} -> ${lead.slug || "free"} (${via})`);
+    return { sent: true, via };
+  } catch (error) {
+    console.error(`[notify] nurture-${step} failed for ${lead.slug || "free"}: ${text(error)}`);
+    return { sent: false, reason: "failed" };
+  }
+}
+
 export const notifyMode = () => (isConfigured.email ? "resend" : "outbox");
 export const outboxPath = outboxDir;

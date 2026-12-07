@@ -634,5 +634,9 @@
   "status.error": "Daten konnten nicht geladen werden — der Server hat einen Fehler oder ist nicht erreichbar.",
   "status.incidents.title": "Erfasste Vorfälle",
   "status.incidents.note": "Insgesamt {total} Postmortem(s) · {without} ohne Grundursache gelöst",
-  "status.measuredLabel": "Messdaten aktualisiert"
+  "status.measuredLabel": "Messdaten aktualisiert",
+  "pay.option.stripe": "Internationale Karte (Stripe)",
+  "pay.option.stripe.vi": "Mit internationaler Karte über Stripe zahlen — automatische Lieferung direkt nach erfolgreicher Zahlung.",
+  "pay.option.stripe.intl": "Mit internationaler Karte über Stripe zahlen, automatische Lieferung.",
+  "api.err.stripeUnconfigured": "Kartenzahlung ist noch nicht konfiguriert. Bitte wählen Sie PayPal oder Banküberweisung."
 }

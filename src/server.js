@@ -3,6 +3,7 @@ import path from "node:path";
 import { env } from "./config.js";
 import { persistenceMode, projectRoot } from "./store.js";
 import { startSweeper, stopSweeper } from "./orders.js";
+import { startNurtureRunner, stopNurtureRunner } from "./nurture.mjs";
 import { notifyMode } from "./notify.js";
 
 const mailMode = notifyMode();
@@ -55,10 +56,12 @@ const server = app.listen(env.port, env.host, () => {
   // Started on boot rather than on a timer that only exists once the process is
   // up, so a server that was down across a deadline still catches up.
   startSweeper();
+  startNurtureRunner();
 });
 
 const shutdown = () => {
   stopSweeper();
+  stopNurtureRunner();
   server.close(() => process.exit(0));
   // A hung keep-alive connection must not block the restart forever.
   setTimeout(() => process.exit(0), 5000).unref();

@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import './helpers/env.mjs';
+
+const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sonvudev-nurture-'));
+process.env.DATA_DIR = tempDir;
+process.env.SUPABASE_URL = '';
+process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+process.env.RESEND_API_KEY = '';
+
+const { nextNurtureStep } = await import('../src/nurture.mjs');
+const { notifyNurture, outboxPath } = await import('../src/notify.js');
+
+const DAY = 86_400_000;
+const NOW = Date.UTC(2026, 11, 7, 12, 0, 0);
+const daysAgo = (n) => new Date(NOW - n * DAY).toISOString();
+
+test.after(async () => {
+  await fs.rm(tempDir, { recursive: true, force: true });
+});
+
+test('nextNurtureStep: mốc 2 ngày, rồi cách 5 ngày, rồi cách 7 ngày', () => {
+  // Step 0 -> 1 sau 2 ngày kể từ lúc đăng ký tải miễn phí.
+  assert.equal(nextNurtureStep({ created_at: daysAgo(1), nurture_step: 0 }, NOW), 0, 'mới 1 ngày: chưa gửi');
+  assert.equal(nextNurtureStep({ created_at: daysAgo(2), nurture_step: 0 }, NOW), 1, 'đúng 2 ngày: đến hạn bước 1');
+  // Step 1 -> 2 sau 5 ngày kể từ lần gửi trước (nurture_updated_at), không kể từ ngày tạo.
+  assert.equal(nextNurtureStep({ created_at: daysAgo(10), nurture_step: 1, nurture_updated_at: daysAgo(4) }, NOW), 0,
+    'bước 1 mới gửi 4 ngày trước: chưa tới hạn');
+  assert.equal(nextNurtureStep({ created_at: daysAgo(10), nurture_step: 1, nurture_updated_at: daysAgo(5) }, NOW), 2);
+  // Step 2 -> 3 sau 7 ngày.
+  assert.equal(nextNurtureStep({ created_at: daysAgo(30), nurture_step: 2, nurture_updated_at: daysAgo(6) }, NOW), 0);
+  assert.equal(nextNurtureStep({ created_at: daysAgo(30), nurture_step: 2, nurture_updated_at: daysAgo(7) }, NOW), 3);
+  // Đã xong chuỗi hoặc đã đóng (99) thì không bao giờ gửi nữa.
+  assert.equal(nextNurtureStep({ created_at: daysAgo(40), nurture_step: 3, nurture_updated_at: daysAgo(9) }, NOW), 0);
+  assert.equal(nextNurtureStep({ created_at: daysAgo(40), nurture_step: 99, nurture_updated_at: daysAgo(9) }, NOW), 0);
+  // Lead tương lai (đồng hồ lệch) không bao giờ âm hạn.
+  assert.equal(nextNurtureStep({ created_at: new Date(NOW + DAY).toISOString(), nurture_step: 0 }, NOW), 0);
+});
+
+test('notifyNurture bước 1 tiếng Việt chứa link hướng dẫn và ghi ra outbox', async () => {
+  const result = await notifyNurture(
+    { email: 'lead@example.com', slug: 'spark-capacity-tester-pro', lang: 'vi' },
+    1,
+    {
+      productName: 'Spark Capacity Tester',
+      productUrl: 'https://shop.example/product/spark-capacity-tester-pro',
+      guideUrl: 'https://shop.example/blog/kiem-tra-dung-luong-usb',
+    },
+  );
+  assert.equal(result.sent, true, `gửi outbox phải thành công: ${JSON.stringify(result)}`);
+  const files = await fs.readdir(outboxPath);
+  const hit = files.find((f) => f.endsWith('.txt') && f.includes('nurture'));
+  assert.ok(hit, `phải có file outbox nurture, thấy: ${files.join(', ')}`);
+  const body = await fs.readFile(path.join(outboxPath, hit), 'utf8');
+  assert.ok(body.includes('Spark Capacity Tester'), 'thư nhắc tên công cụ đã tải');
+  assert.ok(body.includes('https://shop.example/blog/kiem-tra-dung-luong-usb'), 'thư chứa link hướng dẫn');
+});
+
+test('notifyNurture bước 2 tiếng Anh giới thiệu sản phẩm trả phí liên quan, không bịa giảm giá', async () => {
+  const result = await notifyNurture(
+    { email: 'lead2@example.com', slug: 'spark-capacity-tester-pro', lang: 'en' },
+    2,
+    {
+      productName: 'Spark Capacity Tester',
+      productUrl: 'https://shop.example/product/spark-capacity-tester-pro',
+      guideUrl: 'https://shop.example/blog/kiem-tra-dung-luong-usb',
+      relatedName: 'PC Cleanup',
+      relatedUrl: 'https://shop.example/product/pc-cleanup',
+    },
+  );
+  assert.equal(result.sent, true, JSON.stringify(result));
+  const files = await fs.readdir(outbookDirSafe(outboxPath));
+  const hit = files.find((f) => f.endsWith('.txt') && f.includes('nurture-2'));
+  assert.ok(hit, `phải có file outbox bước 2, thấy: ${files.join(', ')}`);
+  const body = await fs.readFile(path.join(outboxPath, hit), 'utf8');
+  assert.ok(body.includes('PC Cleanup'), 'thư nhắc sản phẩm trả phí liên quan');
+  assert.ok(body.includes('https://shop.example/product/pc-cleanup'), 'thư chứa link sản phẩm liên quan');
+  assert.ok(!/%\s*off/i.test(body), 'không được bịa phần trăm giảm giá');
+});
+
+test('notifyNurture dùng khoá idempotency riêng theo từng lead', async () => {
+  const ctx = { productName: 'Spark Capacity Tester', productUrl: 'https://shop.example/product/spark-capacity-tester-pro' };
+  await notifyNurture({ email: 'alpha@example.com', slug: 'free', product_slug: 'spark-capacity-tester-pro', lang: 'en' }, 1, ctx);
+  await notifyNurture({ email: 'beta@example.com', slug: 'free', product_slug: 'spark-capacity-tester-pro', lang: 'en' }, 1, ctx);
+  const files = await fs.readdir(outboxPath);
+  const alpha = files.filter((f) => f.includes('alpha@example.com'));
+  const beta = files.filter((f) => f.includes('beta@example.com'));
+  assert.ok(alpha.length >= 1, `phải có outbox riêng cho alpha: ${files.join(', ')}`);
+  assert.ok(beta.length >= 1, `phải có outbox riêng cho beta: ${files.join(', ')}`);
+  assert.notEqual(alpha[0], beta[0], 'hai lead cùng bước phải có tên outbox khác nhau');
+});
+
+function outbookDirSafe(p) { return p; }

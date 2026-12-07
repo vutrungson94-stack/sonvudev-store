@@ -227,6 +227,10 @@ export const env = {
     ipLimit: Math.max(1, numberValue("FREE_DOWNLOAD_IP_LIMIT", 5)),
     emailLimit: Math.max(1, numberValue("FREE_DOWNLOAD_EMAIL_LIMIT", 3)),
     leadTable: "free_leads",
+    // Kill switch for the nurture sequence (src/nurture.mjs): "1" parks the
+    // runner without a redeploy of logic — useful if the sequence itself
+    // ever misbehaves in production, the welcome mail keeps working.
+    nurtureDisabled: value("FREE_NURTURE_DISABLED") === "1",
   },
   // First-party sponsor slots on free / 0đ product pages. The owner sells these
   // placements directly, so there is no ad network, no tag and no extra request.
@@ -256,6 +260,13 @@ export const env = {
     clientSecret: value("PAYPAL_CLIENT_SECRET"),
     webhookId: value("PAYPAL_WEBHOOK_ID"),
     accountEmail: value("PAYPAL_ACCOUNT_EMAIL"),
+  },
+  stripe: {
+    // Card checkout via Stripe Checkout (hosted page, no card data touches
+    // this server). Secret + webhook secret are server-only credentials;
+    // empty = the option does not exist anywhere in the checkout form.
+    secretKey: value("STRIPE_SECRET_KEY"),
+    webhookSecret: value("STRIPE_WEBHOOK_SECRET"),
   },
   bank: {
     name: value("BANK_NAME"),
@@ -333,6 +344,7 @@ export const isConfigured = {
   // by the module that actually calls PayPal. They are the same question.
   paypal: paypalEnv.isSet && configured("PAYPAL_CLIENT_ID") && configured("PAYPAL_CLIENT_SECRET") && PAYPAL_CURRENCIES.has(env.paypal.currency),
   paypalWebhook: configured("PAYPAL_WEBHOOK_ID"),
+  stripe: /^sk_(test|live)_/.test(env.stripe.secretKey || "") && configured("STRIPE_WEBHOOK_SECRET"),
   // Without a key the mailer falls back to writing each message to
   // data/outbox, so the flow is testable end to end before an account exists.
   email: configured("RESEND_API_KEY"),

@@ -503,5 +503,9 @@
   "status.honesty": "Số liệu đo từ Cloudflare Analytics (httpRequestsAdaptiveGroups) và log máy chủ. Không làm tròn, không làm hồng, không che partial window — nếu dữ liệu chưa đủ, trang nói rõ thay vì hiện số đẹp.",
   "status.error": "Không lấy được số liệu — máy chủ đang lỗi hoặc mất kết nối.",
   "status.incidents.title": "Sự cố đã ghi nhận",
-  "status.incidents.note": "Tổng cộng {total} postmortem · {without} sự cố chưa có nguyên nhân gốc"
+  "status.incidents.note": "Tổng cộng {total} postmortem · {without} sự cố chưa có nguyên nhân gốc",
+  "pay.option.stripe": "Thẻ quốc tế (Stripe)",
+  "pay.option.stripe.vi": "Thanh toán bằng thẻ quốc tế qua Stripe — giao hàng tự động ngay sau khi thanh toán thành công.",
+  "pay.option.stripe.intl": "Thanh toán thẻ quốc tế qua Stripe, giao hàng tự động.",
+  "api.err.stripeUnconfigured": "Thanh toán bằng thẻ chưa được cấu hình. Hãy chọn PayPal hoặc chuyển khoản ngân hàng."
 }

@@ -55,7 +55,16 @@ export async function recordFreeLead({ email, slug, lang, productSlug = FREE_MAG
   const entry = { email, slug, productSlug, lang, consent: true, createdAt: new Date().toISOString() };
   if (isConfigured.supabase) {
     try {
-      await supabaseRequest(env.freeDownload.leadTable, { method: 'POST', body: JSON.stringify(entry) });
+      // Column names are snake_case in Postgres; posting the camelCase entry
+      // as-is made PostgREST reject the row (unknown column), so every lead
+      // silently fell through to the per-origin outbox file. Map explicitly:
+      // the outbox copy below keeps the camelCase entry for humans reading it.
+      const row = {
+        email, slug, lang, consent,
+        created_at: entry.createdAt,
+        ...(productSlug ? { product_slug: productSlug } : {}),
+      };
+      await supabaseRequest(env.freeDownload.leadTable, { method: 'POST', body: JSON.stringify(row) });
       return { via: 'supabase', ok: true };
     } catch (error) {
       console.error(`[free] lead store failed: ${String(error.message).slice(0, 200)}`);

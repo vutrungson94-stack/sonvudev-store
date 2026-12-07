@@ -634,5 +634,9 @@
   "status.error": "データを取得できませんでした — サーバーにエラーがあるか、到達できない状態です。",
   "status.incidents.title": "記録されたインシデント",
   "status.incidents.note": "合計 {total} 件のポストモーテム · 根本原因なしで解決したもの {without} 件",
-  "status.measuredLabel": "測定データの更新"
+  "status.measuredLabel": "測定データの更新",
+  "pay.option.stripe": "国際カード（Stripe）",
+  "pay.option.stripe.vi": "Stripe 経由で国際カードでお支払い — 決済成功後すぐに自動でお届けします。",
+  "pay.option.stripe.intl": "Stripe で国際カード決済、自動でお届けします。",
+  "api.err.stripeUnconfigured": "カード決済はまだ設定されていません。PayPal または銀行振込をお選びください。"
 }
