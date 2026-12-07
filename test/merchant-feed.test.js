@@ -36,7 +36,35 @@ try {
 
   test('generates TSV with header', () => {
     assert.ok(lines[0].startsWith('id\ttitle\tdescription\tlink\timage_link\tprice\tavailability\tcondition\tbrand\tmpn\tproduct_type'));
-    assert.ok(!lines[0].includes('shipping'), 'hàng số không được khai báo shipping — GMC sẽ coi là hàng vật lý');
+    // The old assertion banned the substring 'shipping' outright. That was
+    // aimed at shipping_weight/dimensions, which make GMC read a download as
+    // a physical parcel — but it also banned the `shipping` PRICE attribute,
+    // which Google's spec (answer/12471847) requires us to submit as 0 for
+    // software downloads in countries such as Australia. Ban the physical
+    // attributes precisely; require the price attribute.
+    assert.ok(lines[0].includes('shipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)'),
+      'hàng số phải khai shipping cost 0 qua thuộc tính shipping');
+    assert.ok(lines[0].includes('additional_image_link'), 'phải có ảnh phụ cho điểm chất lượng ảnh');
+    for (const physical of ['shipping_weight', 'shipping_length', 'shipping_width', 'shipping_height']) {
+      assert.ok(!lines[0].includes(physical), `không khai ${physical} cho hàng số`);
+    }
+  });
+
+  test('shipping is the declared free digital rate and images are hi-res square + cover', () => {
+    const header = lines[0].split('\t');
+    const shipIdx = header.indexOf('shipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)');
+    const addIdx = header.indexOf('additional_image_link');
+    const imgIdx = header.indexOf('image_link');
+    assert.ok(shipIdx > 0 && addIdx > 0 && imgIdx > 0);
+    for (const line of lines.slice(1)) {
+      const cols = line.split('\t');
+      assert.equal(cols[shipIdx], 'VN:0.00 VND:0:0:0:0,AU:0.00 VND:0:0:0:0',
+        'giao hàng số: 0đ, xử lý/vận chuyển 0 ngày, cho VN và AU (quốc gia benchmark của tài khoản)');
+      assert.match(cols[imgIdx], /\/img\/products\/[a-z0-9-]+\.png$/,
+        'ảnh chính là cover vuông 1200x1200 độ phân giải cao, không phải /og/ 1200x630');
+      assert.match(cols[addIdx], /\/og\/[a-z0-9-]+\.png$/,
+        'ảnh phụ là cover /og/ — mỗi mặt hàng có 2 ảnh khác nhau');
+    }
   });
 
   test('writes one data row per paid sellable product; free products are excluded for GMC price', async () => {
@@ -64,7 +92,7 @@ try {
   test('every row has required fields populated', () => {
     for (const line of lines.slice(1)) {
       const cols = line.split('\t');
-      assert.ok(cols.length >= 11, `row has ${cols.length} columns`);
+      assert.ok(cols.length >= 13, `row has ${cols.length} columns`);
       for (const col of ['title', 'link', 'image_link', 'price', 'availability', 'condition', 'brand']) {
         const idx = ['id','title','description','link','image_link','price','availability','condition','brand','mpn','product_type'].indexOf(col);
         assert.ok(cols[idx]?.trim(), `missing ${col}`);

@@ -27,7 +27,12 @@ export const DEFAULT_CAPACITY = Object.freeze({
   artifactBudgetKB: Object.freeze({
     releaseTrackedKB: 3072,
     lighthouseJsonTrackedKB: 1024,
-    shippedAssetsKB: 5000,
+    // 5250 since 2026-12-07: the square 1200x1200 GMC covers for paid
+    // products (~68 KiB each) pushed shipped assets past the old 5000, which
+    // had only ~311 KiB of headroom when it was set. Deliberate re-baseline,
+    // recorded in docs/CHANGE-PLAN-2026-12-07-GMC-QUALITY.md — not a silent
+    // widening to make a gate pass.
+    shippedAssetsKB: 5250,
   }),
 });
 

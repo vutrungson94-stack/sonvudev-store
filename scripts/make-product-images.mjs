@@ -18,6 +18,16 @@
 // The catalogue is read from the live API by default so a product added in the
 // admin panel gets a cover without editing this script. The seed file is the
 // fallback for an offline machine and for CI, where the shop is not reachable.
+//
+// Paid products ALSO get a square 1200x1200 cover in public/img/products/.
+// Merchant Center's quality score awards "high resolution image" only above
+// the 1200x630 share card (0.76 MP, 630px short side), and from 2027-01-31
+// Google requires every product image to be at least 500x500. The square is
+// drawn at native resolution by the same drawCard (not an upscale of /og/),
+// and renderMerchantFeed uses it as image_link with the /og/ cover as
+// additional_image_link. Free products get no square: they are excluded from
+// the GMC feed (price must be > 0), so a square file would be shipped bytes
+// nothing reads.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -101,22 +111,26 @@ const wrap = (ctx, text, maxWidth, maxLines) => {
   return lines;
 };
 
-const drawCard = (product) => {
-  const img = canvas(W, H);
+const drawCard = (product, outW = W, outH = H) => {
+  // Layout scales from the 1200x630 reference: x positions and font sizes by
+  // outW/1200. At the reference size every coordinate below is exactly the
+  // value the og card has always used, so regenerating /og/ is byte-stable.
+  const s = outW / 1200;
+  const img = canvas(outW, outH);
   const ctx = img.getContext('2d');
 
-  const background = ctx.createLinearGradient(0, 0, W, H);
+  const background = ctx.createLinearGradient(0, 0, outW, outH);
   background.addColorStop(0, 'rgb(15,42,34)');
   background.addColorStop(1, 'rgb(22,58,47)');
   ctx.fillStyle = background;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, outW, outH);
 
   // The same soft sheen the share card uses. Written per pixel because pureimage
   // has no ellipse and a clipped radial gradient leaves a visible edge.
   {
-    const cx = 1040;
-    const cy = 150;
-    const radius = 300;
+    const cx = outW - 160 * s;
+    const cy = 150 * s;
+    const radius = 300 * s;
     const target = { r: 34, g: 84, b: 68 };
     const peak = 0.3;
     const x0 = Math.max(0, Math.floor(cx - radius));
@@ -143,33 +157,37 @@ const drawCard = (product) => {
 
   // Brand line, from the same BRAND_NAME the storefront reads.
   const { head, tail } = splitWordmark(brandName);
-  ctx.font = `26pt ${display}`;
+  ctx.font = `${26 * s}pt ${display}`;
   ctx.fillStyle = WHITE;
-  ctx.fillText(head, 90, 96);
+  ctx.fillText(head, 90 * s, 96 * s);
   if (tail) {
     ctx.fillStyle = CORAL;
-    ctx.fillText(tail, 90 + widthOf(ctx, head), 96);
+    ctx.fillText(tail, 90 * s + widthOf(ctx, head), 96 * s);
   }
 
   // A hairline under the brand line, so the cover reads as a cover and not as a
   // screenshot with a caption.
   ctx.fillStyle = 'rgb(38,86,70)';
-  ctx.fillRect(90, 130, W - 180, 2);
+  ctx.fillRect(90 * s, 130 * s, outW - 180 * s, 2 * s);
 
-  // Product name: the largest thing on the card, wrapped to two lines.
-  ctx.font = `58pt ${display}`;
+  // Product name: the largest thing on the card, wrapped to two lines. On the
+  // wide card it sits at the historical 280; on the square it starts lower so
+  // the composition centres instead of hugging the top edge.
+  const nameY0 = outH === H ? 280 * s : Math.round(outH * 0.45);
+  const lineH = 78 * s;
+  ctx.font = `${58 * s}pt ${display}`;
   ctx.fillStyle = WHITE;
-  const nameLines = wrap(ctx, product.name || product.slug || 'Product', W - 180, 2);
+  const nameLines = wrap(ctx, product.name || product.slug || 'Product', outW - 180 * s, 2);
   nameLines.forEach((line, index) => {
-    ctx.fillText(line, 90, 280 + index * 78);
+    ctx.fillText(line, 90 * s, nameY0 + index * lineH);
   });
 
   // Platform and version, the two facts a buyer checks first.
   const meta = [product.platform, product.version && `v${product.version}`].filter(Boolean).join(' · ');
   if (meta) {
-    ctx.font = `22pt ${display}`;
+    ctx.font = `${22 * s}pt ${display}`;
     ctx.fillStyle = MINT;
-    ctx.fillText(meta, 90, 280 + nameLines.length * 78 + 18);
+    ctx.fillText(meta, 90 * s, nameY0 + nameLines.length * lineH + 18 * s);
   }
 
   // No category line. The column is free text in whichever language the owner
@@ -182,8 +200,11 @@ const drawCard = (product) => {
 
 const products = await loadProducts();
 await mkdir(outDir, { recursive: true });
+const squareDir = path.join(publicDir, 'img', 'products');
+await mkdir(squareDir, { recursive: true });
 
 let written = 0;
+let squares = 0;
 for (const product of products) {
   const slug = String(product.slug || '').trim();
   // Slugs are used as file names, so anything that could escape the directory is
@@ -195,6 +216,14 @@ for (const product of products) {
   await savePng(drawCard(product), path.join(outDir, `${slug}.png`));
   written += 1;
   console.log(`[cover] public/og/${slug}.png`);
+  // Square hi-res cover for Merchant Center — paid products only, matching
+  // renderMerchantFeed's filter (positive price; free products never enter
+  // the GMC feed, so their square would be shipped bytes nothing reads).
+  if (Number(product.price) > 0) {
+    await savePng(drawCard(product, 1200, 1200), path.join(squareDir, `${slug}.png`));
+    squares += 1;
+    console.log(`[square] public/img/products/${slug}.png`);
+  }
 }
 
-console.log(`Wrote ${written} product cover(s) at ${W}x${H}.`);
+console.log(`Wrote ${written} product cover(s) at ${W}x${H} and ${squares} square cover(s) at 1200x1200.`);

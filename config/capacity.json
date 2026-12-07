@@ -24,6 +24,6 @@
   "artifactBudgetKB": {
     "releaseTrackedKB": 3072,
     "lighthouseJsonTrackedKB": 1024,
-    "shippedAssetsKB": 5000
+    "shippedAssetsKB": 5250
   }
 }

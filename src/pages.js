@@ -576,6 +576,25 @@ const productCovers = () => {
 };
 
 /**
+ * The square 1200x1200 covers (public/img/products/<slug>.png) the same
+ * generator writes for paid products, read once for the same reason as
+ * productCovers above. Merchant Center's quality score only counts an image
+ * as high resolution above the 1200x630 share card, and from 2027-01-31
+ * Google requires every product image to be at least 500x500 — the square
+ * is the feed's main image, the wide cover its additional one.
+ */
+let squareCoverCache = null;
+const productSquareCovers = () => {
+  if (squareCoverCache) return squareCoverCache;
+  try {
+    squareCoverCache = new Set(readdirSync(path.join(PUBLIC_DIR, "img", "products")).filter((file) => file.endsWith(".png")));
+  } catch {
+    squareCoverCache = new Set();
+  }
+  return squareCoverCache;
+};
+
+/**
  * The image a crawler is given for this product.
  *
  * A catalogue-wide logo is the same image for every item, and Merchant Center
@@ -590,6 +609,28 @@ const productImage = (product) => {
   const slug = String(product.slug || "").trim();
   if (slug && productCovers().has(`${slug}.png`)) return absolute(`/og/${slug}.png`);
   return absolute(LOGO_PATH);
+};
+
+/**
+ * The two images Merchant Center is given for a product: a main image and a
+ * distinct additional one. An owner-uploaded screenshot (imageUrl) stays
+ * main — a real screenshot beats a drawn cover. Otherwise the square
+ * 1200x1200 cover is main (the high-resolution image the quality score
+ * counts, and the size Google requires from 2027-01-31) and the wide /og/
+ * cover is additional, so every paid item carries two different images
+ * instead of one. Free products have no square (generator skips them), so
+ * they keep the single cover they had.
+ */
+const productFeedImages = (product) => {
+  const slug = String(product.slug || "").trim();
+  const explicit = String(product.imageUrl || product.image_url || "").trim();
+  const og = slug && productCovers().has(`${slug}.png`) ? absolute(`/og/${slug}.png`) : null;
+  const square = !explicit && slug && productSquareCovers().has(`${slug}.png`)
+    ? absolute(`/img/products/${slug}.png`)
+    : null;
+  const main = square || productImage(product);
+  const additional = [og, productImage(product)].find((url) => url && url !== main) || null;
+  return { main, additional };
 };
 
 /**
@@ -891,10 +932,15 @@ const merchantProductSchema = (product, lang = "vi") => {
     name: fillCopy(String(product.name || "").trim()),
     description,
     url,
-    // One image, resolved by productImage(): an uploaded screenshot first, then
-    // the generated cover for this slug, then the brand mark. Google wants an
-    // image of the product, not a catalogue-wide logo.
-    image: [productImage(product)],
+    // Two images where the catalogue provides them, resolved by
+    // productFeedImages(): an uploaded screenshot or the square 1200x1200
+    // cover first, then the wide /og/ cover. Google wants an image of the
+    // product, not a catalogue-wide logo — and its quality score counts both
+    // resolution and images per item, so the schema says what the feed says.
+    image: (() => {
+      const { main, additional } = productFeedImages(product);
+      return additional ? [main, additional] : [main];
+    })(),
     // No GTIN is assigned to a small developer's utility, so the identifier pair
     // Google asks for instead is brand + MPN. The product id is stable and unique.
     sku: String(product.id || product.slug),
@@ -3054,7 +3100,7 @@ export function renderMerchantFeed(products) {
   // shopping items, so they are excluded rather than emitted as `0.00`.
   const sellable = (products || []).filter(isSellable).filter((product) => !isFreeProduct(product) && Number(product.price) > 0);
   if (!sellable.length) {
-    return "id\ttitle\tdescription\tlink\timage_link\tprice\tavailability\tcondition\tbrand\tmpn\tproduct_type\n";
+    return "id\ttitle\tdescription\tlink\timage_link\tprice\tavailability\tcondition\tbrand\tmpn\tproduct_type\tshipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)\tadditional_image_link\n";
   }
 
   const escape = (value) => String(value ?? "").replace(/[\t\n\r]/g, " ").trim();
@@ -3068,9 +3114,10 @@ export function renderMerchantFeed(products) {
     const keptDescription = rawDescription.split(/(?<=[.!?])\s+/).filter((sentence) => !PROMO_IN_TEXT.test(sentence)).join(" ").trim();
     const description = escape(keptDescription || derivedDescription(product));
     const link = absolute(productUrl(product.slug));
-    const image = product.imageUrl
-      ? product.imageUrl
-      : absolute(`/og/${product.slug}.png`);
+    // Main image is the square 1200x1200 cover (or an owner screenshot);
+    // the wide cover rides along as additional_image_link so each item
+    // carries two distinct images. See productFeedImages.
+    const { main: image, additional: additionalImage } = productFeedImages(product);
     // The feed price is the product's own shelf price, in the product's own
     // currency. This is the number the JSON-LD Offer and the Vietnamese landing
     // page publish; converting it to a second currency here is what made the feed
@@ -3082,6 +3129,15 @@ export function renderMerchantFeed(products) {
     // The product passed the positive-price filter above. Emit its shelf price;
     // Google Merchant Center rejects zero-priced shopping items.
     const price = `${Number(product.price).toFixed(2)} ${currency}`;
+    // Shipping for a download is exactly zero, and Google's attribute page
+    // says to submit it as 0 through this attribute when the target country
+    // requires shipping costs (Australia is one, and the account's quality
+    // benchmark country). Named sub-attributes in the header, so the order
+    // here is ours to keep honest: country:price:min_handling:max_handling:
+    // min_transit:max_transit — all zero times are the instant download the
+    // JSON-LD deliveryTime already declares. Two policies (VN, AU) ride in
+    // one cell, comma-separated, as Google's override example shows.
+    const shipping = `VN:0.00 ${currency}:0:0:0:0,AU:0.00 ${currency}:0:0:0:0`;
     const mpn = String(product.id || product.slug);
 
     return [
@@ -3096,12 +3152,14 @@ export function renderMerchantFeed(products) {
       escape(env.brand.name),
       mpn,
       escape(product.category || "Software"),
-      // No shipping_* columns. Every product is a digital download, and the four
-      // zeroes that used to sit here told Merchant Center the opposite: an item
-      // with shipping dimensions is a physical item, so GMC demanded a shipping
-      // service and then failed every product on "shipping currency does not
-      // match the price currency". A digital feed carries no shipping data at
-      // all, which is also what Google's feed spec asks for.
+      // No shipping_weight/dimensions columns — those four zeroes told
+      // Merchant Center a physical parcel exists, and it then demanded a
+      // shipping service and failed every product on "shipping currency does
+      // not match the price currency". The shipping PRICE above is a
+      // different attribute: 0 for a download, which Google's spec asks for
+      // by name (answer/12471847, "Software subscriptions and downloads").
+      shipping,
+      escape(additionalImage || ""),
     ].join("\t");
   });
 
@@ -3117,6 +3175,8 @@ export function renderMerchantFeed(products) {
     "brand",
     "mpn",
     "product_type",
+    "shipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)",
+    "additional_image_link",
   ].join("\t");
 
   return [header, ...rows].join("\n") + "\n";

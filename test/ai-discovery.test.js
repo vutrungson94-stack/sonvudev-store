@@ -422,11 +422,16 @@ test('/merchant-feed.tsv là TSV hợp lệ và có đủ trường GMC', async 
   assert.ok(lines[0].startsWith('id\ttitle\tdescription\tlink\timage_link\tprice\tavailability\tcondition\tbrand\tmpn\tproduct_type'));
   assert.ok(lines.length >= 2, 'phải có ít nhất 1 sản phẩm');
   const cols = lines[1].split('\t');
-  // 11 columns: the four shipping_* columns were removed because every product
-  // is a digital download, and shipping dimensions told GMC to treat it as
-  // physical (which is what produced the shipping-currency mismatch).
-  assert.equal(cols.length, 11);
-  assert.ok(!lines[0].includes('shipping'), 'feed hàng số không được khai báo shipping');
+  // 13 columns: the four shipping_weight/dimensions columns were removed
+  // because every product is a digital download, and shipping dimensions told
+  // GMC to treat it as physical (which is what produced the shipping-currency
+  // mismatch). The last two columns are the shipping PRICE attribute (0 for a
+  // download, which Google requires for intangible products in countries like
+  // AU) and additional_image_link — see test/merchant-feed.test.js.
+  assert.equal(cols.length, 13);
+  assert.ok(lines[0].includes('shipping(country:price:'), 'feed phải khai shipping cost 0 cho hàng số');
+  assert.ok(!lines[0].includes('shipping_weight'), 'không khai trọng lượng vật lý cho hàng số');
+  assert.equal(cols[11], 'VN:0.00 VND:0:0:0:0,AU:0.00 VND:0:0:0:0');
   assert.match(cols[5], /\d+\.\d+\s+VND/);
   assert.equal(cols[6], 'in stock');
   assert.equal(cols[7], 'new');
