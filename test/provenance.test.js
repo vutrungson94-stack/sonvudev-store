@@ -24,6 +24,11 @@ test('Dockerfile tồn tại và không copy secret', () => {
   assert.match(dock, /FROM node:22-alpine/);
   assert.ok(!/^COPY .*\.env$/m.test(dock), 'Dockerfile không được COPY .env');
   assert.match(dock, /HEALTHCHECK/, 'Dockerfile phải có HEALTHCHECK');
+  // The probe must target the container itself on loopback. With no argument
+  // health-check.mjs fetches APP_URL (the public apex): hairpin through
+  // Cloudflare to an arbitrary origin, and every GCP container reported
+  // unhealthy (FailingStreak 256) despite /api/health answering ok=true.
+  assert.match(dock, /HEALTHCHECK[^\n]*127\.0\.0\.1/, 'HEALTHCHECK phải gọi loopback trong container');
   // Both npm ci stages mount the npm cache (run #518: runtime install alone
   // re-downloaded 96 packages in 55s). Mounts need BuildKit: the VM guard V4
   // exports DOCKER_BUILDKIT=1 (installed 2026-12-07, Docker 20.10.24) — the

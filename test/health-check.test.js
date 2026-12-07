@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 // reads the environment once at load, so this has to come first and has to be
 // complete. See helpers/env.mjs for what a missing entry used to cost.
 import './helpers/env.mjs';
-import { report } from '../scripts/health-check.mjs';
+import { report, healthRequestHeaders } from '../scripts/health-check.mjs';
 
 // A complete host. If a check fails against this, the check is wrong.
 const HEALTHY = {
@@ -31,6 +31,19 @@ const HEALTHY = {
 };
 
 const text = (result) => result.lines.map((line) => line.text).join('\n');
+
+test('health fetch gửi admin token để nhận payload chi tiết', () => {
+  // Regression (GCP container unhealthy, FailingStreak 256): /api/health only
+  // includes paypalEnvironment/paypalWebhookId/admin/appUrl in the owner view.
+  // A fetch without the token scored their absence as five false failures and
+  // pinned a healthy container at unhealthy forever.
+  assert.deepEqual(healthRequestHeaders('tok-fixture'), { 'x-admin-token': 'tok-fixture' });
+  assert.deepEqual(healthRequestHeaders('  tok-fixture  '), { 'x-admin-token': 'tok-fixture' },
+    'token phải được cắt khoảng trắng hai đầu trước khi gửi');
+  assert.deepEqual(healthRequestHeaders(''), {}, 'không có token thì không gửi header rỗng');
+  assert.ok(healthRequestHeaders(undefined)['x-admin-token'],
+    'không truyền token thì dùng ADMIN_API_TOKEN từ env — đó là đường chạy thật trong container');
+});
 
 test('một host đầy đủ không báo thiếu gì', () => {
   const result = report(HEALTHY);

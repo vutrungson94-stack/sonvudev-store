@@ -49,5 +49,10 @@ RUN mkdir -p /app/data /app/logs && chown -R app:app /app/data /app/logs
 # Khi không có Supabase có thể mount volume: docker run -v sonvudev-data:/app/data ...
 USER app
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node scripts/health-check.mjs || exit 1
+# Probe the container itself on loopback: with no argument the script fetches
+# APP_URL (the public apex), which hairpins through Cloudflare to whichever
+# origin the balancer picks and — without an owner token in that path's
+# response — scored five owner-only fields as missing, pinning every healthy
+# container at `unhealthy`. The token header comes from the container env.
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD node scripts/health-check.mjs http://127.0.0.1:${PORT:-3000} || exit 1
 CMD ["npm", "start"]

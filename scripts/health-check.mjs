@@ -187,6 +187,19 @@ export function report(body) {
 const defaultBase = async () => env.appUrl;
 
 /**
+ * Headers for the health fetch. The detailed fields report() scores
+ * (paypalEnvironment, paypalWebhookId, admin, appUrl) are owner-only in
+ * /api/health: without the admin token the public view omits them and every
+ * one reads as a false failure — a healthy container therefore sat at
+ * `unhealthy` with a FailingStreak in the hundreds (GCP, 2026-12-07).
+ * The token itself is never printed.
+ */
+export function healthRequestHeaders(token = env.adminToken) {
+  const value = String(token || "").trim();
+  return value ? { "x-admin-token": value } : {};
+}
+
+/**
  * Fetches a health payload and prints the checklist.
  *
  * @param {string} [argument] a base URL, or undefined to read APP_URL from .env
@@ -199,7 +212,7 @@ async function main(argument) {
   let body;
   let status;
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+    const response = await fetch(url, { headers: healthRequestHeaders(), signal: AbortSignal.timeout(30_000) });
     status = response.status;
     body = await response.json();
   } catch (error) {
