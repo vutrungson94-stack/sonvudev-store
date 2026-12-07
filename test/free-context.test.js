@@ -97,7 +97,8 @@ test('trang /free đặt khối AdSense khi đã cấu hình và phát /ads.txt 
     const spark = await get('/free?product=spark-capacity-tester-pro');
     assert.equal((spark.match(/<ins class="adsbygoogle/g) || []).length, 1, 'trang free của Spark cũng đặt đúng một unit');
     const adsTxt = await (await fetch(`${base}/ads.txt`)).text();
-    assert.ok(adsTxt.includes('google.com, pub-1234567890123456, DIRECT,'), 'ads.txt phát đúng dòng publisher của Google');
+    assert.equal(adsTxt.trim(), 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0',
+      'ads.txt phải khớp byte-for-byte dòng Google hiển thị trong dashboard (đuôi sai là xác minh trượt)');
   } finally {
     env.site.adsenseClient = originalClient;
     env.site.adsenseSlot = originalSlot;

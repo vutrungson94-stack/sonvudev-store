@@ -27,7 +27,7 @@ Sau khi có Publisher ID dạng `ca-pub-1234567890123456`, site sẽ tự phát
 `https://sonvudev.com/ads.txt` với dòng:
 
 ```
-google.com, pub-1234567890123456, DIRECT, f08c93a3f0eee8fa3d8b9b22b53e0da1467808f3231e59e4d7b24dae17524a849
+google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0
 ```
 
 Đối chiếu dòng này với đoạn AdSense hiển thị trong dashboard (mục **Sites →

@@ -464,15 +464,16 @@ app.get("/robots.txt", (_req, res) => {
 // AdSense authorisation file (ADR-0004): Google crawls /ads.txt to confirm
 // this domain may sell its inventory. Served from env so the publisher id is
 // never hard-coded into the repo; before an account exists this is a 404 and
-// no crawler is misled. The seller id tail is Google's constant for DIRECT
-// listings — copy-verify against the dashboard snippet when setting it up
-// (docs/ADSENSE-SETUP.md).
+// no crawler is misled. The seller tail below is the exact string Google
+// shows in the dashboard for this account (screenshot, 2026-12-07) — an
+// older long-form tail from memory was wrong and would have failed
+// verification, which is why this line is asserted byte-for-byte in tests.
 app.get("/ads.txt", (_req, res) => {
   const client = String(env.site.adsenseClient || "").trim();
   if (!/^ca-pub-\d+$/.test(client)) return res.status(404).type("text").send("Not found\n");
   const publisher = client.replace(/^ca-pub-/, "pub-");
   return res.type("text/plain").set("Cache-Control", "public, max-age=3600")
-    .send(`google.com, ${publisher}, DIRECT, f08c93a3f0eee8fa3d8b9b22b53e0da1467808f3231e59e4d7b24dae17524a849\n`);
+    .send(`google.com, ${publisher}, DIRECT, f08c47fec0942fa0\n`);
 });
 
 app.get("/site.webmanifest", (_req, res) => {
