@@ -6,7 +6,7 @@
 |---|---|---|
 | Phí vận chuyển — "Thiết lập dịch vụ vận chuyển" | Chưa có shipping service ở cấp tài khoản; feed chưa khai thuộc tính `shipping` giá | Code: feed đã khai `shipping` 0đ cho VN+AU (xem dưới). Chủ sở hữu: tạo shipping service ở cấp tài khoản (mục 1) |
 | Thời gian giao hàng — "Tốt" (~2 ngày) | Đã có từ schema `deliveryTime` 0 ngày | Không cần làm gì thêm |
-| Thời hạn trả lại hàng / Chi phí trả lại hàng — "Thiết lập dịch vụ trả hàng" | Schema đã có `MerchantReturnPolicy` (14 ngày, FreeReturn, ReturnByMail). Thiếu cấu hình returns ở cấp tài khoản | Chủ sở hữu: mục 2 |
+| Thời hạn trả lại hàng / Chi phí trả lại hàng — "Thiết lập dịch vụ trả hàng" | Schema đã có `MerchantReturnPolicy` (30 ngày, FreeReturn, ReturnByMail). Cấu hình returns ở cấp tài khoản đã lưu 2026-12-07, đang chờ xác minh | Mục 2 |
 | Hình ảnh có độ phân giải cao — 0% | Feed dùng ảnh `/og/` 1200×630 (0,76 MP) | Code: cover vuông 1200×1200 làm `image_link` chính |
 | Hình ảnh cho mỗi mặt hàng — 1 ảnh | Chỉ một ảnh `/og/` | Code: `additional_image_link` = cover `/og/`, schema `image` có 2 ảnh |
 | Tỷ lệ từ chối chương trình khuyến mãi | Chưa tham gia chương trình khuyến mãi | Tuỳ chọn, mục 5 — chỉ khi có khuyến mãi thật |
@@ -32,15 +32,15 @@ Vào **Cài đặt → Vận chuyển (Shipping settings)** và tạo một ship
 
 Giá trị này phải khớp feed (`shipping` 0đ) và JSON-LD; lệch nhau là lỗi "thông tin không nhất quán" quen thuộc.
 
+Trạng thái kiểm chứng 2026-12-07: tài khoản đã có một shipping policy (Miễn phí, thời gian giao hàng 0–7 ngày, áp cho tất cả sản phẩm) — khoảng này bao hàm khai báo 0 ngày trong feed/schema, không cần tạo thêm trừ khi GMC báo thiếu.
+
 ### 2) Dịch vụ trả hàng (mục "Trải nghiệm trả lại hàng")
 
 Vào **Cài đặt → Vận chuyển và trả hàng → Chính sách trả hàng (Returns)**:
 
-- Bật trả hàng; **thời hạn 14 ngày** kể từ ngày thanh toán
-- **Phí trả hàng: miễn phí** (bên bán chịu) — khớp `FreeReturn` trong schema
-- Phương thức: qua thư/email (By mail) — hướng dẫn khách gửi yêu cầu tới email hỗ trợ đang công bố ở [/refund](https://sonvudev.com/refund), kèm mã đơn hàng
-- Nếu GMC hỏi URL chính sách trả hàng: `https://sonvudev.com/refund`
-- **Quan trọng — khai đúng chính sách thật:** trang /refund chỉ hoàn toàn tiền cho các trường hợp mục 1 (phần mềm không chạy được và không khắc phục trong 7 ngày; sản phẩm không đúng mô tả; tính tiền trùng/sai; đã trả tiền nhưng không nhận được mã tra cứu và không cấp lại được trong 7 ngày) và loại trừ đổi ý sau khi đã tải/sử dụng, mua nhầm phiên bản/sản phẩm. Nếu phần cấu hình trả hàng của GMC cho phép mô tả ngoại lệ/điều kiện, ghi theo đúng /refund — không khai "hoàn tiền mọi trường hợp" vì website không hứa thế (khai sai là "trình bày sai").
+- Đã lưu 2026-12-07 trên chính sách "Chuẩn cho Việt Nam": **thời hạn 30 ngày**, **phí trả hàng miễn phí**, phương thức **qua email**, tình trạng sản phẩm "mới và đã sử dụng một chút", URL `https://sonvudev.com/refund`. Trạng thái lúc xem: **Đang chờ xử lý** (Google xác minh với trang /refund, tối đa 10 ngày) — không sửa/xóa trong lúc chờ kẻo xác minh chạy lại từ đầu.
+- **Giới hạn của wizard GMC (đã kiểm chứng trực tiếp):** chọn "chỉ chấp nhận trả hàng với sản phẩm khiếm khuyết" thì hạn ngày tự bị xóa thành "Không áp dụng" — không giữ được đồng thời "chỉ khiếm khuyết" + "30 ngày". Cấu hình đã lưu chọn giữ **30 ngày** cho khớp schema/web (`merchantReturnDays=30`) và dùng lựa chọn chấp nhận cả trường hợp không khiếm khuyết.
+- **Quan trọng — khai đúng chính sách thật:** trang /refund chỉ hoàn toàn tiền cho các trường hợp mục 1 (phần mềm không chạy được và không khắc phục trong 7 ngày; sản phẩm không đúng mô tả; tính tiền trùng/sai; đã trả tiền nhưng không nhận được mã tra cứu và không cấp lại được trong 7 ngày) và loại trừ đổi ý sau khi đã tải/sử dụng, mua nhầm phiên bản/sản phẩm. Cấu hình GMC hiện tại rộng hơn /refund ở điểm điều kiện (nhưng khớp về hạn 30 ngày và miễn phí) — Google đối chiếu khi xác minh; nếu bị bác, phương án dự phòng là về "chỉ khiếm khuyết" + "Không áp dụng" và sống với hạn bị xóa.
 
 ### 3) Quốc gia mục tiêu (benchmark trong ảnh là Úc)
 
@@ -60,6 +60,12 @@ Mục "Tỷ lệ từ chối chương trình khuyến mãi" chỉ liên quan khi
 ### 6) Điểm xếp hạng cửa hàng
 
 Đăng ký **Chương trình đánh giá khách hàng** trong tài khoản Merchant Center để Google thu thập đánh giá thật của người mua. Không tự thêm sao/điểm đánh giá vào website hay JSON-LD (xem `docs/ADR/0003-merchant-schema-without-ratings.md`).
+
+### 7) Quảng cáo Shopping (Google Ads) và item Google tự tìm thấy — trạng thái 2026-12-07
+
+- Tài khoản Google Ads `sonvudev.com` (951-309-3982) đã liên kết với Merchant Center; chiến dịch Performance Max "Quảng bá sản phẩm" đã tạo (bật, ngân sách rất nhỏ 1đ/ngày, tất cả sản phẩm trong feed).
+- **Thông tin thanh toán cố ý chưa thiết lập** (quyết định chủ shop 2026-12-07: chờ sản phẩm có lợi nhuận mới đầu tư; chi phí quảng cáo là tiền thật theo click, giới hạn bởi ngân sách ngày). Google Ads không nhận PayPal; khi bật sẽ dùng thẻ Visa/Mastercard hoặc MoMo e-wallet (hỗ trợ tại VN — lần đầu bị giữ tạm 200.000đ để xác minh, hoàn lại trong một tuần). Bật lại chỉ cần nhập phương thức thanh toán, không phải dựng campaign từ đầu. Xóa/tạm dừng campaign được bất cứ lúc nào.
+- Nguồn "Do Google tìm thấy" (`sonvudev.com`, 16 item quét từ website gồm bản trùng theo ngôn ngữ và giá cũ 99.000đ của hai sản phẩm nay đã miễn phí): đã tắt quảng cáo cho nguồn này trong Cài đặt → Nguồn dữ liệu → ⋮ → "Không cho phép quảng cáo về các sản phẩm do Google tìm thấy". Quảng cáo chỉ chạy trên 6 item từ feed (`PRODUCTS SOURCE 2`, đã Fetch và được duyệt với giá đúng ngày 2026-12-07).
 
 ## Sau khi cấu hình xong: kiểm tra lại
 

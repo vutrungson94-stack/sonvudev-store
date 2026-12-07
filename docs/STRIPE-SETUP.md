@@ -4,6 +4,16 @@ Code đã xong và chạy theo biến môi trường: chưa đặt khóa thì t�
 không xuất hiện ở đâu cả, luồng PayPal/chuyển khoản giữ nguyên. Bạn chỉ cần
 tạo tài khoản Stripe, lấy hai khóa rồi đặt vào env trên cả ba origin.
 
+## Trạng thái tại 2026-12-07
+
+Code đã deploy lên cả ba origin (`ba313719`, sửa false-positive quét secret ở
+`a5fd63b7`) nhưng env **cố ý để trống**: chủ shop chưa có thực thể ở quốc gia
+được hỗ trợ (chỉ có PayPal cá nhân tại Việt Nam) nên chưa đăng ký Stripe hợp lệ
+được — và không đăng ký bằng địa chỉ giả/danh tính mượn vì rủi ro đóng băng tiền.
+Hậu quả vận hành: tùy chọn thẻ ẩn hoàn toàn, `paymentMethod=stripe` trả 503
+đúng mẫu, PayPal/chuyển khoản hoạt động như cũ. Khi có thực thể hợp lệ, làm các
+bước dưới đây và đặt env — không cần sửa code.
+
 ## Điều kiện tiên quyết (đọc trước)
 
 Stripe **không cho đăng ký tài khoản trực tiếp tại Việt Nam**. Bạn cần một

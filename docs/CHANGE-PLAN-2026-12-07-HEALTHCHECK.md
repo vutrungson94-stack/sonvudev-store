@@ -41,4 +41,4 @@ verified:
     result: "PASS — 14 tests (sau khi sửa kỳ vọng undefined dùng token env mặc định)"
   - cmd: "npm run lint && npm run audit"
     result: "PASS — lint 310 files; audit 36 groups 0 issues"
-  - note: "kiểm chứng live: sau deploy-gcp, docker ps trên VM phải hiện healthy (trước: unhealthy FailingStreak 256 dù /api/health ok=true, paypal=true, commit a5fd63b7; env file + container đều đủ 10 khóa PAYPAL_*, giá trị không rỗng)."
+  - note: "kiểm chứng live: sau deploy-gcp (commit bf532b54), docker ps trên VM hiện 'Up (healthy)', FailingStreak=0 (trước: unhealthy FailingStreak 256 dù /api/health ok=true, paypal=true, commit a5fd63b7; env file + container đều đủ 10 khóa PAYPAL_*, giá trị không rỗng)."
