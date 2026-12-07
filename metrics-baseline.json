@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-06T14:19:35.419Z",
+  "generatedAt": "2026-12-07T02:14:15.705Z",
   "measurements": {
     "tests": {
-      "value": 900,
+      "value": 913,
       "direction": "up"
     },
     "testFiles": {
-      "value": 140,
+      "value": 141,
       "direction": "up"
     },
     "routes": {
@@ -54,15 +54,15 @@
       "direction": "down"
     },
     "deploymentFrequency": {
-      "value": 10.97,
+      "value": 12.21,
       "direction": "up"
     },
     "leadTimeDays": {
-      "value": 0.07,
+      "value": 0.06,
       "direction": "down"
     },
     "changeFailureRate": {
-      "value": 0.2908,
+      "value": 0.293,
       "direction": "down"
     },
     "escapeRate": {

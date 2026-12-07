@@ -102,6 +102,26 @@ test('a full window with a bad value still breaches', async () => {
   assert.equal(m.partialWindow, false);
 });
 
+test('garbage coverage metadata cannot certify a window', async () => {
+  // coverageDays as a non-numeric string used to become NaN, and NaN < window
+  // is false — so partialWindow came out false and a 100% sample was reported
+  // as a certified pass on evidence whose span nobody could state.
+  await write({ availability: 100, samples: 10, coverageDays: 'abc', windowDays: 30 });
+  const m = (await measureSLOs(root, [availability])).availability;
+  assert.equal(m.partialWindow, true, 'unknown coverage is a partial window, never a full one');
+  assert.equal(m.status, 'unknown');
+  assert.equal(m.breached, false);
+});
+
+test('impossible percentage evidence is not a measurement', async () => {
+  // Availability of 150% cannot certify anything; it must fall back to
+  // unknown/null rather than reading as better than target.
+  await write({ availability: 150, samples: 5000, coverageDays: 30, windowDays: 30 });
+  const m = (await measureSLOs(root, [availability])).availability;
+  assert.equal(m.value, null);
+  assert.equal(m.status, 'unknown');
+});
+
 test('missing evidence is unknown with a null value', async () => {
   await fs.rm(evidence, { force: true });
   const m = (await measureSLOs(root, [availability])).availability;

@@ -78,6 +78,24 @@ test('short coverage is reported as insufficient history, not hidden', () => {
   assert.equal(items[0].status, 'ok'); // still measured & on target, just short history
 });
 
+test('impossible evidence is unknown, never ok, however good it looks', () => {
+  // A percentage above 100 or below 0 cannot be a measurement of anything;
+  // reading it as "better than target, budget untouched" would let corrupted
+  // evidence file a perfect report.
+  const over = summarizeErrorBudget({ availability: availability(101) });
+  assert.equal(over.items[0].status, 'unknown');
+  assert.equal(over.items[0].consumed, null);
+
+  const negative = summarizeErrorBudget({ errorRate: errorRate(-1) });
+  assert.equal(negative.items[0].status, 'unknown');
+
+  const negativeLatency = summarizeErrorBudget({
+    latencyP95: { id: 'latencyP95', target: 400, measure: 'milliseconds', want: 'down', unit: 'ms', basis: 'window', value: -5, partialWindow: false, coverageDays: 30, windowDays: 30 },
+  });
+  assert.equal(negativeLatency.items[0].status, 'unknown');
+  assert.equal(negativeLatency.overall, 'unknown');
+});
+
 test('no measurable window objectives is unknown, not ok', () => {
   assert.equal(summarizeErrorBudget({}).overall, 'unknown');
   assert.equal(summarizeErrorBudget({}).items.length, 0);

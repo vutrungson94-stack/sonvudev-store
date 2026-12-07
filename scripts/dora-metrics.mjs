@@ -24,6 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { readFile, stat, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isFailedReleaseSubject, changeFailureRateOf, meanDaysToNextTag } from './lib/dora.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const doraFile = path.join(root, 'metrics-dora.json');
@@ -97,25 +98,23 @@ for (let i = allTags.length - 1; i >= 0; i -= 1) {
 if (leadTimeSamples > 0) leadTimeDays = leadTimeDays / leadTimeSamples;
 
 // Change failure rate over the trailing window: a tag whose tagged commit or
-// its immediate parent carries a fix/hotfix/bug subject is counted as failed.
-const FIX_RE = /^(fix|hotfix|bug)/i;
+// its immediate parent carries a conventional fix subject is counted as
+// failed. This is a commit-subject PROXY (named as such in the output), not a
+// count of production incidents — the classification lives in lib/dora.mjs so
+// its test exercises the same code this gate runs.
 const failedTags = [];
 for (const t of tagsInWindow) {
   const subjects = [git(['log', '-1', '--format=%s', t.tag]), git(['log', '-2', '--format=%s', t.tag]).split('\n')[1] || ''];
-  if (subjects.some((s) => FIX_RE.test(s.trim()))) failedTags.push(t);
+  if (subjects.some(isFailedReleaseSubject)) failedTags.push(t);
 }
-const changeFailureRate = tagsInWindow.length > 0 ? failedTags.length / tagsInWindow.length : null;
+const changeFailureRate = changeFailureRateOf(failedTags.length, tagsInWindow.length);
 
-// MTTR: days from a failed tag to the next tag, averaged over the window.
-let mttrDays = null;
-const mttrSamples = [];
-for (const t of failedTags) {
-  const later = allTags.find((other) => other.date > t.date);
-  if (later) mttrSamples.push((later.date.getTime() - t.date.getTime()) / (1000 * 60 * 60 * 24));
-}
-if (mttrSamples.length > 0) {
-  mttrDays = mttrSamples.reduce((a, b) => a + b, 0) / mttrSamples.length;
-}
+// MTTR: days from a failed tag to the NEXT tag, averaged over the window.
+// `allTags` is newest-first (for-each-ref --sort=-creatordate), so the next
+// tag must be selected chronologically — the previous `.find(date > t.date)`
+// returned the newest tag in the whole list and inflated MTTR with the age
+// of the window (10.11 days reported while releases landed <1 day apart).
+const { mttrDays, samples: mttrSampleCount } = meanDaysToNextTag(failedTags, allTags);
 
 const metrics = {
   generatedAt: now.toISOString(),
@@ -138,8 +137,13 @@ const metrics = {
   changeFailureRate: changeFailureRate == null ? null : Number(changeFailureRate.toFixed(4)),
   failedChanges: failedTags.length,
   totalChanges: tagsInWindow.length,
+  // The two fields above are a commit-subject proxy, and the file must say so
+  // where a reader meets the number — a CFR without its basis reads as a
+  // production-incident rate, which this repository does not measure.
+  changeFailureRateBasis: 'proxy: tagged commit or its parent matches ^(fix|hotfix|bug)(scope)?: — not a production-incident count',
   mttrDays: mttrDays == null ? null : Number(mttrDays.toFixed(2)),
-  mttrSamples: mttrSamples.length,
+  mttrBasis: 'proxy: mean days from a failed tag (above) to the chronologically next tag',
+  mttrSamples: mttrSampleCount,
 };
 
 const history = await (async () => {

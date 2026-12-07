@@ -148,8 +148,15 @@ export async function measureSLOs(root, slos = SLOS) {
       if (!report || report.coverageDays == null) return null;
       const coverageDays = Number(report.coverageDays);
       const windowDays = Number(report.windowDays) || null;
+      // A coverage span that cannot be read as a finite, non-negative number
+      // of days is not a full window — it is no window statement at all.
+      // NaN comparisons are all false, so the previous finite-guard silently
+      // turned garbage metadata (coverageDays: "abc") into partialWindow=false
+      // and let the sample certify the objective. Unknown span ⇒ partial,
+      // the same direction as every other missing-evidence case in this file.
+      const spanReadable = Number.isFinite(coverageDays) && coverageDays >= 0;
       return {
-        coverageDays,
+        coverageDays: spanReadable ? coverageDays : null,
         windowDays,
         observedFrom: report.observedFrom || null,
         observedTo: report.observedTo || null,
@@ -158,12 +165,18 @@ export async function measureSLOs(root, slos = SLOS) {
         // still a partial window. 95% allows a few missing trailing buckets in
         // an otherwise complete window — measured spans end at the last real
         // request, never exactly at the requested boundary.
-        partialWindow: Number.isFinite(coverageDays) && (
+        partialWindow: !spanReadable || (
           (windowDays != null && coverageDays < windowDays * 0.95)
           || (windowDays == null && coverageDays < 1)
         ),
       };
     };
+
+    // A percentage outside [0, 100] or a negative duration is not a
+    // measurement of anything — corrupted evidence must degrade to unknown,
+    // not read as "better than target" (availability 150% used to pass).
+    const validPercentage = (v) => Number.isFinite(v) && v >= 0 && v <= 100;
+    const validNonNegative = (v) => Number.isFinite(v) && v >= 0;
 
     switch (slo.id) {
       case 'availability': {
@@ -173,7 +186,7 @@ export async function measureSLOs(root, slos = SLOS) {
         // "is it up right now" — and is not availability; conflating the two is
         // how a perfect rate survives on the back of one green probe.
         const report = await readJson(path.join(root, 'logs', 'last-availability.json'));
-        if (report && typeof report.availability === 'number') {
+        if (report && typeof report.availability === 'number' && validPercentage(report.availability)) {
           value = report.availability;
           sampleSize = Number(report.samples) || 0;
           coverage = coverageOf(report);
@@ -182,7 +195,7 @@ export async function measureSLOs(root, slos = SLOS) {
       }
       case 'errorRate': {
         const report = await readJson(path.join(root, 'logs', 'last-error-report.json'));
-        if (report && typeof report.errorRate === 'number') {
+        if (report && typeof report.errorRate === 'number' && validPercentage(report.errorRate)) {
           value = report.errorRate;
           sampleSize = Number(report.samples) || 0;
           coverage = coverageOf(report);
@@ -191,7 +204,7 @@ export async function measureSLOs(root, slos = SLOS) {
       }
       case 'latencyP95': {
         const report = await readJson(path.join(root, 'logs', 'last-latency.json'));
-        if (report && typeof report.p95Seconds === 'number') {
+        if (report && typeof report.p95Seconds === 'number' && validNonNegative(report.p95Seconds)) {
           // The evidence is in seconds; the objective is in milliseconds. The
           // two used to be the same number with different names, which made a
           // 500 ms objective look like a 500 second one.
@@ -244,7 +257,8 @@ export async function measureSLOs(root, slos = SLOS) {
       }
       case 'escapeRate': {
         const report = await readJson(path.join(root, 'metrics-defect-escape.json'));
-        if (report && typeof report.escapeRate === 'number') {
+        // escapeRate in that file is a fraction in [0, 1], not a percentage.
+        if (report && typeof report.escapeRate === 'number' && validPercentage(report.escapeRate * 100)) {
           value = report.escapeRate * 100;
           sampleSize = Number(report.total) || 0;
         }
@@ -386,7 +400,12 @@ export function summarizeErrorBudget(measurements, options = {}) {
     let consumed = null;
     let status = 'unknown';
 
-    const measurable = value !== null && Number.isFinite(value) && Number.isFinite(target);
+    // Defense in depth at the pure-function level: an impossible value
+    // (negative rate/latency, percentage above 100) is corrupted evidence,
+    // not a perfect score. It stays in `value` for the reader to see, but it
+    // consumes and certifies nothing.
+    const impossible = value !== null && (value < 0 || (m.measure === 'percentage' && value > 100));
+    const measurable = value !== null && Number.isFinite(value) && Number.isFinite(target) && !impossible;
     if (measurable && !partialWindow) {
       if (m.want === 'up') {
         // e.g. availability: full budget is what is allowed to go missing.

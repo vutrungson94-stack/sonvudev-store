@@ -175,23 +175,29 @@ const rows = [
 //
 // deploymentFrequency: tags per repo (proxy for deployments per week)
 // leadTimeDays: days from first tag to latest tag
-// changeFailureRate: fraction of tagged releases whose test run was red
+// changeFailureRate: proxy from metrics-dora.json — share of tagged releases
+//   whose tagged commit (or parent) carries a conventional fix subject, per
+//   the definition in scripts/dora-metrics.mjs (NOT a production-incident rate)
 // escapeRate: production defects / (production + caught defects)
 // sloBreachCount: number of SLOs breached without corrective action
 // unresolvedBreachCount: same as sloBreachCount (kept for backwards compat)
-let deploymentFrequency = 0;
-let leadTimeDays = 0;
-let changeFailureRate = 0;
-let escapeRate = 0;
-let sloBreachCount = 0;
+// Defaults are null, not 0: until the gate files are read successfully no
+// DORA/SLO/defect number has been measured, and 0 would be read as a result.
+let deploymentFrequency = null;
+let leadTimeDays = null;
+let changeFailureRate = null;
+let escapeRate = null;
+let sloBreachCount = null;
 
 try {
   const dora = JSON.parse(await readFile(path.join(root, 'metrics-dora.json'), 'utf8'));
-  deploymentFrequency = dora.deploymentFrequency ?? 0;
-  // A null lead time is unknown, not zero. Zero would read as "instant", which
-  // is the best possible answer and therefore the most misleading one.
+  // Null stays null for every DORA row. Zero is a measurement; null is the
+  // absence of one. Coercing a missing change failure rate to 0 reported a
+  // perfect rate on a repository that had never tagged a release — the same
+  // reasoning the lead-time and escape-rate rows below already state.
+  deploymentFrequency = dora.deploymentFrequency ?? null;
   leadTimeDays = dora.leadTimeDays ?? null;
-  changeFailureRate = dora.changeFailureRate ?? 0;
+  changeFailureRate = dora.changeFailureRate ?? null;
 } catch { /* dora baseline not yet written */ }
 
 try {

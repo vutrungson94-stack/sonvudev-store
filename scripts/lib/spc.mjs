@@ -30,7 +30,10 @@ export const hasRunSameSide = (values, meanValue) => {
   return false;
 };
 
-// Seven steadily increasing or decreasing points.
+// Seven steadily increasing or decreasing POINTS — six consecutive rises or
+// falls between them. The count is of points, not gaps: requiring seven gaps
+// (eight points) fired the signal one snapshot after the seven-point rule
+// documented in spc-control-chart.mjs said it should.
 export const hasSteadyTrend = (values) => {
   if (values.length < 7) return false;
   let inc = 0, dec = 0;
@@ -38,7 +41,7 @@ export const hasSteadyTrend = (values) => {
     if (values[i] > values[i - 1]) { inc++; dec = 0; }
     else if (values[i] < values[i - 1]) { dec++; inc = 0; }
     else { inc = 0; dec = 0; }
-    if (inc >= 7 || dec >= 7) return true;
+    if (inc >= 6 || dec >= 6) return true;
   }
   return false;
 };
