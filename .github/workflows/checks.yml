@@ -206,17 +206,21 @@ jobs:
   # gate), sharded like the plain suite (2026-12-06: the single-leg coverage
   # job was the only CPU job over 3 minutes, 3m11s, while its plain twin was
   # already four parallel shards). Each leg writes V8 coverage
-  # (NODE_V8_COVERAGE); coverage-merge below folds the four dumps with c8 and
+  # (NODE_V8_COVERAGE); coverage-merge below folds the dumps with c8 and
   # enforces the same 70/60/70 floors on the MERGED total. Calibrated on one
   # full local run: c8 reported 86.04/75.92/82.61 where Node's own reporter
   # on the same execution reported 86.12/75.14/82.41 — the floors keep their
   # meaning, the wall clock drops to the longest shard.
+  # Eight shards since 2026-12-07: with four, LPT-by-file-size put every slow
+  # server-booting suite in shard 3 (2m12s against 14–26s for the rest on
+  # run 47735722859), so the wall clock was one shard's boot time. The merge
+  # job is glob-generic over v8-coverage-* artifacts, so the count is free.
   test-coverage:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
-    name: test-coverage (${{ matrix.shard }}/4)
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    name: test-coverage (${{ matrix.shard }}/8)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -254,7 +258,7 @@ jobs:
           NODE_V8_COVERAGE: ${{ github.workspace }}/coverage-v8
         run: |
           mkdir -p coverage-v8
-          node scripts/run-tests.mjs --shard=${{ matrix.shard }}/4
+          node scripts/run-tests.mjs --shard=${{ matrix.shard }}/8
 
       - name: pack coverage
         run: tar -czf "v8-coverage-${{ matrix.shard }}.tar.gz" -C coverage-v8 .
@@ -266,7 +270,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # Merges the four V8 dumps and enforces the coverage floors on the total.
+  # Merges the shard V8 dumps and enforces the coverage floors on the total.
   # The thresholds are the lowest the project will accept (lines 70, branches
   # 60, functions 70 — the same floors Node's reporter enforced before the
   # sharding, set against measured 86/75/82), and a drop below them is a red
@@ -306,8 +310,8 @@ jobs:
           ./node_modules/.bin/c8 report --temp-directory coverage-flat --reporter=text-summary --check-coverage --lines 70 --branches 60 --functions 70 | tee coverage-summary.txt
           { echo "### Coverage (merged shards)"; echo '```'; cat coverage-summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-  # Plain suite on Node 24, sharded by test file across four parallel legs
-  # (scripts/run-tests.mjs --shard=i/4). Union of the shards is the full
+  # Plain suite on Node 24, sharded by test file across eight parallel legs
+  # (scripts/run-tests.mjs --shard=i/8). Union of the shards is the full
   # suite; Node 22 coverage above already runs every test too, so 24 is the
   # compatibility leg, not a second coverage leg.
   test-plain:
@@ -315,8 +319,8 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ['24']
-        shard: [0, 1, 2, 3]
-    name: test-plain (${{ matrix.shard }}/4)
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    name: test-plain (${{ matrix.shard }}/8)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -356,7 +360,7 @@ jobs:
       # signal — the legs were the longest jobs in the workflow.
       - name: test
         if: matrix.node-version == '24'
-        run: npm test -- --shard=${{ matrix.shard }}/4
+        run: npm test -- --shard=${{ matrix.shard }}/8
 
   # End-to-end purchase flow + axe scan, on the production Node version.
   # Independent of the unit suite, so it runs beside it instead of after it.

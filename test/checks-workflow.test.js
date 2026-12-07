@@ -119,12 +119,14 @@ test('job chỉ chạy trên nhánh đang phục vụ, và có giới hạn th�
   // before, so the guard keeps demanding the full list.
   assert.match(yaml, /node-version:\s*'22'/,
     'Node 22 (production) phải còn được kiểm chứng — gates, coverage và e2e/axe chạy trên 22');
-  assert.match(yaml, /node-version:\s*\['24'\][\s\S]*shard:\s*\[0,\s*1,\s*2,\s*3\]/,
+  assert.match(yaml, /node-version:\s*\['24'\][\s\S]*shard:\s*\[0,\s*1,\s*2,\s*3,\s*4,\s*5,\s*6,\s*7\]/,
     'Node 24 phải còn được kiểm chứng qua ma trận shard của test thường; teo về một version là mất kiểm chứng');
   // Coverage is sharded too (single leg was 3m11s, the only CPU job over
-  // 3 minutes): four V8 legs + a merge job holding the same 70/60/70 floors
+  // 3 minutes): eight V8 legs + a merge job holding the same 70/60/70 floors
   // on the merged total. Losing the merge or the floors would silently turn
-  // the thresholds gate into four unmeasured runs.
+  // the thresholds gate into unmeasured runs. Eight legs since 2026-12-07:
+  // at four, the size-based LPT put every slow server-booting suite in one
+  // shard (2m12s vs 14-26s), and the wall clock was that shard.
   assert.match(yaml, /NODE_V8_COVERAGE/, 'mỗi leg coverage phải xuất V8 coverage để merge');
   assert.match(yaml, /coverage-merge:/, 'phải có job merge coverage với ngưỡng trên tổng đã gộp');
   assert.match(yaml, /--check-coverage --lines 70 --branches 60 --functions 70/,
