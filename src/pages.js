@@ -852,7 +852,7 @@ const productSchema = (product, lang = "vi") => ({
  //
  // Google Search Console flags an Offer whose MerchantReturnPolicy omits
  // `applicableCountry`/`returnMethod`, and an Offer that omits `shippingDetails`.
- // The published policy at /refund is a 14-day, free-return policy under
+ // The published policy at /refund is a 30-day, free-return policy under
  // Vietnamese jurisdiction, so those are the values a crawler is given. Digital
  // delivery has no carrier and no shipping cost, so the shipping rate is zero.
 const merchantReturnPolicy = () => {
@@ -860,7 +860,7 @@ const merchantReturnPolicy = () => {
       "@type": "MerchantReturnPolicy",
       applicableCountry: ["VN"],
       returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-      merchantReturnDays: 14,
+      merchantReturnDays: 30,
       returnFees: "https://schema.org/FreeReturn",
       // Google supports only ReturnAtKiosk, ReturnByMail and ReturnInStore here.
       // ReturnDownload is a real schema.org term but is NOT a supported value —
@@ -1462,7 +1462,7 @@ export const PAGE_TOKENS = [
  * beside the moment they accepted it, and the policy page renders the same one so
  * the two can never say different dates.
  */
-export const REFUND_POLICY_UPDATED = "2026-09-28";
+export const REFUND_POLICY_UPDATED = "2026-12-07";
 
 /**
  * The same date as a reader sees it.
@@ -2311,7 +2311,7 @@ const COPY_DE = {
     address: "Adresse",
     h3: "Bestell-Support",
     li1: "Bestell-Nachschlagen: /lookup — Bestellcode und E-Mail eingeben, um Status anzuzeigen, Download-Link neu zu generieren.",
-    li2: "Erstattungen: Richtlinie unter /refund. Defekte Dateien oder versehentliche Käufe werden innerhalb von 14 Tagen unterstützt.",
+    li2: "Erstattungen: Richtlinie unter /refund. Defekte Dateien oder versehentliche Käufe werden innerhalb von 30 Tagen unterstützt.",
     li3: "Zahlung: Inlandsüberweisung (Vietcombank), PayPal (international), MoMo, ZaloPay.",
     li4: "Rechnung: Elektronische Rechnung wird automatisch nach erfolgreicher Zahlung ausgestellt.",
     h4: "Bevor Sie uns kontaktieren",
@@ -2371,7 +2371,7 @@ const COPY_ES = {
     address: "Dirección",
     h3: "Soporte de pedidos",
     li1: "Búsqueda de pedidos: /lookup — introduzca el código de pedido y el email para ver el estado, regenerar enlace de descarga.",
-    li2: "Reembolsos: Ver política en /refund. Archivos rotos o compras accidentales soportados dentro de 14 días.",
+    li2: "Reembolsos: Ver política en /refund. Archivos rotos o compras accidentales soportados dentro de 30 días.",
     li3: "Pago: Transferencia bancaria nacional (Vietcombank), PayPal (internacional), MoMo, ZaloPay.",
     li4: "Factura: Factura electrónica emitida automáticamente tras el pago exitoso.",
     h4: "Antes de contactarnos",
@@ -2431,7 +2431,7 @@ const COPY_FR = {
     address: "Adresse",
     h3: "Support commande",
     li1: "Recherche de commande : /lookup — saisissez le code de commande et l'email pour voir le statut, régénérer le lien de téléchargement.",
-    li2: "Remboursements : Voir la politique sur /refund. Fichiers corrompus ou achats accidentels pris en charge sous 14 jours.",
+    li2: "Remboursements : Voir la politique sur /refund. Fichiers corrompus ou achats accidentels pris en charge sous 30 jours.",
     li3: "Paiement : Virement bancaire national (Vietcombank), PayPal (international), MoMo, ZaloPay.",
     li4: "Facture : Facture électronique émise automatiquement après paiement réussi.",
     h4: "Avant de nous contacter",
@@ -2491,7 +2491,7 @@ const COPY_JA = {
     address: "住所",
     h3: "注文サポート",
     li1: "注文検索: /lookup — 注文コードとメールアドレスを入力してステータス確認、ダウンロードリンク再生成。",
-    li2: "返金: /refund のポリシーを参照。ファイル破損や誤購入は 14 日以内に対応。",
+    li2: "返金: /refund のポリシーを参照。ファイル破損や誤購入は 30 日以内に対応。",
     li3: "支払い: 国内銀行振込 (Vietcombank)、PayPal (海外)、MoMo、ZaloPay。",
     li4: "請求書: 支払い成功後に電子請求書を自動発行。",
     h4: "お問い合わせ前に",
@@ -2551,7 +2551,7 @@ const COPY_ZH = {
     address: "地址",
     h3: "订单支持",
     li1: "订单查询: /lookup — 输入订单号和邮箱查看状态，重新生成下载链接。",
-    li2: "退款: 查看 /refund 政策。文件损坏或误购可在 14 天内处理。",
+    li2: "退款: 查看 /refund 政策。文件损坏或误购可在 30 天内处理。",
     li3: "支付: 国内银行转账 (Vietcombank)、PayPal (国际)、MoMo、ZaloPay。",
     li4: "发票: 支付成功后自动开具电子发票。",
     h4: "联系我们前",

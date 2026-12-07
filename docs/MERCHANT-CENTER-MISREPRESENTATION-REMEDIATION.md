@@ -10,13 +10,13 @@ Tài liệu này tổng hợp **hành động trong codebase/website** và **hà
 - **Schema `Organization` chỉ phát dữ liệu đã cấu hình/xác minh**: `src/pages.js` không còn hardcode `telephone`/`address`. Chỉ xuất `telephone`, `PostalAddress`, `contactPoint` (email hỗ trợ) khi có giá trị từ cấu hình.
 - **Cấu hình minh bạch (không mặc định giả)**: `src/config.js`, `.env.example` hỗ trợ `BRAND_LEGAL_ENTITY`, `BRAND_ADDRESS`, `BRAND_PHONE` (tùy chọn, chỉ dùng khi đúng và nhất quán với GMC/cửa hàng/pháp lý).
 - **Làm sạch claim quảng cáo/khan hiếm không kiểm chứng** trong `data/products.json` (ví dụ SEO title “Giảm giá đặc biệt”, “chỉ 100 bản/100 khách đầu tiên”) cho `ramcleaner-earlybird`; thay bằng mô tả trung thực theo trang sản phẩm. **(Đợt 2026-11-14: mở rộng quét toàn bộ sản phẩm — PC Cleanup “tăng tốc”, MouseWheel “duy nhất”/“21/21 PASS”, Personal “tăng tốc”, Early Bird; seed trong `src/store.js`; `src/blog-posts/ramcleaner-earlybird.json`; locales vi/en/de/es/fr/ja/zh-CN; `products.onlyOne` → `products.noRelated`.)**
-- **Merchant listing structured data** (`Product`/`Offer`): `hasMerchantReturnPolicy` (`applicableCountry`, `returnFees`, `merchantReturnDays=14`,
+- **Merchant listing structured data** (`Product`/`Offer`): `hasMerchantReturnPolicy` (`applicableCountry`, `returnFees`, `merchantReturnDays=30` (nâng từ 14 lên 30 ngày ngày 2026-12-07 theo đề xuất cạnh tranh của GMC; /refund, schema, checkout và contact đều đã đồng bộ 30 ngày),
   **`returnMethod` bắt buộc trên mọi sản phẩm** — dùng `https://schema.org/ReturnByMail`, giá trị được Google hỗ trợ cho cả hàng số lẫn hàng vật lý;
   `ReturnDownload` không nằm trong 3 giá trị Google chấp nhận nên bị GMC báo "không hợp lệ" ngày 20/11) và `shippingDetails` với
   `shippingRate: 0 VND` + **`deliveryTime` 0 ngày** (GMC “deliveryTime bị thiếu
   (nằm trong offers.shippingDetails)” — 6 mục). **Một Offer duy nhất** (`Product`); `SoftwareApplication` không còn mang `offers` (tránh trùng/hai Offer lệch). **Không** thêm `AggregateRating`/review sao tự thu thập.
 - **Luồng mua/khám phá**: CTA mua dùng `/?buy=<id>` + form mua; liên kết khám phá/sản phẩm liên quan đi tới trang sản phẩm. Tránh điều hướng gây hiểu nhầm.
-- **Checkout hiển thị giá trước khi cam kết** (`openCheckout`, `public/app.js`): tên SP, giá/currency (`priceFor`), ghi chú quy đổi PayPal VND→USD, cách nhận sản phẩm số và cửa sổ hoàn tiền 14 ngày — trước nút thanh toán. Test khóa: `test/merchant-policy.test.js` (mục 6).
+- **Checkout hiển thị giá trước khi cam kết** (`openCheckout`, `public/app.js`): tên SP, giá/currency (`priceFor`), ghi chú quy đổi PayPal VND→USD, cách nhận sản phẩm số và cửa sổ hoàn tiền 30 ngày — trước nút thanh toán. Test khóa: `test/merchant-policy.test.js` (mục 6).
 - **Danh tính doanh nghiệp**: `.env` đã đặt `BRAND_LEGAL_ENTITY=Vũ Trung Sơn` (owner cần đặt giống trên Render), trang About/Contact nêu rõ “Doanh nghiệp cá nhân”/“sole-proprietor business” thay vì “Không công ty”.
 
 ## 1.5) Phát hiện live↔repo ngày 2026-11-14 (nguyên nhân thật)
@@ -48,7 +48,7 @@ Chi tiết: `docs/rca/2026-11-14-gmc-misrepresentation.md`, `postmortems/2026-11
 - [ ] Giá hiển thị trên website phải **khớp** giá/tiền tệ trong GMC feed/structured data và tại checkout.
 - [ ] Công bố rõ **trước khi cam kết mua**: tổng giá, thuế/phí (nếu có), phương thức thanh toán, cách nhận sản phẩm số (link tải/đơn hàng), thời gian xử lý/xác nhận, điều kiện hoàn tiền/hủy.
 - [ ] Với **sản phẩm phần mềm số**: ghi rõ là giao hàng số/tải xuống; không ngụ ý vận chuyển vật lý. `shippingDetails`/return policy phải phản ánh đúng thực tế.
-- [ ] **Chính sách hoàn tiền**: thực hiện đúng như đã công bố (14 ngày theo policy hiện tại). Không từ chối hoàn tiền trái policy đã cam kết.
+- [ ] **Chính sách hoàn tiền**: thực hiện đúng như đã công bố (30 ngày theo policy hiện tại). Không từ chối hoàn tiền trái policy đã cam kết.
 - [ ] Không dùng mồi nhử, giá gây hiểu lầm, urgency/scarcity giả (“chỉ còn X”, “giảm giá đặc biệt”, “chỉ hôm nay”) trừ khi có bằng chứng và cơ chế thực thi minh bạch.
 
 ### C. Sản phẩm & nội dung

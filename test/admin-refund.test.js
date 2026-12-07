@@ -83,7 +83,7 @@ test('đơn lưu lại đồng ý điều khoản: lúc nào, từ đâu, bản 
   const { order } = await checkout({ acceptPolicy: 'on' });
   assert.ok(order.policyAcceptedAt, 'phải ghi thời điểm đồng ý');
   assert.match(order.policyAcceptedIp || '', /\d|\w+/, 'phải ghi địa chỉ đã đồng ý');
-  assert.equal(order.policyAcceptedVersion, '2026-09-28', 'phải ghi phiên bản chính sách đã được xem');
+  assert.equal(order.policyAcceptedVersion, '2026-12-07', 'phải ghi phiên bản chính sách đã được xem');
 });
 
 test('đơn được mở lại khi mạng đứt, không bị hỏi đồng ý thêm lần nữa', async () => {

@@ -46,7 +46,7 @@ test('từ điển lấy ngày theo đúng ngôn ngữ, không lấy ISO rồi b
   const en = /'legal\.updated':\s*'([^']*)'/.exec(enBlock)?.[1] || '';
   assert.ok(vi.includes('{{policyUpdatedDisplay}}'), 'câu tiếng Việt phải dùng {{policyUpdatedDisplay}}');
   assert.ok(en.includes('{{policyUpdatedDisplayEn}}'), 'câu tiếng Anh phải dùng {{policyUpdatedDisplayEn}}');
-  assert.ok(!vi.includes('{{policyUpdated}}'), 'câu tiếng Việt không được dùng bản ISO — "2026-09-28" không phải cách người Việt viết ngày');
+  assert.ok(!vi.includes('{{policyUpdated}}'), 'câu tiếng Việt không được dùng bản ISO — "2026-12-07" không phải cách người Việt viết ngày');
 });
 
 test('một hằng số, hai cách viết, cùng một ngày', async () => {
@@ -58,7 +58,7 @@ test('một hằng số, hai cách viết, cùng một ngày', async () => {
 
   const values = pageTokenValues();
   assert.equal(values.policyUpdated, REFUND_POLICY_UPDATED, 'bản ghi vào đơn phải là hằng số');
-  assert.equal(values.policyUpdatedDisplay, '28/09/2026', 'bản in ra trang phải là ngày đọc được');
+  assert.equal(values.policyUpdatedDisplay, '07/12/2026', 'bản in ra trang phải là ngày đọc được (đổi chính sách hoàn tiền 30 ngày ngày 2026-12-07)');
   assert.equal(
     policyUpdatedFor(REFUND_POLICY_UPDATED, 'en').replace(/\s+/g, ' '),
     policyUpdatedFor(REFUND_POLICY_UPDATED, 'en'),
