@@ -602,8 +602,10 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # One VM, one deploy at a time — the group is deliberately not per-ref:
+    # a ref-suffixed group let two refs deploy against the same VM lock.
     concurrency:
-      group: deploy-gcp-${{ github.ref }}
+      group: deploy-gcp
       cancel-in-progress: false
     steps:
       - name: deploy latest commit to GCP VM
@@ -636,6 +638,10 @@ jobs:
           # before it may pass — a skipped rebuild is a loud failure, not a
           # green lie. The VM-side stale guard (gcp-prune maintain) makes the
           # rebuild actually happen; dispatch that workflow once to install it.
+          # Lock wait is 16x30s (8 min), not the old 6x30s: a deploy holding
+          # the lock takes ~6.5 min on this VM, so a 3-minute budget expired
+          # mid-deploy and failed run #516 (47739221229) with nothing wrong
+          # except patience. Job timeout is 20 min, so wait + deploy fits.
           ssh -i ~/.ssh/gcp_ci -o StrictHostKeyChecking=accept-new \
             "$GCP_VM_USER@$GCP_VM_IP" '
           df -h / | tail -1
@@ -644,13 +650,13 @@ jobs:
           touch /tmp/sonvudev-locks/deploy.lock; chmod 666 /tmp/sonvudev-locks/deploy.lock 2>/dev/null || echo "::warning::khong chmod duoc lock file (co the da dung quyen 666)"
           if flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af --keep-storage 2GB; then echo prune-ok; elif flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af; then echo prune-ok-plain; else echo "::warning::prune skipped (deploy dang chay hoac thieu quyen docker), tiep tuc"; fi
           deployed=""
-          for attempt in 1 2 3 4 5 6; do
+          for attempt in $(seq 1 16); do
             sudo /opt/sonvudev/deploy-latest.sh; ec=$?
             if [ $ec -eq 0 ]; then deployed=1; break; fi
-            if [ $ec -eq 75 ]; then echo "VM dang co deploy/prune khac giu khoa, doi 30s roi thu lai ($attempt/6)"; sleep 30; continue; fi
+            if [ $ec -eq 75 ]; then echo "VM dang co deploy/prune khac giu khoa, doi 30s roi thu lai ($attempt/16)"; sleep 30; continue; fi
             echo "::error::deploy-latest.sh failed ec=$ec"; exit $ec
           done
-          if [ -z "$deployed" ]; then echo "::error::VM giu khoa deploy lien tuc qua 6 lan thu"; exit 1; fi
+          if [ -z "$deployed" ]; then echo "::error::VM giu khoa deploy lien tuc qua 16 lan thu"; exit 1; fi
           got="$(docker inspect -f "{{range .Config.Env}}{{println .}}{{end}}" sonvudev-store 2>/dev/null | sed -n "s/^GIT_COMMIT=//p" | head -n 1)"
           if [ "$got" != "${{ github.sha }}" ]; then echo "::error::container GCP dang phuc vu ${got:-<none>}, ky vong ${{ github.sha }} — deploy-latest.sh da bo qua rebuild (bay already-current) hoac dung giua ching; xem WORKFLOW.md muc GCP"; exit 1; fi
           echo "GCP container verified at ${{ github.sha }}"

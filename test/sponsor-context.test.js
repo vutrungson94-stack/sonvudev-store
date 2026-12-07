@@ -15,7 +15,8 @@ process.env.SPONSORS_JSON = JSON.stringify([
 ]);
 
 const { normalizeSponsor, sponsorSlotFor, sponsorPicks } = await import('../src/lib/sponsors.mjs');
-const { renderProductPage } = await import('../src/pages.js');
+const { env } = await import('../src/config.js');
+const { renderProductPage, sponsorSlot } = await import('../src/pages.js');
 const { renderBlogPost, getBlogPostBySlug } = await import('../src/blog.js');
 
 const freeProduct = {
@@ -111,6 +112,44 @@ test('trang sản phẩm free đặt 5 link theo ngữ cảnh, trang trả phí 
   assert.ok(html.includes('sponsor-card-btn') && html.includes('Mua ngay'), 'thẻ đơn có nút CTA rõ ràng thay vì link gạch chân');
   const paid = renderProductPage(paidProduct, 'vi', [], []);
   assert.ok(!paid.includes('sponsored'), 'paid product pages get no sponsor placements');
+});
+
+test('sponsorSlot() không bao giờ trả slot scoped cho bề mặt khác sản phẩm đó', () => {
+  // Regression (2026-12-07, owner report): /free?product=mousewheel-vba showed
+  // a Spark-scoped USB pick because the generic rotation in sponsorSlot()
+  // ignored slug scoping entirely. Sweep 30 rotation days so a scoped slot
+  // cannot hide behind "not today".
+  const originalSponsors = env.sponsors;
+  const originalLegacy = env.sponsor;
+  const base = Date.UTC(2026, 11, 7);
+  try {
+    env.sponsor = { name: 'Legacy', url: 'https://legacy.example/x', tagline: '' };
+    env.sponsors = [
+      { name: 'USB scoped', url: 'https://usb.example/x', slug: 'spark-capacity-tester-pro' },
+      { name: 'Mouse scoped', url: 'https://mouse.example/x', slug: 'mousewheel-vba' },
+      { name: 'Global', url: 'https://g.example/x', tagline: '' },
+    ];
+    for (let d = 0; d < 30; d += 1) {
+      const general = sponsorSlot(undefined, base + d * DAY);
+      assert.ok(general && !general.slug,
+        `general surface must never render a scoped slot (day ${d}: ${general?.name})`);
+      assert.notEqual(sponsorSlot('mousewheel-vba', base + d * DAY)?.name, 'USB scoped',
+        'MouseWheel surface must never rotate in a Spark-scoped slot');
+      assert.notEqual(sponsorSlot('spark-capacity-tester-pro', base + d * DAY)?.name, 'Mouse scoped',
+        'Spark surface must never rotate in a MouseWheel-scoped slot');
+    }
+    // Only scoped slots configured: a general surface falls back to the legacy
+    // single slot exactly as before, never to somebody else's scoped slot.
+    env.sponsors = [
+      { name: 'USB scoped', url: 'https://usb.example/x', slug: 'spark-capacity-tester-pro' },
+    ];
+    assert.equal(sponsorSlot(undefined, base)?.name, 'Legacy');
+    assert.equal(sponsorSlot('mousewheel-vba', base), null,
+      'a slug surface with no eligible slot renders nothing, not another product slot');
+  } finally {
+    env.sponsors = originalSponsors;
+    env.sponsor = originalLegacy;
+  }
 });
 
 test('bài hướng dẫn USB đặt link phụ kiện, gian hàng và cụm 3 link đúng ngữ cảnh', () => {

@@ -25,6 +25,7 @@ process.env.ADMIN_API_TOKEN = 'test-admin-token';
 
 const { createApp } = await import('../src/app.js');
 const { createProduct } = await import('../src/store.js');
+const { env } = await import('../src/config.js');
 const { renderProductPage } = await import('../src/pages.js');
 
 let server;
@@ -73,6 +74,28 @@ test('/free?product=<slug> hiện hero của đúng sản phẩm đó, và sản
     'link "Xem hướng dẫn kèm theo" phải trỏ bài hướng dẫn MouseWheel');
   assert.ok(!html.includes('/blog/kiem-tra-dung-luong-usb"'),
     'link hướng dẫn của Spark không được xuất hiện khi đã chọn MouseWheel');
+});
+
+test('sponsor trên /free thuộc đúng sản phẩm đã chọn, không rò slot của sản phẩm kia', async () => {
+  // Regression (2026-12-07, owner report): /free?product=mousewheel-vba showed
+  // a Spark-scoped USB sponsor because the page placeholder used the unscoped
+  // rotation. The free page is one product's page — its card is that
+  // product's official slot.
+  const original = env.sponsors;
+  try {
+    env.sponsors = [
+      { name: 'USB Official', url: 'https://usb.example/official', tagline: 'USB', context: 'official', slug: 'spark-capacity-tester-pro' },
+      { name: 'Mouse Official', url: 'https://mouse.example/official', tagline: 'Mouse', context: 'official', slug: 'mousewheel-vba' },
+    ];
+    const mouse = await get('/free?product=mousewheel-vba');
+    assert.ok(mouse.includes('https://mouse.example/official'), 'trang free của MouseWheel hiện quảng cáo chuột');
+    assert.ok(!mouse.includes('https://usb.example/official'), 'quảng cáo USB của Spark không được rò sang trang MouseWheel');
+    const spark = await get('/free?product=spark-capacity-tester-pro');
+    assert.ok(spark.includes('https://usb.example/official'), 'trang free của Spark hiện quảng cáo USB');
+    assert.ok(!spark.includes('https://mouse.example/official'), 'quảng cáo chuột không được rò sang trang Spark');
+  } finally {
+    env.sponsors = original;
+  }
 });
 
 test('/free không slug và slug không tồn tại vẫn hiện hero magnet Spark cũ', async () => {

@@ -162,6 +162,14 @@ test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo
     'phải verify container GIT_COMMIT sau deploy — skip rebuild im lặng là xanh giả');
   assert.match(yaml, /chmod 777 \/tmp\/sonvudev-locks/,
     'thư mục khóa phải 777 không-sticky — fs.protected_regular chặn root mở file của user khác trong /tmp sticky kể cả khi file đã 666 (run 47662696083)');
+  // Lock wait budget (run #516 / 47739221229): a deploy holding the VM lock
+  // takes ~6.5 minutes, so the old 6x30s budget expired mid-deploy and the
+  // job failed with nothing wrong except patience. 16x30s fits the 20-minute
+  // job timeout with a full deploy after the wait.
+  assert.match(yaml, /for attempt in \$\(seq 1 16\)/,
+    'chờ khóa VM phải đủ 16 lượt × 30s — 6 lượt cũ hết lượt giữa một lần deploy bình thường');
+  assert.match(yaml, /group:\s*deploy-gcp\s*\n/,
+    'concurrency của deploy-gcp không gắn ref — một VM chỉ có một deploy tại một thời điểm');
   // deployed-site must wait for every deploy, and since 2026-12-01 also for
   // sync-catalog: the SEO gate has to audit a site whose catalogue/price was
   // already pushed to Supabase and whose edge cache was purged. Accepting the

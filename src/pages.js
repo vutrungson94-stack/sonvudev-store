@@ -94,8 +94,17 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "", slug = "
 
 // The slot actually shown today: a SPONSORS_JSON rotation wins, else the legacy
 // single slot. Used by every surface that renders a sponsor so rotation is
-// consistent across pages.
-export const sponsorSlot = () => sponsorForDay(env.sponsors) || env.sponsor;
+// consistent across pages — but scoping is not optional: a slot with a slug
+// only ever renders for that product (see sponsors.mjs), so a general surface
+// (no slug) rotates only unscoped slots, and a product surface rotates its
+// own plus the unscoped ones. Rotating over every slot here is what put a
+// Spark-scoped USB pick on /free?product=mousewheel-vba (owner report,
+// 2026-12-07). The legacy single slot stays the general-surface fallback, as
+// it was before SPONSORS_JSON existed.
+export const sponsorSlot = (slug, now) => {
+  const eligible = env.sponsors.filter((slot) => (slug ? (!slot.slug || slot.slug === slug) : !slot.slug));
+  return sponsorForDay(eligible, now) || (slug ? null : env.sponsor);
+};
 export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slot = env.sponsor) => {
   const name = String(slot?.name || "").trim();
   const rawUrl = String(slot?.url || "").trim();
