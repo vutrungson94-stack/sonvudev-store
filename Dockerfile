@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 # esbuild (devDependency) cần để minify ở bước build — giữ --include=dev như
 # render.yaml:49. Runner chỉ cài runtime deps ở giai đoạn cuối.
-RUN npm ci --include=dev --ignore-scripts
+RUN --mount=type=cache,target=/root/.npm npm ci --include=dev --ignore-scripts
 
 FROM node:22-alpine AS build
 WORKDIR /app
@@ -31,14 +31,16 @@ RUN addgroup -S app && adduser -S app -G app
 # Runtime deps are installed from the artifact lockfile BEFORE the artifact
 # copy: the copy changes on every commit, so installing after it re-ran
 # `npm ci` on every deploy (~50s on the VM). With the manifests copied first,
-# an unchanged lockfile hits the layer cache and only the copy reruns.
-# No --mount cache here: the GCP VM builds with the legacy builder and a
-# cache mount fails the whole build ("the --mount option requires BuildKit",
-# run #520). Re-add mounts only after the VM guard exports
-# DOCKER_BUILDKIT=1 (gcp-prune maintain V4) and a deploy proves it.
+# an unchanged lockfile hits the layer cache and only the copy reruns. The
+# npm cache mount covers the cases the layer cache misses (lockfile changed,
+# prune evicted the layer): repeat deploys reuse ~/.npm instead of
+# re-downloading 96 packages (~55s -> ~10s on the VM, run #518 log). Mounts
+# need BuildKit: the VM guard exports DOCKER_BUILDKIT=1 since V4 (gcp-prune
+# maintain, installed 2026-12-07 on Docker 20.10.24) — without it a mount
+# fails the whole build (run #520, where the mounts landed a day early).
 COPY --from=build /app/publish-output/node/package.json /app/package.json
 COPY --from=build /app/publish-output/node/package-lock.json /app/package-lock.json
-RUN npm ci --omit=dev --ignore-scripts
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts
 COPY --from=build --chown=app:app /app/publish-output/node/ ./
 # Không có Supabase → tiến trình ghi data/*.json và logs/*.log dưới /app; tạo
 # sẵn và trao quyền cho user app để không chết EACCES ở lần ghi đầu tiên.
