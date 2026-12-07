@@ -626,7 +626,11 @@ jobs:
           # Volumes are never pruned (the app data volume lives there). Builder
           # cache is capped (--keep-storage 2GB, plain prune as fallback) so an
           # unchanged lockfile reuses layers instead of reinstalling from
-          # scratch on every deploy.
+          # scratch on every deploy. Prune is conditional on disk pressure
+          # (<3GiB free): pruning before every build evicted the very layer
+          # cache that makes repeat builds fast (run #518: runtime npm ci
+          # re-downloaded 96 packages in 55s), so a healthy disk skips it and
+          # dangling layers accumulate only until the threshold trips.
           #
           # 2026-12-06 (run 47654560816): the 30-minute cron fallback and this
           # job built at the same time, raced the builder cache and died with
@@ -648,7 +652,8 @@ jobs:
           mkdir -p /tmp/sonvudev-locks 2>/dev/null || echo "::warning::khong tao duoc thu muc khoa"
           chmod 777 /tmp/sonvudev-locks 2>/dev/null || echo "::warning::khong chmod duoc thu muc khoa (co the da dung quyen)"
           touch /tmp/sonvudev-locks/deploy.lock; chmod 666 /tmp/sonvudev-locks/deploy.lock 2>/dev/null || echo "::warning::khong chmod duoc lock file (co the da dung quyen 666)"
-          if flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af --keep-storage 2GB; then echo prune-ok; elif flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af; then echo prune-ok-plain; else echo "::warning::prune skipped (deploy dang chay hoac thieu quyen docker), tiep tuc"; fi
+          avail_kb=$(df --output=avail -k / | tail -1 | tr -d ' ')
+          if [ "$avail_kb" -gt 3145728 ]; then echo "disk ok (${avail_kb}KB free) — bo qua prune de giu layer/build cache"; else if flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af --keep-storage 2GB; then echo prune-ok; elif flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af; then echo prune-ok-plain; else echo "::warning::prune skipped (deploy dang chay hoac thieu quyen docker), tiep tuc"; fi; fi
           deployed=""
           for attempt in $(seq 1 16); do
             sudo /opt/sonvudev/deploy-latest.sh; ec=$?

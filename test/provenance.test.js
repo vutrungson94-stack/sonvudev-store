@@ -24,4 +24,8 @@ test('Dockerfile tồn tại và không copy secret', () => {
   assert.match(dock, /FROM node:22-alpine/);
   assert.ok(!/^COPY .*\.env$/m.test(dock), 'Dockerfile không được COPY .env');
   assert.match(dock, /HEALTHCHECK/, 'Dockerfile phải có HEALTHCHECK');
+  // Both npm ci stages mount the npm cache: without it the runtime stage
+  // re-downloads 96 packages on every deploy (~60s on the VM, run #518 log).
+  assert.equal((dock.match(/--mount=type=cache,target=\/root\/\.npm/g) || []).length >= 2, true,
+    'cả hai stage npm ci phải dùng cache mount (/root/.npm)');
 });

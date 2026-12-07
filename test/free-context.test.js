@@ -88,11 +88,30 @@ test('sponsor trên /free thuộc đúng sản phẩm đã chọn, không rò sl
       { name: 'Mouse Official', url: 'https://mouse.example/official', tagline: 'Mouse', context: 'official', slug: 'mousewheel-vba' },
     ];
     const mouse = await get('/free?product=mousewheel-vba');
-    assert.ok(mouse.includes('https://mouse.example/official'), 'trang free của MouseWheel hiện quảng cáo chuột');
-    assert.ok(!mouse.includes('https://usb.example/official'), 'quảng cáo USB của Spark không được rò sang trang MouseWheel');
+    assert.ok(mouse.includes('/go?u=https%3A%2F%2Fmouse.example%2Fofficial'), 'trang free của MouseWheel hiện quảng cáo chuột qua /go');
+    assert.ok(!mouse.includes('usb.example'), 'quảng cáo USB của Spark không được rò sang trang MouseWheel');
     const spark = await get('/free?product=spark-capacity-tester-pro');
-    assert.ok(spark.includes('https://usb.example/official'), 'trang free của Spark hiện quảng cáo USB');
-    assert.ok(!spark.includes('https://mouse.example/official'), 'quảng cáo chuột không được rò sang trang Spark');
+    assert.ok(spark.includes('/go?u=https%3A%2F%2Fusb.example%2Fofficial'), 'trang free của Spark hiện quảng cáo USB qua /go');
+    assert.ok(!spark.includes('mouse.example'), 'quảng cáo chuột không được rò sang trang Spark');
+  } finally {
+    env.sponsors = original;
+  }
+});
+
+test('/go chỉ redirect tới URL sponsor đã cấu hình, URL lạ bị 404 và click được ghi log', async () => {
+  const original = env.sponsors;
+  try {
+    env.sponsors = [
+      { name: 'Mouse Official', url: 'https://mouse.example/official', tagline: 'Mouse', context: 'official', slug: 'mousewheel-vba' },
+    ];
+    const ok = await fetch(`${base}/go?u=${encodeURIComponent('https://mouse.example/official')}&s=mousewheel-vba`, { redirect: 'manual' });
+    assert.equal(ok.status, 302, 'URL sponsor đã cấu hình phải redirect 302');
+    assert.equal(ok.headers.get('location'), 'https://mouse.example/official');
+    const bad = await fetch(`${base}/go?u=${encodeURIComponent('https://evil.example/phish')}`, { redirect: 'manual' });
+    assert.equal(bad.status, 404, 'URL ngoài cấu hình không được redirect (không phải open redirect)');
+    const log = await fs.readFile(path.join(tempDir, 'data', 'sponsor-clicks.jsonl'), 'utf8');
+    assert.ok(log.includes('https://mouse.example/official'), 'click hợp lệ phải được ghi vào sponsor-clicks.jsonl');
+    assert.ok(!log.includes('evil.example'), 'click bị từ chối không được ghi như click hợp lệ');
   } finally {
     env.sponsors = original;
   }

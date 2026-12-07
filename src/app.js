@@ -13,6 +13,7 @@ import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypa
 import { paymentInstructions, paymentOptions } from "./payments.js";
 import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, sponsorSlotForContext, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { isVersionedRequest } from "./lib/assets.mjs";
+import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
 import { renderBlogPost, renderBlogIndex, renderBlogFeed, renderHomeBlogCards, loadBlogPosts, getBlogPostBySlug, EXTRA_BLOG_LOCALES } from "./blog.js";
@@ -1269,6 +1270,47 @@ app.use(express.static(publicDir, {
 //    has the dashboard.
 //
 // The detail is still here for the owner; it now has to say who it is.
+// First-party sponsor click counter. Every sponsor href on the site points
+// here (/go?u=<configured url>&s=<slug>); the route redirects ONLY to a URL
+// that is in the current sponsor configuration — anything else is 404, so
+// this can never become an open redirect — and appends one JSON line per
+// click to data/sponsor-clicks.jsonl (best-effort: a read-only host loses
+// the count, never the sale, and the access log still records the request).
+// No IP or user-agent is stored. Disallowed in robots.txt so crawlers do not
+// pollute the count. The destination still receives the click, so affiliate
+// attribution (Shopee CPS) is unchanged; the count is what makes a future
+// direct per-click deal billable at all.
+app.get("/go", async (req, res) => {
+  let target = null;
+  try {
+    const wanted = new URL(String(req.query?.u || "")).toString();
+    const configured = [...(env.sponsors || []).map((slot) => slot?.url), env.sponsor?.url].filter(Boolean);
+    for (const raw of configured) {
+      try {
+        if (new URL(String(raw).trim()).toString() === wanted) { target = wanted; break; }
+      } catch { /* a malformed configured URL simply never matches */ }
+    }
+  } catch { /* unparseable ?u= — falls through to 404 */ }
+  if (!target) return res.status(404).type("text").send("Not found");
+  const rawSlug = String(req.query?.s || "");
+  const slug = /^[a-z0-9][a-z0-9-]{0,79}$/i.test(rawSlug) ? rawSlug : "";
+  let ref = "";
+  try {
+    const referer = new URL(String(req.headers.referer || ""));
+    ref = referer.pathname;
+    const product = referer.searchParams.get("product") || "";
+    if (/^[a-z0-9][a-z0-9_-]{0,79}$/i.test(product)) ref += `?product=${product}`;
+  } catch { /* no referer: the click still counts, unattributed */ }
+  await appendSponsorClick(path.join(dataDir, "sponsor-clicks.jsonl"), {
+    t: new Date().toISOString(),
+    u: target,
+    ...(slug ? { s: slug } : {}),
+    ...(ref ? { ref } : {}),
+  });
+  res.set("Cache-Control", "no-store");
+  return res.redirect(302, target);
+});
+
 app.get("/api/health", adminOrHealth, async (req, res) => {
   const checks = {};
   const startedAt = process.hrtime.bigint();

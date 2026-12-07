@@ -4,6 +4,8 @@
 // optional tagline. renderSponsorAd() decides how it is rendered; this module
 // decides which slots are usable and which slot a given day gets. No network,
 // no script, no third party — just plain data from the environment.
+import { appendFile, rename, stat } from "node:fs/promises";
+
 const DAY_MS = 86_400_000;
 
 export function isHttpUrl(raw) {
@@ -93,6 +95,45 @@ export function sponsorSlotFor(slots, context, slug, now = Date.now()) {
  * does not render, and the general slot keeps its one placement (official).
  * excludeUrl guards against the same link being configured in two contexts.
  */
+/**
+ * The href a sponsor link carries: always the first-party /go counter, never
+ * the raw destination. The counter (app.js) redirects only to URLs present
+ * in the sponsor configuration and appends one JSON line per click, which
+ * is what makes a click countable at all — a raw affiliate href is invisible
+ * to the shop. The destination still receives the click (Shopee affiliate
+ * attribution is unchanged), and the slug rides along so the log says WHICH
+ * product placement earned the click.
+ */
+export function sponsorHref(slot) {
+  const url = String(slot?.url ?? "").trim();
+  if (!isHttpUrl(url)) return "";
+  const slug = String(slot?.slug ?? "").trim().toLowerCase();
+  const query = `u=${encodeURIComponent(url)}${/^[a-z0-9-]+$/.test(slug) ? `&s=${encodeURIComponent(slug)}` : ""}`;
+  return `/go?${query}`;
+}
+
+const CLICK_LOG_MAX_BYTES = 1_000_000;
+
+/**
+ * Best-effort click append: one JSON line per click, file rotated at ~1MB
+ * (previous kept as <file>.1). Never throws — a read-only host loses the
+ * count but must never lose the sale, and the access log still records the
+ * /go request itself. No IP or user-agent is stored: the count is the point,
+ * the visitor is not.
+ */
+export async function appendSponsorClick(file, entry) {
+  try {
+    try {
+      const size = (await stat(file)).size;
+      if (size > CLICK_LOG_MAX_BYTES) await rename(file, `${file}.1`).catch(() => {});
+    } catch { /* first click: the file does not exist yet */ }
+    await appendFile(file, `${JSON.stringify(entry)}\n`, "utf8");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function sponsorPicks(slots, excludeUrl = '', slug, limit = 3) {
   if (!Array.isArray(slots)) return [];
   const excluded = String(excludeUrl || '').trim();

@@ -32,8 +32,8 @@ test('SP free có banner sponsor first-party, đánh dấu rel=sponsored', () =>
   const ad = slot();
   assert.ok(ad, 'phải render slot khi SPONSOR_* được cấu hình');
   assert.ok(ad.includes('Quảng cáo'), 'phải có nhãn "Quảng cáo" bằng tiếng Việt');
-  assert.match(ad, /href="https:\/\/sponsor\.example\/offer" rel="sponsored nofollow noopener" target="_blank"/,
-    'paid placement phải dùng rel=sponsored nofollow noopener');
+  assert.match(ad, /href="\/go\?u=https%3A%2F%2Fsponsor\.example%2Foffer" rel="sponsored nofollow noopener" target="_blank"/,
+    'paid placement phải đi qua /go đếm click và giữ rel=sponsored nofollow noopener');
   assert.ok(ad.includes('Partner Tool') && ad.includes('A paid slot sold directly'));
 });
 

@@ -27,6 +27,8 @@
  *   /lookup          the same page reached from the recovery form
  *   /paypal-return   the PayPal redirect target; it carries an order id in the
  *                    query string for the same reason
+ *   /go              the sponsor click counter; a crawler must not fetch it —
+ *                    every hit would be counted as a human click
  *
  * @type {readonly string[]}
  */
@@ -36,6 +38,7 @@ export const ROBOTS_DISALLOW = Object.freeze([
   '/order/',
   '/lookup',
   '/paypal-return',
+  '/go',
 ]);
 
 /**

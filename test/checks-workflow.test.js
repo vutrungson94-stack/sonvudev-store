@@ -158,6 +158,8 @@ test('GCP deploy ngay khi push, có cron fallback và không lộ key trong repo
   // old commit. Removing either guard reopens both failure shapes.
   assert.match(yaml, /flock -n \/tmp\/sonvudev-locks\/deploy\.lock/,
     'deploy GCP phải khóa đơn luồng với cron/prune trên VM');
+  assert.match(yaml, /df --output=avail/,
+    'prune chỉ chạy khi đĩa sắp đầy — prune mỗi deploy xoá builder cache nên layer cache không bao giờ trúng');
   assert.match(yaml, /GIT_COMMIT=/,
     'phải verify container GIT_COMMIT sau deploy — skip rebuild im lặng là xanh giả');
   assert.match(yaml, /chmod 777 \/tmp\/sonvudev-locks/,

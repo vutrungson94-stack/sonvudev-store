@@ -9,7 +9,7 @@ const AI_SUMMARIES = JSON.parse(
   readFileSync(new URL("./ai-summaries.json", import.meta.url), "utf8"),
 );
 import { env } from "./config.js";
-import { sponsorForDay, sponsorPicks, sponsorSlotFor } from "./lib/sponsors.mjs";
+import { sponsorForDay, sponsorHref, sponsorPicks, sponsorSlotFor } from "./lib/sponsors.mjs";
 import { isSellable } from "./store.js";
 import { esc, money, formatBytes, initials, truncateAtWord } from "./format.js";
 
@@ -107,11 +107,12 @@ export const sponsorSlot = (slug, now) => {
 };
 export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slot = env.sponsor) => {
   const name = String(slot?.name || "").trim();
-  const rawUrl = String(slot?.url || "").trim();
-  if (!name || !rawUrl) return "";
-  let url;
-  try { url = new URL(rawUrl); } catch { return ""; }
-  if (!/^https?:$/i.test(url.protocol)) return "";
+  if (!name) return "";
+  // The href is the first-party click counter (/go), which validates the
+  // destination against the sponsor configuration again before redirecting;
+  // sponsorHref returns "" for anything that is not a usable http(s) URL.
+  const href = sponsorHref(slot);
+  if (!href) return "";
   const tagline = String(slot?.tagline || "").trim();
   const badge = String(slot?.badge || "").trim();
   const label = String(copy?.sponsored || (lang === "vi" ? "Quảng cáo" : "Advertisement"));
@@ -124,7 +125,7 @@ export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slo
 <div class="sponsor-card-head"><p class="eyebrow">${esc(label)}</p>${badge ? `<span class="sponsor-badge">✓ ${esc(badge)}</span>` : ""}</div>
 <div class="sponsor-card-body">
 <div class="sponsor-card-info"><p class="sponsor-card-title">${esc(name)}</p>${tagline ? `<p class="sponsor-card-desc">${esc(tagline)}</p>` : ""}</div>
-<a class="button button-primary sponsor-card-btn" href="${esc(url.toString())}" rel="sponsored nofollow noopener" target="_blank">${esc(cta)} <span>→</span></a>
+<a class="button button-primary sponsor-card-btn" href="${esc(href)}" rel="sponsored nofollow noopener" target="_blank">${esc(cta)} <span>→</span></a>
 </div>
 </aside>`;
 };
@@ -140,19 +141,16 @@ export const renderSponsorPicks = (lang = DEFAULT_LOCALE, copy = getCopy(lang), 
   const valid = (Array.isArray(picks) ? picks : [])
     .map((slot) => {
       const name = String(slot?.name || "").trim();
-      const rawUrl = String(slot?.url || "").trim();
-      if (!name || !rawUrl) return null;
-      try {
-        const url = new URL(rawUrl);
-        return /^https?:$/i.test(url.protocol) ? { name, url: url.toString(), tagline: String(slot?.tagline || "").trim() } : null;
-      } catch { return null; }
+      const href = sponsorHref(slot);
+      if (!name || !href) return null;
+      return { name, href, tagline: String(slot?.tagline || "").trim() };
     })
     .filter(Boolean)
     .slice(0, 3);
   if (!valid.length) return "";
   const label = String(copy?.sponsored || (lang === "vi" ? "Quảng cáo" : "Advertisement"));
   const items = valid
-    .map((slot) => `<li><a href="${esc(slot.url)}" rel="sponsored nofollow noopener" target="_blank"><span class="sponsor-picks-text">${esc(slot.tagline ? `${slot.name} — ${slot.tagline}` : slot.name)}</span><span class="sponsor-picks-arrow" aria-hidden="true">→</span></a></li>`)
+    .map((slot) => `<li><a href="${esc(slot.href)}" rel="sponsored nofollow noopener" target="_blank"><span class="sponsor-picks-text">${esc(slot.tagline ? `${slot.name} — ${slot.tagline}` : slot.name)}</span><span class="sponsor-picks-arrow" aria-hidden="true">→</span></a></li>`)
     .join("\n");
   return `<aside class="detail-block sponsor-picks" aria-label="${esc(label)}">
 <p class="eyebrow">${esc(label)}</p>
