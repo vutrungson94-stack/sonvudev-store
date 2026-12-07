@@ -163,6 +163,12 @@ create table if not exists public.rate_limit_hits (
   updated_at timestamptz not null default now()
 );
 
+-- No policies on purpose: the app reaches this table only with the service
+-- role (which bypasses RLS) and through the security-definer RPC below, so
+-- anon/authenticated get nothing while rate limiting keeps working. Without
+-- this line Supabase Advisor flags the table CRITICAL (RLS disabled in public).
+alter table public.rate_limit_hits enable row level security;
+
 -- Atomic rate-limit increment (scaling; multi-origin shared rate limiting).
 -- One Postgres transaction locks the row, drops hits outside the window,
 -- appends now, writes back, and returns the in-window count. Two origins cannot
