@@ -24,8 +24,10 @@ test('Dockerfile tồn tại và không copy secret', () => {
   assert.match(dock, /FROM node:22-alpine/);
   assert.ok(!/^COPY .*\.env$/m.test(dock), 'Dockerfile không được COPY .env');
   assert.match(dock, /HEALTHCHECK/, 'Dockerfile phải có HEALTHCHECK');
-  // Both npm ci stages mount the npm cache: without it the runtime stage
-  // re-downloads 96 packages on every deploy (~60s on the VM, run #518 log).
-  assert.equal((dock.match(/--mount=type=cache,target=\/root\/\.npm/g) || []).length >= 2, true,
-    'cả hai stage npm ci phải dùng cache mount (/root/.npm)');
+  // No --mount cache anywhere: the GCP VM builder is legacy and a mount
+  // fails the whole deploy ("the --mount option requires BuildKit", run
+  // #520). Re-adding mounts requires the VM BuildKit guard (gcp-prune V4)
+  // to be installed and proven by a green deploy-gcp first.
+  assert.doesNotMatch(dock, /--mount=type=cache/,
+    'cache mount cần BuildKit mà VM chưa có — gắn lại chỉ sau khi guard V4 đã lên VM và deploy xanh');
 });
