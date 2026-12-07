@@ -28,18 +28,23 @@ const paidProduct = { ...freeProduct, id: 'pc-cleanup', slug: 'pc-cleanup', pric
 
 const slot = () => renderProductPage(freeProduct, 'vi', [], []).match(/<aside class="detail-block sponsor-ad"[\s\S]*?<\/aside>/)?.[0];
 
-test('SP free có banner sponsor first-party, đánh dấu rel=sponsored', () => {
+test('SP free không còn banner affiliate (AdSense thay thế, env trống = không quảng cáo)', () => {
+  // Owner decision 2026-12-07 (ADR-0004): affiliate sponsor slots are replaced
+  // by opt-in Google AdSense. With ADSENSE_CLIENT unset (this file's env) the
+  // product page renders neither an affiliate card nor an ad unit.
+  const html = renderProductPage(freeProduct, 'vi', [], []);
   const ad = slot();
-  assert.ok(ad, 'phải render slot khi SPONSOR_* được cấu hình');
-  assert.ok(ad.includes('Quảng cáo'), 'phải có nhãn "Quảng cáo" bằng tiếng Việt');
-  assert.match(ad, /href="\/go\?u=https%3A%2F%2Fsponsor\.example%2Foffer" rel="sponsored nofollow noopener" target="_blank"/,
-    'paid placement phải đi qua /go đếm click và giữ rel=sponsored nofollow noopener');
-  assert.ok(ad.includes('Partner Tool') && ad.includes('A paid slot sold directly'));
+  assert.equal(ad, undefined, 'không còn aside sponsor affiliate trên trang sản phẩm');
+  assert.ok(!html.includes('sponsored nofollow'), 'không còn link affiliate nào được render');
+  assert.ok(!html.includes('adsbygoogle'), 'chưa đặt ADSENSE_CLIENT thì không tải script quảng cáo');
 });
 
-test('banner không có script, pixel hay host quảng cáo bên thứ ba', () => {
-  const ad = slot();
-  assert.ok(ad);
+test('hàm renderSponsorAd (giữ cho giao dịch trực tiếp) không chèn script/pixel/host bên thứ ba', () => {
+  const ad = renderSponsorAd('vi', undefined, { name: 'Partner Tool', url: 'https://sponsor.example/offer', tagline: 'A paid slot sold directly' });
+  assert.ok(ad, 'renderSponsorAd với slot tay vẫn render card');
+  assert.match(ad, /href="\/go\?u=https%3A%2F%2Fsponsor\.example%2Foffer" rel="sponsored nofollow noopener" target="_blank"/,
+    'href đi qua /go đếm click và giữ rel=sponsored');
+  assert.ok(ad.includes('Partner Tool') && ad.includes('A paid slot sold directly'));
   assert.doesNotMatch(ad, /<script/i, 'không được chèn script');
   for (const host of ['googlesyndication', 'adsbygoogle', 'doubleclick', 'googletagmanager', 'google-analytics']) {
     assert.ok(!ad.toLowerCase().includes(host), `không được dùng ${host}`);
@@ -48,11 +53,12 @@ test('banner không có script, pixel hay host quảng cáo bên thứ ba', () =
   assert.doesNotMatch(ad, /data-i18n/, 'trang sản phẩm không phụ thuộc i18n.js');
 });
 
-test('SP trả phí KHÔNG có banner sponsor', () => {
+test('SP trả phí KHÔNG có banner sponsor hay khối quảng cáo', () => {
   const html = renderProductPage(paidProduct, 'vi', [], []);
   // The stylesheet legitimately contains .sponsor-ad rules on every page;
   // the contract is about the rendered aside, not the CSS selector.
   assert.doesNotMatch(html, /<aside class="detail-block sponsor-ad"/, 'banner chỉ dành cho SP free/0đ');
+  assert.doesNotMatch(html, /<ins class="adsbygoogle"/, 'trang trả phí không đặt khối AdSense');
 });
 
 test('nhãn sponsor theo ngôn ngữ của route', () => {

@@ -7,7 +7,7 @@ import { env } from "./config.js";
 import { dataDir } from "./store.js";
 import { esc, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
-import { analyticsMeta, freeProductHref, isFreeProduct, loadLocaleJson, renderSponsorAd, renderSponsorPicks, sponsorPickList, sponsorSlot, sponsorSlotForContext } from "./pages.js";
+import { adsenseMeta, analyticsMeta, freeProductHref, isFreeProduct, loadLocaleJson, renderAdSenseUnit } from "./pages.js";
 import { assetUrl } from "./lib/assets.mjs";
 import { inlineBlogStyles } from "./lib/inline-styles.mjs";
 
@@ -367,28 +367,16 @@ export function renderBlogPost(post, lang = "vi") {
   // One guide owns the free tool. The CTA is a normal crawlable link (no ?buy):
   // it leads to the free landing page, where the email + consent form lives.
   const freePromo = post.slug === FREE_GUIDE_SLUG ? freeToolPromo(lang) : "";
-  // Contextual sponsor placements on the guide only (see WORKFLOW.md 7.5):
-  // the accessory slot sits where the reader is about to test by hand, the
-  // official-store slot right after the PASS/FAIL explanation (before the
-  // FAQ, the last section in every locale), and the three-link shortlist
-  // replaces the single rotating slot after the article. Insert from the
-  // bottom up so earlier offsets stay valid.
-  const isGuide = post.slug === FREE_GUIDE_SLUG;
+  // AdSense placement on guide posts (ADR-0004, replacing the accessory /
+  // official / picks affiliate placements): one manual unit right before
+  // the FAQ — the last section in every locale — where the official slot
+  // used to sit. Non-guide posts get the same single unit after the
+  // article instead (see the article footer below).
   const guideSlug = String(post.relatedProductSlug || "");
   const hasGuidePlacements = Boolean(guideSlug);
-  const guideOfficial = hasGuidePlacements ? sponsorSlotForContext("official", guideSlug) : null;
-  const guideAccessory = hasGuidePlacements ? renderSponsorAd(lang, undefined, sponsorSlotForContext("accessory", guideSlug)) : "";
-  const guideOfficialHtml = hasGuidePlacements ? renderSponsorAd(lang, undefined, guideOfficial) : "";
-  // Accessory sits after the manual-workaround steps: after the free-tools
-  // section on the Spark guide (4th h2), after the how-to steps on the
-  // MouseWheel guide (3rd h2). Positional by article structure, deliberate.
-  const accessoryAt = guideSlug === "mousewheel-vba" ? 2 : 3;
-  const guidedContent = insertBeforeH2(
-    insertBeforeH2(contentHtml, guideOfficialHtml, -1),
-    guideAccessory,
-    accessoryAt,
-  );
-  const guidePicks = hasGuidePlacements ? sponsorPickList(guideOfficial?.url || "", guideSlug) : [];
+  const guidedContent = hasGuidePlacements
+    ? insertBeforeH2(contentHtml, renderAdSenseUnit(), -1)
+    : contentHtml;
   const section = blogField(post, lang, "section");
   // The document title keeps the section and the brand, and caps the headline so
   // the whole string stays inside 70 characters. The brand used to be appended
@@ -455,7 +443,7 @@ export function renderBlogPost(post, lang = "vi") {
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-vietnamese.woff2')}" crossorigin>
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
-${analyticsMeta()}
+${analyticsMeta()}${adsenseMeta()}
 </head>
 <body>
   <nav class="blog-lang">
@@ -482,7 +470,7 @@ ${analyticsMeta()}
     <div class="blog-content">
       ${noticeHtml}${insertPromo(guidedContent, freePromo)}
     </div>
-    ${hasGuidePlacements ? renderSponsorPicks(lang, undefined, guidePicks) : renderSponsorAd(lang, undefined, sponsorSlot())}
+    ${hasGuidePlacements ? "" : renderAdSenseUnit()}
     <footer class="blog-footer">
       <div class="blog-related">
         <h2>${ui.related}</h2>
@@ -591,7 +579,7 @@ export function renderBlogIndex(posts, lang = "vi") {
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-vietnamese.woff2')}" crossorigin>
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
-${analyticsMeta()}
+${analyticsMeta()}${adsenseMeta()}
 </head>
 <body>
   <nav class="blog-lang">
@@ -614,7 +602,7 @@ ${analyticsMeta()}
     <div class="blog-index">
       ${noticeHtml}${cards || `<p>${esc(ui.empty)}</p>`}
     </div>
-    ${renderSponsorAd(lang, undefined, sponsorSlot())}
+    ${renderAdSenseUnit()}
   </main>
   <script defer src="${assetUrl('/lang-detect.js')}"></script>
   <script defer src="${assetUrl('/quality.js')}"></script>

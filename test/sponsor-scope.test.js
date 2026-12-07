@@ -16,6 +16,12 @@ process.env.SPONSORS_JSON = JSON.stringify([
   { name: 'Gear Store', url: 'https://gear-store.example/store', tagline: 'Genuine gear', context: 'official', slug: 'mousewheel-vba' },
   { name: 'Keyboard', url: 'https://keyboard.example/offer', tagline: 'For coding forms', context: 'pick', slug: 'mousewheel-vba' },
 ]);
+// AdSense configured so the render tests below exercise the real unit. The
+// affiliate fixture above must NOT render anywhere anymore (ADR-0004): the
+// scope contract is now that neither product's affiliate links appear, and
+// the single AdSense unit is product-agnostic.
+process.env.ADSENSE_CLIENT = 'ca-pub-1234567890123456';
+process.env.ADSENSE_SLOT = '1234567890';
 
 const { renderProductPage } = await import('../src/pages.js');
 const { renderBlogPost } = await import('../src/blog.js');
@@ -40,29 +46,29 @@ const mousewheel = { ...base, id: 'mousewheel-vba', slug: 'mousewheel-vba', name
 
 const sponsoredCount = (html) => (html.match(/rel="sponsored nofollow noopener"/g) || []).length;
 
-test('trang Spark hiện quảng cáo USB, không hiện đồ chuột/bàn phím', () => {
+test('trang Spark đặt một khối AdSense, không còn link affiliate nào', () => {
   const html = renderProductPage(spark, 'vi', [], []);
-  assert.equal(sponsoredCount(html), 3, 'accessory + official + 1 pick đã cấu hình cho Spark');
-  assert.ok(html.includes('usb-reader.example') && html.includes('usb-store.example') && html.includes('usb-pick.example'));
-  assert.ok(!html.includes('mouse.example') && !html.includes('keyboard.example') && !html.includes('gear-store.example'),
-    'quảng cáo của MouseWheel không được rò sang trang Spark');
+  assert.equal(sponsoredCount(html), 0, 'affiliate slots đã bị thay bởi AdSense (ADR-0004)');
+  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 1, 'đúng một ad unit');
+  assert.ok(!html.includes('usb-reader.example') && !html.includes('mouse.example') && !html.includes('keyboard.example'),
+    'không link affiliate nào của sản phẩm nào được render');
 });
 
-test('trang MouseWheel (miễn phí) hiện quảng cáo chuột/bàn phím, không hiện USB', () => {
+test('trang MouseWheel (miễn phí) đặt một khối AdSense, không còn link affiliate', () => {
   const html = renderProductPage(mousewheel, 'vi', [], []);
-  assert.equal(sponsoredCount(html), 3, 'accessory + official + 1 pick đã cấu hình cho MouseWheel');
-  assert.ok(html.includes('mouse.example') && html.includes('gear-store.example') && html.includes('keyboard.example'));
-  assert.ok(!html.includes('usb-reader.example') && !html.includes('usb-store.example') && !html.includes('usb-pick.example'),
-    'quảng cáo USB của Spark không được rò sang trang MouseWheel');
+  assert.equal(sponsoredCount(html), 0, 'affiliate slots đã bị thay bởi AdSense (ADR-0004)');
+  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 1, 'đúng một ad unit');
+  assert.ok(!html.includes('usb-reader.example') && !html.includes('mouse.example') && !html.includes('keyboard.example'),
+    'không link affiliate nào được render ở trang MouseWheel');
   assert.ok(html.includes('href="/free?product=mousewheel-vba"'), 'sản phẩm free: CTA về trang tải miễn phí kèm slug của chính nó, không rơi về magnet Spark');
 });
 
-test('bài hướng dẫn MouseWheel đặt quảng cáo theo ngữ cảnh của nó, không dính USB', () => {
+test('bài hướng dẫn MouseWheel đặt khối AdSense trước mục Kết luận, không dính link affiliate', () => {
   const html = renderBlogPost(readPost('con-lan-chuot-vba'), 'vi');
-  assert.equal(sponsoredCount(html), 3, 'accessory + official + 1 pick của MouseWheel');
-  assert.ok(html.includes('mouse.example'), 'phụ kiện chuột phải xuất hiện trong bài');
-  assert.ok(!html.includes('usb-reader.example'), 'link USB của Spark không được xuất hiện trong bài MouseWheel');
+  assert.equal(sponsoredCount(html), 0, 'không còn link affiliate trong bài guide');
+  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 1, 'đúng một ad unit trong bài guide');
+  assert.ok(!html.includes('usb-reader.example') && !html.includes('mouse.example'),
+    'link affiliate của cả hai sản phẩm đều không xuất hiện trong bài');
   const at = (needle) => html.indexOf(needle);
-  assert.ok(at('mouse.example') < at('gear-store.example'), 'phụ kiện chuột đến trước gian hàng chính hãng');
-  assert.ok(at('gear-store.example') < at('Kết luận'), 'gian hàng nằm trước mục Kết luận (sau phần hướng dẫn)');
+  assert.ok(at('<ins class="adsbygoogle') < at('Kết luận'), 'quảng cáo nằm trước mục Kết luận (sau phần hướng dẫn)');
 });

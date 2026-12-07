@@ -75,13 +75,13 @@ test('config đọc SPONSORS_JSON và ưu tiên hơn slot legacy', () => {
   assert.deepEqual(env.sponsors.map((s) => s.name), ['Sponsor A', 'Sponsor B']);
 });
 
-test('trang free render đúng 1 slot từ JSON, không dùng slot legacy', () => {
+test('trang free không còn render slot affiliate nào (AdSense thay thế, chưa cấu hình thì trống)', () => {
   const html = renderProductPage(freeProduct, 'vi', [], []);
-  assert.equal((html.match(/class="detail-block sponsor-ad"/g) || []).length, 1);
-  const shown = ['Sponsor A', 'Sponsor B'].filter((name) => html.includes(name));
-  assert.equal(shown.length, 1, 'chỉ một sponsor được render');
-  assert.ok(!html.includes('Legacy Slot'), 'SPONSORS_JSON thắng SPONSOR_*');
-  assert.match(html, /rel="sponsored nofollow noopener"/);
+  assert.equal((html.match(/class="detail-block sponsor-ad"/g) || []).length, 0,
+    'affiliate slots đã được thay bằng AdSense (ADR-0004) — không còn aside sponsor trên trang sản phẩm');
+  assert.ok(!html.includes('Legacy Slot'), 'cũng không dùng slot legacy');
+  assert.ok(!html.includes('class="sponsor-card-title"'), 'không render card affiliate nào (CSS thuần nhắc tên class nên kiểm tra phần tử đã render)');
+  assert.ok(!html.includes('adsbygoogle'), 'chưa đặt ADSENSE_CLIENT trong file này thì không tải script quảng cáo');
 });
 
 test('trang trả phí vẫn không có slot quảng cáo', () => {

@@ -24,3 +24,4 @@ một năm) hiểu **vì sao** hệ thống lại thế, thay vì phải đoán 
 | [0001](0001-canonical-url-strategy.md) | Canonical URL: gốc tiếng Việt, locale prefix, trailing slash chuẩn hoá | Accepted |
 | [0002](0002-no-third-party-analytics.md) | Không analytics bên thứ ba; đo bằng RUM cùng origin | Accepted |
 | [0003](0003-merchant-schema-without-ratings.md) | Merchant schema đầy đủ, cố ý không phát rating tự thu thập | Accepted |
+| [0004](0004-adsense-replaces-sponsor-slots.md) | Google AdSense (env-gated) thay toàn bộ sponsor slots affiliate | Accepted |

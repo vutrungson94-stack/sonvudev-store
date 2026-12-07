@@ -283,6 +283,12 @@ export const env = {
     // Google Analytics 4 measurement id (G-XXXXXXX). Public (not a secret); when
     // set, analyticsMeta() injects gtag + CSP opens to Google; empty = no GA4.
     ga4MeasurementId: value("GA4_MEASUREMENT_ID"),
+    // Google AdSense (ADR-0004, opt-in like GA4): publisher id + the one
+    // manual ad-unit slot id. Both public values; empty = no ad script at
+    // all, no CSP opening, no ad units. The owner creates the account and
+    // decides when to set these (docs/ADSENSE-SETUP.md).
+    adsenseClient: value("ADSENSE_CLIENT"),
+    adsenseSlot: value("ADSENSE_SLOT"),
     // IndexNow key file. Also proves ownership for IndexNow, and is what lets a
     // product change be pushed to Bing, Yandex and Naver the moment it happens
     // rather than waiting for the next crawl.

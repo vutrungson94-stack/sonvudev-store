@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/env.mjs';
 
+// AdSense is configured so the render tests below exercise the real unit;
+// the affiliate fixture stays to prove it no longer renders.
+process.env.ADSENSE_CLIENT = 'ca-pub-1234567890123456';
+process.env.ADSENSE_SLOT = '1234567890';
 // Five contextual slots, configured the way the owner configures them in
 // production: one accessory, one official store, three closing picks.
 process.env.SPONSORS_JSON = JSON.stringify([
@@ -96,22 +100,25 @@ test('sponsorPicks is empty without pick slots (general rotation keeps its one p
   assert.deepEqual(sponsorPicks(slots, 'https://a.example'), []);
 });
 
-test('trang sản phẩm free đặt 5 link theo ngữ cảnh, trang trả phí không có link nào', () => {
+test('trang sản phẩm free đặt một khối AdSense ở vị trí official, trang trả phí không có quảng cáo', () => {
   const html = renderProductPage(freeProduct, 'vi', [], []);
-  const count = (html.match(/rel="sponsored nofollow noopener"/g) || []).length;
-  assert.equal(count, 5, 'accessory 1 + official 1 + picks 3');
+  assert.equal((html.match(/rel="sponsored nofollow noopener"/g) || []).length, 0,
+    'affiliate slots đã được thay thế (ADR-0004) — không còn link affiliate nào');
+  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 1, 'đúng một ad unit');
+  assert.ok(html.includes('data-ad-client="ca-pub-1234567890123456"'), 'unit mang publisher id từ env');
+  assert.ok(html.includes('data-ad-slot="1234567890"'), 'unit mang slot id từ env');
+  assert.ok(html.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456'),
+    'script AdSense được nạp ở head khi đã cấu hình');
+  assert.ok(html.includes('/adsense-init.js'), 'script khởi tạo unit được nạp');
   const at = (needle) => html.indexOf(needle);
-  assert.ok(at('reader.example') > at('blog-free-cta') || at('reader.example') > at('promo-free'),
-    'accessory sits in the free-download block');
-  assert.ok(at('official.example') > at('reader.example'), 'official comes after accessory');
-  assert.ok(at('official.example') < html.indexOf('Câu hỏi thường gặp'), 'official sits before the FAQ, under the result explanation');
-  assert.ok(at('detail-block sponsor-picks') < at('pick1.example') && at('pick1.example') > at('official.example'),
-    'the three picks close the article');
-  assert.ok(html.includes('class="sponsor-picks-list"'), 'picks render as one shortlist block');
-  assert.ok(html.includes('sponsor-badge') && html.includes('Chính hãng'), 'thẻ đơn hiện huy hiệu tin cậy từ cấu hình slot');
-  assert.ok(html.includes('sponsor-card-btn') && html.includes('Mua ngay'), 'thẻ đơn có nút CTA rõ ràng thay vì link gạch chân');
+  // The loader script in <head> also contains the word adsbygoogle, so
+  // position assertions must anchor on the <ins> unit itself.
+  assert.ok(at('<ins class="adsbygoogle') < html.indexOf('Câu hỏi thường gặp'), 'unit nằm trước FAQ, dưới khối nội dung');
+  assert.ok(at('<ins class="adsbygoogle') > at('promo-free'), 'unit nằm sau khối tải miễn phí');
+  assert.ok(!html.includes('detail-block sponsor-picks'), 'không còn cụm picks affiliate (CSS thuần nhắc tên class nên kiểm tra aside đã render)');
   const paid = renderProductPage(paidProduct, 'vi', [], []);
   assert.ok(!paid.includes('sponsored'), 'paid product pages get no sponsor placements');
+  assert.ok(!paid.includes('<ins class="adsbygoogle'), 'paid product pages get no ad unit');
 });
 
 test('sponsorSlot() không bao giờ trả slot scoped cho bề mặt khác sản phẩm đó', () => {
@@ -152,16 +159,14 @@ test('sponsorSlot() không bao giờ trả slot scoped cho bề mặt khác sả
   }
 });
 
-test('bài hướng dẫn USB đặt link phụ kiện, gian hàng và cụm 3 link đúng ngữ cảnh', () => {
+test('bài hướng dẫn USB đặt một khối AdSense trước FAQ, không còn link affiliate', () => {
   const post = getBlogPostBySlug('kiem-tra-dung-luong-usb');
   assert.ok(post, 'phải đọc được bài hướng dẫn thật');
   const html = renderBlogPost(post, 'vi');
-  const count = (html.match(/rel="sponsored nofollow noopener"/g) || []).length;
-  assert.equal(count, 5, 'accessory 1 + official 1 + picks 3');
+  assert.equal((html.match(/rel="sponsored nofollow noopener"/g) || []).length, 0, 'không còn link affiliate');
+  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 1, 'đúng một ad unit trên bài guide');
   const at = (needle) => html.indexOf(needle);
-  assert.ok(at('blog-product-cta') < at('reader.example'), 'promo miễn phí trước, phụ kiện sau');
-  assert.ok(at('reader.example') < at('official.example'), 'phụ kiện trước gian hàng chính hãng');
-  assert.ok(at('official.example') < at('Câu hỏi thường gặp'), 'gian hàng nằm ngay sau mục Đọc kết quả, trước FAQ');
-  assert.ok(at('detail-block sponsor-picks') > at('official.example'), 'cụm 3 link ở cuối bài');
-  assert.ok(at('pick3.example') < at('detail-block sponsor-picks') + 2000, 'cả 3 pick nằm trong cụm cuối');
+  assert.ok(at('blog-product-cta') < at('adsbygoogle'), 'promo miễn phí trước, quảng cáo sau');
+  assert.ok(at('adsbygoogle') < at('Câu hỏi thường gặp'), 'quảng cáo nằm trước FAQ như vị trí official cũ');
+  assert.ok(!html.includes('detail-block sponsor-picks'), 'không còn cụm picks ở cuối bài (CSS thuần có nhắc tên class này nên phải kiểm tra theo aside đã render)');
 });

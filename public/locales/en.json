@@ -418,6 +418,7 @@
   "legal.privacy.v4": "— sends the transactional email about your order. It only receives the email address, the name and the content of the message; we never hand it a customer list.",
   "legal.privacy.v5": "— the platform the server runs on.",
   "legal.privacy.v6": "- traffic measurement (page views and the search terms used on this site) to improve the content. The IP address is anonymized when it is sent to Google Analytics; measurement data only improves this site, is not used for advertising and is not sold to third parties.",
+  "legal.privacy.v7": "Google AdSense — displays advertising on this site; Google and its partners use cookies to serve personalised ads based on your prior visits to this and other websites. You can opt out of personalised advertising in Google Ads Settings.",
   "legal.privacy.p10": "We may also have to disclose information when a competent authority makes a lawful request.",
   "legal.privacy.h7": "6. How long we keep data",
   "legal.privacy.p11": "Transaction data is kept for accounting and for handling complaints for as long as Vietnamese law requires, at least 12 months. Technical data in the server log is kept only briefly and is deleted automatically on a rolling cycle.",

@@ -1256,6 +1256,33 @@ try{gtag('event','page_view',{page_location:location.href,page_title:document.ti
 };
 
 /**
+ * Google AdSense loader (ADR-0004). Opt-in like GA4: with ADSENSE_CLIENT
+ * unset or malformed nothing third-party loads and the strict CSP stays.
+ * The unit itself is renderAdSenseUnit below; this only adds the library
+ * script to <head>. Auto Ads (if the owner enables them in the dashboard)
+ * ride on this same script tag.
+ */
+export const adsenseMeta = () => {
+  const client = String(env.site.adsenseClient || "").trim();
+  if (!/^ca-pub-\d+$/.test(client)) return "";
+  return `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(client)}" crossorigin="anonymous"></script>`;
+};
+
+/**
+ * The one manual AdSense unit, in the position the affiliate "official"
+ * sponsor slot used to hold (after the product prose, before the FAQ).
+ * Renders only with BOTH a valid publisher id and a numeric slot id from
+ * env — an underspecified unit would be a broken ad request, which is
+ * worse than no ad at all. public/adsense-init.js pushes the unit once.
+ */
+export const renderAdSenseUnit = () => {
+  const client = String(env.site.adsenseClient || "").trim();
+  const slot = String(env.site.adsenseSlot || "").trim();
+  if (!/^ca-pub-\d+$/.test(client) || !/^\d+$/.test(slot)) return "";
+  return `<div class="adsense-block" style="margin:24px 0"><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(client)}" data-ad-slot="${esc(slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins></div><script defer src="${assetUrl('/adsense-init.js')}"></script>`;
+};
+
+/**
  * The wordmark every header shows, built from BRAND_NAME.
  *
  * It is generated rather than templated because of the typographic split: the last
@@ -2839,13 +2866,11 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   const title = productSeoTitle(product);
   const description = metaDescriptionFor(product, lang);
   const faq = faqSchema(product, lang);
-  // Contextual sponsor placements (free products only, see WORKFLOW.md 7.5):
-  // accessory beside the free-download block, official under the PASS/FAIL
-  // explanation at the end of the description groups, and the three-link
-  // shortlist closing the article. Unconfigured contexts render nothing.
-  const sponsorAccessory = isFreeProduct(product) ? sponsorSlotForContext("accessory", product.slug) : null;
-  const sponsorOfficial = isFreeProduct(product) ? sponsorSlotForContext("official", product.slug) : null;
-  const sponsorPickItems = isFreeProduct(product) ? sponsorPickList(sponsorOfficial?.url || "", product.slug) : [];
+  // Contextual ad placement (free products only, see WORKFLOW.md 7.5 and
+  // ADR-0004): one AdSense unit under the description groups, before the
+  // FAQ — where the affiliate "official" card used to sit. The accessory
+  // and picks positions are gone with the affiliate slots they held.
+  const adUnit = isFreeProduct(product) ? renderAdSenseUnit() : "";
   // The header below closes the brand link before the navigation.
   //
   // It did not, and the cost was not visible in the markup: the HTML parser
@@ -2870,7 +2895,7 @@ ${tokenMeta()}
 ${meta({ title, description, url, type: "product", lang, image: productImage(product), alternates: Object.fromEntries(LOCALE_CODES.map((code) => [code, absolute(productUrl(product.slug, code))])) })}
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
 ${brandMeta()}
-${analyticsMeta()}
+${analyticsMeta()}${adsenseMeta()}
 ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, lang), merchantProductSchema(product, lang), techArticleSchema(product, lang), breadcrumbSchema(product, lang), faq] })}
 </head>
 <body class="product-page">
@@ -2900,7 +2925,7 @@ ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang)
 </div>
 </header>
 ${renderProductGuideLink(product, lang, homePrefix)}
-${isFreeProduct(product) ? `${renderFreePromo(lang, homePrefix, product.slug)}${renderSponsorAd(lang, copy, sponsorAccessory)}` : ""}
+${isFreeProduct(product) ? renderFreePromo(lang, homePrefix, product.slug) : ""}
 ${aiSummaryBlock(product, lang, copy)}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}
@@ -2909,7 +2934,7 @@ ${trustBlock(product, copy)}
 ${product.disclaimer ? `<section class="detail-block disclaimer"><h2>${esc(copy.disclaimerHeading || 'Thông báo pháp lý')}</h2><p>${esc(product.disclaimer)}</p><p class="trademark-note">${esc(copy.trademarkNote)}</p></section>` : `<section class="detail-block disclaimer"><h2>${esc(copy.disclaimerHeading || 'Thông báo pháp lý')}</h2><p class="trademark-note">${esc(copy.trademarkNote)}</p></section>`}
 ${intro ? `<section class="detail-block prose">${paragraphBlocks(intro)}</section>` : ""}
 ${groups.map((group) => `<section class="detail-block prose">${paragraphBlocks(group)}</section>`).join("")}
-${renderSponsorAd(lang, copy, sponsorOfficial)}
+${adUnit}
 <section class="detail-block">
 <h2>${esc(copy.faqHeading)}</h2>
 <dl class="faq-mini">
@@ -2917,7 +2942,6 @@ ${faq.mainEntity.map((entry) => `<dt>${esc(entry.name)}</dt><dd>${esc(entry.acce
 </dl>
 </section>
 ${reviews.length ? `<section class="detail-block reviews"><h2>${esc(copy.reviewsHeading)}</h2><ul class="review-list">${reviews.map((review) => `<li><p>${esc(review.body)}</p><small>${esc(review.authorName || copy.anonymous)}</small></li>`).join("")}</ul></section>` : ""}
-${isFreeProduct(product) ? renderSponsorPicks(lang, copy, sponsorPickItems) : ""}
 </article>
 ${related && related.length ? `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${related.map((entry) => { const shown = localize(entry, lang); return `<a class="related-card" href="${esc(absolute(productUrl(entry.slug, lang)))}"><b>${esc(shown.name)}</b><span>v${esc(shown.version)} · ${esc(shown.platform || "Windows")}</span><span>${esc(displayPrice(entry))}</span></a>`; }).join("")}</div></section>` : `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${esc(copy.loading)}</div></section>`}
 </main>

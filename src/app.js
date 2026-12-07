@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, sponsorSlotForContext, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
@@ -406,6 +406,7 @@ app.use((req, res, next) => {
   const scriptSrc = ["'self'", `'nonce-${cspNonce}'`];
   const connectSrc = ["'self'", "https://*.r2.cloudflarestorage.com"];
   const imgSrc = ["'self'", "data:", "https://img.vietqr.io"];
+  const frameSrc = ["https://www.youtube-nocookie.com", "https://www.youtube.com"];
   // GA4 (opt-in): nothing third-party is allowed unless a measurement id is
   // configured. Then only Google's tag/analytics endpoints are opened - no ads.
   if (String(env.site.ga4MeasurementId || "").trim()) {
@@ -413,10 +414,19 @@ app.use((req, res, next) => {
     connectSrc.push("https://www.googletagmanager.com", "https://www.google-analytics.com", "https://*.google-analytics.com", "https://analytics.google.com", "https://*.analytics.google.com");
     imgSrc.push("https://www.googletagmanager.com", "https://www.google-analytics.com");
   }
+  // AdSense (ADR-0004, opt-in the same way): CSP opens to Google's ad hosts
+  // only when a publisher id is configured. With it unset no ad script loads
+  // anywhere and this header is byte-identical to the no-ads policy.
+  if (/^ca-pub-\d+$/.test(String(env.site.adsenseClient || "").trim())) {
+    scriptSrc.push("https://pagead2.googlesyndication.com");
+    connectSrc.push("https://pagead2.googlesyndication.com", "https://www.google.com");
+    imgSrc.push("https://pagead2.googlesyndication.com", "https://googleads.g.doubleclick.net");
+    frameSrc.push("https://googleads.g.doubleclick.net", "https://tpc.googlesyndication.com");
+  }
   // The blog guide-video facade (public/blog-video.js) swaps its thumbnail for
   // a youtube-nocookie iframe only after an explicit click; the served HTML
   // contains no third-party frame, and no-JS keeps the plain YouTube link.
-  res.setHeader("Content-Security-Policy", `default-src 'self'; script-src ${scriptSrc.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${imgSrc.join(" ")}; connect-src ${connectSrc.join(" ")}; frame-src https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
+  res.setHeader("Content-Security-Policy", `default-src 'self'; script-src ${scriptSrc.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${imgSrc.join(" ")}; connect-src ${connectSrc.join(" ")}; frame-src ${frameSrc.join(" ")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   next();
 });
@@ -449,6 +459,20 @@ app.get("/robots.txt", (_req, res) => {
   // live file against. The list used to be written here and there, and /paypal-return
   // had already been added to one and forgotten in the other.
   res.type("text/plain").send(renderRobotsTxt(env.appUrl));
+});
+
+// AdSense authorisation file (ADR-0004): Google crawls /ads.txt to confirm
+// this domain may sell its inventory. Served from env so the publisher id is
+// never hard-coded into the repo; before an account exists this is a 404 and
+// no crawler is misled. The seller id tail is Google's constant for DIRECT
+// listings — copy-verify against the dashboard snippet when setting it up
+// (docs/ADSENSE-SETUP.md).
+app.get("/ads.txt", (_req, res) => {
+  const client = String(env.site.adsenseClient || "").trim();
+  if (!/^ca-pub-\d+$/.test(client)) return res.status(404).type("text").send("Not found\n");
+  const publisher = client.replace(/^ca-pub-/, "pub-");
+  return res.type("text/plain").set("Cache-Control", "public, max-age=3600")
+    .send(`google.com, ${publisher}, DIRECT, f08c93a3f0eee8fa3d8b9b22b53e0da1467808f3231e59e4d7b24dae17524a849\n`);
 });
 
 app.get("/site.webmanifest", (_req, res) => {
@@ -679,7 +703,7 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
   // would be a disk read per render with nothing to put it in.
   const homeBlogCards = file === "index.html" ? renderHomeBlogCards(loadBlogPosts(), lang) : "";
   const filled = fillPageTokens(template, values)
-    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}\n</head>`)
+    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}\n</head>`)
     .replace(/(<span[^>]*class="product-count"[^>]*id="product-count"[^>]*>)[\s\S]*?(<\/span>)/, `$1${esc(renderIndexCount(products, lang))}$2`)
     .replace(/<!--filters:start-->[\s\S]*?<!--filters:end-->/, `<!--filters:start-->${renderIndexFilters(products, lang)}<!--filters:end-->`)
     .replace(/(<section class="stats wrap" id="stats">)([\s\S]*?)(<\/section>)/, (_all, open, _body, close) => {
@@ -695,12 +719,11 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
     // no guide links, including the USB guide this site wants to rank. Render
     // the same cards on the server; the client still replaces the container.
     .replace('<div class="blog-cards" id="blog-cards"></div>', `<div class="blog-cards" id="blog-cards">${homeBlogCards}</div>`)
-    // The sponsor slot renders from the same env-driven slots as everywhere
-    // else, scoped like every other placement: /free?product=<slug> is one
-    // product's page, so its card is that product's official slot (or an
-    // unscoped one) — never another product's scoped slot. An unset slot
-    // leaves the placeholder empty rather than fabricating an ad.
-    .replace(/<!--sponsor:start-->[\s\S]*?<!--sponsor:end-->/, `<!--sponsor:start-->${renderSponsorAd(lang, undefined, sponsorSlotForContext("official", freeProductSlug || undefined))}<!--sponsor:end-->`);
+    // The ad placeholder renders the AdSense unit (ADR-0004): /free is one
+    // product's page, but the unit is the same manual slot everywhere now —
+    // no per-product scoping left to leak. Unconfigured (no ADSENSE_CLIENT /
+    // ADSENSE_SLOT) it renders nothing rather than fabricating an ad.
+    .replace(/<!--sponsor:start-->[\s\S]*?<!--sponsor:end-->/, `<!--sponsor:start-->${renderAdSenseUnit()}<!--sponsor:end-->`);
   // The stats strip carries data-i18n keys of its own; the localisation pass
   // fills the same placeholders the dictionary already owns.
     const html = inlineStyles(localizeStaticHtml(filled, { file, lang, values }));

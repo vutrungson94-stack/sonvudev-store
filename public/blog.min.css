@@ -13,8 +13,6 @@ button,input{font:inherit}
 .wrap{width:min(1144px,calc(100% - var(--gutter) - var(--gutter)));margin:auto}
 nav{display:flex;gap:32px;color:#1f2d36;font-size:13px}
 nav a:hover{color:var(--green)}
-.eyebrow{color:var(--green);font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;margin:0 0 18px}
-.eyebrow span{color:var(--coral-ink);font-size:14px;margin-right:6px}
 .button{border:0;border-radius:6px;padding:13px 18px;font-weight:700;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:22px;text-decoration:none}
 .button-primary{background:linear-gradient(135deg,var(--brand-ink),var(--brand-deep));color:var(--brand-mist);box-shadow:0 8px 18px rgba(18,54,46,.18);transition:transform .18s ease,box-shadow .18s ease}
 .button-primary:hover{background:linear-gradient(135deg,var(--brand),var(--brand-ink));transform:translateY(-2px);box-shadow:0 12px 26px rgba(18,54,46,.26)}
@@ -23,13 +21,9 @@ nav a:hover{color:var(--green)}
 .products-section,.blog-section,.why-section,.faq-section,.site-footer{content-visibility:auto;contain-intrinsic-size:auto 600px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @keyframes loading{to{background-position:-200% 0}}
-.payment-return p:not(.eyebrow){color:var(--muted);font-size:13px;margin:0 0 24px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.admin-heading p:not(.eyebrow){color:var(--muted);font-size:13px;max-width:600px}
 .button-wide{width:100%;margin-top:5px}
 .button-secondary{background:#fff;border:1px solid #cbdcd2;color:var(--green);margin-top:8px}
-.success-state>p:not(.eyebrow){color:var(--muted);font-size:13px;max-width:470px;margin:0 auto 22px}
-.detail-copy>p:not(.eyebrow),.checkout-note{color:var(--muted);font-size:15px;line-height:1.8;max-width:560px}
 .blog-section{padding:80px 0}
 .blog-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
 @media(max-width:700px){.blog-cards{grid-template-columns:1fr}}
@@ -98,15 +92,11 @@ nav a:hover{color:var(--green)}
 .blog-index-header h1{font:600 clamp(34px,4.4vw,46px)/1.15 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.05em;margin:0 0 8px}
 .blog-index-header p{color:var(--muted);margin:0}
 .blog-index{max-width:720px;margin:0 auto;padding:0 var(--gutter) 80px;display:flex;flex-direction:column;gap:18px}
-.why-copy p:not(.eyebrow){max-width:420px;color:var(--muted);font-size:14px;line-height:1.8;margin:27px 0}
-.legal .eyebrow{margin:0 0 14px}
 .lookup-card .button{width:100%}
 .button[disabled],.button:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
 a.button,a.text-link{text-decoration:none}
 @keyframes alertDot{70%{box-shadow:0 0 0 9px rgba(255,118,91,0)}100%{box-shadow:0 0 0 0 rgba(255,118,91,0)}}
 @keyframes alertPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,118,91,0)}50%{box-shadow:0 4px 18px rgba(255,118,91,.22)}}
-.admin-heading .eyebrow{font-size:11px;letter-spacing:.12em;margin:0 0 5px}
-.admin-heading p:not(.eyebrow){max-width:640px;font-size:13px;margin:0;color:var(--muted)}
 .admin-heading .button{padding:9px 15px;font-size:12px;margin-top:0}
 .admin-card .button{padding:11px 18px;font-size:13px;gap:10px}
 .admin-card .button span{font-size:14px}
@@ -134,34 +124,12 @@ a.button,a.text-link{text-decoration:none}
 .lang-dropdown li[aria-selected="true"]{background:#f0fdf4;color:var(--green)}
 .lang-dropdown .lang-flag{width:20px;height:14px}
 body.modal-open{overflow:hidden}
-.detail-block{margin:0 0 44px}
-.detail-block h2{font:600 22px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 18px}
-.detail-block.disclaimer{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;border-left:4px solid var(--green)}
-.detail-block.disclaimer h2{margin:0 0 10px;color:#16302a}
-.detail-block.disclaimer p{margin:0;line-height:1.7;color:#4b6159;font-size:14px}
-.detail-block.sponsor-ad,.detail-block.sponsor-picks{background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 18px;box-shadow:0 4px 16px rgba(18,54,46,.08)}
-.detail-block .sponsor-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
-.detail-block .sponsor-card-head .eyebrow{margin:0}
-.detail-block .sponsor-badge{flex:0 0 auto;font-size:11px;font-weight:700;color:var(--brand-ink);background:var(--brand-wash);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
-.detail-block .sponsor-card-body{display:flex;align-items:center;justify-content:space-between;gap:18px}
-.detail-block .sponsor-card-info{flex:1 1 auto;min-width:0}
-.detail-block .sponsor-card-title{font:600 16px/1.4 'Space Grotesk','Space Grotesk Fallback';color:var(--ink);margin:0 0 4px}
-.detail-block .sponsor-card-desc{font-size:13px;line-height:1.55;color:var(--muted);margin:0}
-.detail-block .sponsor-card-btn{flex:0 0 auto;color:var(--brand-mist);text-decoration:none}
-@media(max-width:640px){.detail-block .sponsor-card-body{flex-direction:column;align-items:stretch}
-.detail-block .sponsor-card-btn{justify-content:center}}
-.detail-block .sponsor-picks-list{list-style:none;margin:0;padding:0;display:grid}
-.detail-block .sponsor-picks-list a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 2px;border-top:1px solid var(--line);font-weight:600;color:var(--ink);text-decoration:none}
-.detail-block .sponsor-picks-list li:first-child a{border-top:0}
-.detail-block .sponsor-picks-list a:hover{color:var(--brand-ink)}
-.detail-block .sponsor-picks-arrow{flex:0 0 auto;color:var(--coral-ink);font-weight:700}
 .review-box .button{width:auto}
 @media(max-width:800px){.wrap,.site-header{width:min(100% - var(--gutter) - var(--gutter),600px)}
 .detail-footer .button{width:100%}}
 @media(max-width:800px){.lang-trigger{padding:5px 9px;font-size:11px}}
 @media(max-width:420px){.lang-trigger{padding:4px 7px;font-size:10px;letter-spacing:.04em}}
 @media(max-width:700px){body.modal-open{position:fixed;inset:0;overflow:hidden;width:100%;height:100%}
-.detail-copy .eyebrow{font-size:9px;margin-bottom:4px}
 .detail-footer .button{width:auto;flex:0 0 auto;padding:12px 18px;font-size:12px}}
 .blog-translation-wrap{margin:0 0 18px;padding:12px 14px;border-radius:10px;background:#fff8e1;border:1px solid #ffe082;color:#5d4037;font-size:13px;line-height:1.6}
 .blog-translation-notice{margin:0}

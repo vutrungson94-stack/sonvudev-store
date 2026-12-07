@@ -76,25 +76,31 @@ test('/free?product=<slug> hiện hero của đúng sản phẩm đó, và sản
     'link hướng dẫn của Spark không được xuất hiện khi đã chọn MouseWheel');
 });
 
-test('sponsor trên /free thuộc đúng sản phẩm đã chọn, không rò slot của sản phẩm kia', async () => {
-  // Regression (2026-12-07, owner report): /free?product=mousewheel-vba showed
-  // a Spark-scoped USB sponsor because the page placeholder used the unscoped
-  // rotation. The free page is one product's page — its card is that
-  // product's official slot.
-  const original = env.sponsors;
+test('trang /free đặt khối AdSense khi đã cấu hình và phát /ads.txt đúng dòng Google', async () => {
+  // Owner decision 2026-12-07 (ADR-0004): affiliate sponsor slots are replaced
+  // by Google AdSense. With ADSENSE_CLIENT/ADSENSE_SLOT set, the free page
+  // carries one manual unit and the loader script; /ads.txt serves the exact
+  // seller line AdSense crawls for authorisation.
+  const originalClient = env.site.adsenseClient;
+  const originalSlot = env.site.adsenseSlot;
   try {
-    env.sponsors = [
-      { name: 'USB Official', url: 'https://usb.example/official', tagline: 'USB', context: 'official', slug: 'spark-capacity-tester-pro' },
-      { name: 'Mouse Official', url: 'https://mouse.example/official', tagline: 'Mouse', context: 'official', slug: 'mousewheel-vba' },
-    ];
+    env.site.adsenseClient = 'ca-pub-1234567890123456';
+    env.site.adsenseSlot = '1234567890';
     const mouse = await get('/free?product=mousewheel-vba');
-    assert.ok(mouse.includes('/go?u=https%3A%2F%2Fmouse.example%2Fofficial'), 'trang free của MouseWheel hiện quảng cáo chuột qua /go');
-    assert.ok(!mouse.includes('usb.example'), 'quảng cáo USB của Spark không được rò sang trang MouseWheel');
+    assert.equal((mouse.match(/<ins class="adsbygoogle/g) || []).length, 1, 'một ad unit trên trang free');
+    assert.ok(mouse.includes('data-ad-client="ca-pub-1234567890123456"'), 'unit mang publisher id');
+    assert.ok(mouse.includes('data-ad-slot="1234567890"'), 'unit mang slot id');
+    assert.ok(mouse.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456'),
+      'script AdSense được nạp ở head khi đã cấu hình');
+    assert.ok(!mouse.includes('class="sponsor-card-title"'), 'không còn card affiliate nào (CSS thuần nhắc tên class nên kiểm tra phần tử đã render)');
+    assert.ok(!mouse.includes('s.shopee.vn'), 'không còn link affiliate Shopee');
     const spark = await get('/free?product=spark-capacity-tester-pro');
-    assert.ok(spark.includes('/go?u=https%3A%2F%2Fusb.example%2Fofficial'), 'trang free của Spark hiện quảng cáo USB qua /go');
-    assert.ok(!spark.includes('mouse.example'), 'quảng cáo chuột không được rò sang trang Spark');
+    assert.equal((spark.match(/<ins class="adsbygoogle/g) || []).length, 1, 'trang free của Spark cũng đặt đúng một unit');
+    const adsTxt = await (await fetch(`${base}/ads.txt`)).text();
+    assert.ok(adsTxt.includes('google.com, pub-1234567890123456, DIRECT,'), 'ads.txt phát đúng dòng publisher của Google');
   } finally {
-    env.sponsors = original;
+    env.site.adsenseClient = originalClient;
+    env.site.adsenseSlot = originalSlot;
   }
 });
 

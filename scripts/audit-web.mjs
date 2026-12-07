@@ -551,6 +551,10 @@ const thirdParty = new Set(["www.w3.org", "schema.org", "www.sitemaps.org", "loc
   // GA4 is OPT-IN (GA4_MEASUREMENT_ID); when enabled the official gtag host is
   // used and CSP opens to Google. These hosts are constants by nature.
   "googletagmanager.com", "www.googletagmanager.com", "google-analytics.com", "www.google-analytics.com", "analytics.google.com",
+  // Google AdSense (ADR-0004) is likewise OPT-IN (ADSENSE_CLIENT); when
+  // enabled these are the hosts the loader, frames and beacons use. Constants
+  // by nature — the publisher/slot ids come from config, never the markup.
+  "pagead2.googlesyndication.com", "googleads.g.doubleclick.net", "tpc.googlesyndication.com", "www.googlesyndication.com",
   // Blog guide-video facade (public/blog-video.js): the embed host is a
   // constant of the click-to-play swap, not a config value. Only the
   // nocookie host is ever written into a file; CSP frame-src additionally
