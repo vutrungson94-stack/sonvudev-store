@@ -46,3 +46,24 @@ no third-party analytics tag, so there is no GA4 property to create or link.
 
 - GSC: Performance → queries, pages, CTR.
 - Quality beacons: `npm run quality:report` against the server log containing `[quality]` lines.
+
+## Status snapshot — 2026-12-08
+
+Known state as of the 2026-12-08 handoff (`docs/HANDOFF-2026-12-08.md`); anything
+not listed here is still open exactly as written above.
+
+- **GMC returns policy: verified 2026-12-08** (30 days / free / via email) on the
+  "Chuẩn cho Việt Nam" policy. **Open owner action: bấm Fetch now** trên nguồn
+  feed để GMC nạp lại 5 item trả phí (`.NET SDK Portable Updater` đã miễn phí
+  2026-12-08 và rời feed) rồi duyệt từng item.
+- **AdSense: đã cấu hình slot trên cả ba origin**, yêu cầu xét duyệt đã gửi
+  2026-12-07, đang chờ Google duyệt site (thư quảng cáo chỉ hiện sau khi duyệt).
+  Tuyệt đối không bấm vào quảng cáo của chính mình.
+- **Email (Resend): đã cấu hình đủ ba origin** — `/api/health` báo
+  `"email": "resend"`, thư kiểm tra ngày 2026-12-08 vào Inbox chính. Không cần
+  sửa DNS.
+- **Stripe: chủ đích tắt** (`STRIPE_SECRET_KEY` trống trên mọi origin) cho tới
+  khi có pháp nhân + tài khoản ngân hàng ở quốc gia được hỗ trợ; xem
+  `docs/STRIPE-SETUP.md`.
+- **Chi phí duy trì 0đ**: cả ba origin chạy free tier; không bật Google Ads
+  billing cho tới khi sản phẩm có lợi nhuận (quyết định 2026-12-07).

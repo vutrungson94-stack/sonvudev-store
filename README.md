@@ -514,7 +514,7 @@ EMAIL_FROM=SonVuDev <no-reply@sonvudev.com>
 SUPPORT_EMAIL=hello@sonvudev.com
 ```
 
-Resend là REST API thuần nên không cần máy chủ SMTP và không thêm dependency. **Chưa có key vẫn chạy được**: mọi thư được ghi ra `data/outbox/*.html` và `*.txt` để kiểm tra toàn bộ luồng ngoại tuyến. `/api/health` báo `"email": "outbox"` cho tới khi có key. Một lần gửi lỗi được thử lại ở tick sau với độ trễ nới dần, tối đa 3 lần, rồi dừng để một địa chỉ hỏng không lặp vô hạn.
+Resend là REST API thuần nên không cần máy chủ SMTP và không thêm dependency. **Chưa có key vẫn chạy được**: mọi thư được ghi ra `data/outbox/*.html` và `*.txt` để kiểm tra toàn bộ luồng ngoại tuyến. `/api/health` báo `"email": "outbox"` cho tới khi có key. Trên production hiện tại key đã cấu hình đủ cả ba origin (`/api/health` báo `"email": "resend"`) và thư kiểm tra ngày 2026-12-08 đã vào Inbox chính của người nhận. Một lần gửi lỗi được thử lại ở tick sau với độ trễ nới dần, tối đa 3 lần, rồi dừng để một địa chỉ hỏng không lặp vô hạn.
 
 Thư viết song ngữ: biểu mẫu có chuyển ngôn ngữ nhưng dòng đơn không nhớ lựa chọn đó, và đoán sai trên thư thanh toán tệ hơn một đoạn tiếng Anh ngắn bên dưới.
 

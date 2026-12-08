@@ -17,7 +17,7 @@
 
 - `/merchant-feed.tsv`: thêm cột `shipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)` với giá trị `VN:0.00 VND:0:0:0:0,AU:0.00 VND:0:0:0:0` — phí vận chuyển 0đ, xử lý/vận chuyển 0 ngày, khớp `shippingDetails` trong JSON-LD và bản chất giao hàng số. Google yêu cầu khai shipping cost (kể cả 0) cho free listings/Shopping ads tại Úc và các nước trong danh sách bắt buộc (answer/12471847: "Submit shipping cost as 0 ... when advertising an intangible product such as ... downloadable software"). Không khai `shipping_weight`/kích thước — đó là dấu hiệu hàng vật lý và đã gây lỗi currency trong quá khứ.
 - Ảnh: `image_link` là cover vuông **1200×1200** (`/img/products/<slug>.png`, do `scripts/make-product-images.mjs` vẽ ở độ phân giải thật — không upscale từ `/og/`); `additional_image_link` là cover `/og/` 1200×630. JSON-LD `Product.image` cũng có hai ảnh theo thứ tự này. Sản phẩm có `imageUrl` (screenshot thật) vẫn thắng làm ảnh chính. Từ 31/01/2027 Google bắt buộc mọi ảnh sản phẩm ≥500×500 — cover vuông thỏa cả chuẩn đó.
-- `shippedAssetsKB` trong `config/capacity.json`: 5000 → 5250 KiB, lý do ghi ở `docs/CHANGE-PLAN-2026-12-07-GMC-QUALITY.md`.
+- `shippedAssetsKB` trong `config/capacity.json`: 5000 → 5250 KiB, lý do ghi ở `docs/CHANGE-PLAN-2026-12-07-GMC-QUALITY.md`. Ngày 2026-12-08 tiếp tục re-baseline lên **5450 KiB** cho hai ảnh chụp terminal nhúng trong bài hướng dẫn cài .NET SDK (WebP 860px, 134 KiB sau khi nén từ 411 KiB GIF tĩnh một frame); lý do ghi ở `scripts/lib/capacity.mjs`.
 
 ## Chủ sở hữu cấu hình trong Merchant Center
 
@@ -65,7 +65,7 @@ Mục "Tỷ lệ từ chối chương trình khuyến mãi" chỉ liên quan khi
 
 - Tài khoản Google Ads `sonvudev.com` (951-309-3982) đã liên kết với Merchant Center; chiến dịch Performance Max "Quảng bá sản phẩm" đã tạo (bật, ngân sách rất nhỏ 1đ/ngày, tất cả sản phẩm trong feed).
 - **Thông tin thanh toán cố ý chưa thiết lập** (quyết định chủ shop 2026-12-07: chờ sản phẩm có lợi nhuận mới đầu tư; chi phí quảng cáo là tiền thật theo click, giới hạn bởi ngân sách ngày). Google Ads không nhận PayPal; khi bật sẽ dùng thẻ Visa/Mastercard hoặc MoMo e-wallet (hỗ trợ tại VN — lần đầu bị giữ tạm 200.000đ để xác minh, hoàn lại trong một tuần). Bật lại chỉ cần nhập phương thức thanh toán, không phải dựng campaign từ đầu. Xóa/tạm dừng campaign được bất cứ lúc nào.
-- Nguồn "Do Google tìm thấy" (`sonvudev.com`, 16 item quét từ website gồm bản trùng theo ngôn ngữ và giá cũ 99.000đ của hai sản phẩm nay đã miễn phí): đã tắt quảng cáo cho nguồn này trong Cài đặt → Nguồn dữ liệu → ⋮ → "Không cho phép quảng cáo về các sản phẩm do Google tìm thấy". Quảng cáo chỉ chạy trên 6 item từ feed (`PRODUCTS SOURCE 2`, đã Fetch và được duyệt với giá đúng ngày 2026-12-07).
+- Nguồn "Do Google tìm thấy" (`sonvudev.com`, 16 item quét từ website gồm bản trùng theo ngôn ngữ và giá cũ 99.000đ của hai sản phẩm nay đã miễn phí): đã tắt quảng cáo cho nguồn này trong Cài đặt → Nguồn dữ liệu → ⋮ → "Không cho phép quảng cáo về các sản phẩm do Google tìm thấy". Quảng cáo chỉ chạy trên các item từ feed (`PRODUCTS SOURCE 2`). Cập nhật 2026-12-08: `.NET SDK Portable Updater` chuyển miễn phí (giá 0) nên rời khỏi feed — feed còn **5 item trả phí** (pc-cleanup, 3 biến thể RAMCleaner, excel-trusted-locations-setup); cần chủ sở hữu bấm **Fetch now** để GMC nạp lại feed và duyệt 5 item (bản 6 item đã Fetch và duyệt ngày 2026-12-07).
 
 ## Sau khi cấu hình xong: kiểm tra lại
 

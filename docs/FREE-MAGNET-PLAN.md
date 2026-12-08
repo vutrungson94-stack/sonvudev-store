@@ -2,6 +2,15 @@
 
 rev: 1 — owner approved wave 1 + wave 2 on 2026-11-30. Free tier only.
 
+Status 2026-12-08: shipped and live. `recordFreeLead` maps to snake_case
+columns (consent bug fixed in `ca9874e5`); leads carry `product_slug` and a
+nurture step counter, with 3 nurture touches at +2d/+5d/+7d
+(`src/nurture.mjs`, kill switch `FREE_NURTURE_DISABLED=1`) and a retention
+prune (`FREE_LEAD_RETENTION_DAYS`, default 90, floored at 30). The funnel is
+no longer Spark-only: `mousewheel-vba` (2026-12-06) and
+`dotnet-sdk-portable-updater` (2026-12-08) joined `/free` by the same
+price-flip runbook in `WORKFLOW.md` §7.5 — see `docs/HANDOFF-2026-12-08.md`.
+
 ```yaml
 task: "Turn the USB capacity guide into a free, email-capturing lead magnet without touching checkout"
 
