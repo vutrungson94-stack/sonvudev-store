@@ -90,13 +90,13 @@ test('the free form has its own stacked layout in styles.css', async () => {
   assert.match(css, /\.free-products \.feature-grid li::before\{margin-right:6px\}/, 'dấu ✓ ở thẻ /free phải sát tên hơn');
   // /free is a landing page inside article.legal: the legal ladder
   // (24/48/72px) pushed its lead, bullets, cards and form deep right of the
-  // h1. Owner's mockup settles it — no ladder at all here, one shared left
-  // margin; only the bullet marker keeps its ordinary 20px hanging indent.
-  // Legal pages keep the full ladder (storefront-i18n gate covers them).
-  assert.match(css, /\.free-page h1 ~ \*\{padding-left:0\}/, 'thân bài /free phải thẳng lề với h1, không thụt bậc pháp lý');
-  assert.match(css, /\.free-page h1 ~ ul\{padding-left:20px\}/, 'bullet hero giữ thụt dấu 20px thông thường để không bị cắt mép');
-  assert.match(css, /\.free-page h2 ~ \*:not\(h2\)\{padding-left:0\}/, 'khối sau h2 ở /free phải thẳng lề, không thụt 48px');
-  assert.match(css, /\.free-page \.free-products \.feature-grid\{padding-left:0\}/, 'khung thẻ /free phải thẳng hàng với tiêu đề mục');
+  // h1. Owner's mockup settles the shape: body blocks DO step in, just
+  // shallow — one 16px step — while headings and the card frame stay on the
+  // h1 margin. Legal pages keep the full ladder (storefront-i18n gate).
+  assert.match(css, /\.free-page h1 ~ \*\{padding-left:16px\}/, 'thân bài /free phải thụt nông 16px, không phải bậc pháp lý 24px');
+  assert.match(css, /\.free-page h1 ~ ul\{padding-left:16px\}/, 'bullet hero phải thụt nông 16px cùng bậc với đoạn dẫn');
+  assert.match(css, /\.free-page h2 ~ \*:not\(h2\)\{padding-left:16px\}/, 'khối sau h2 ở /free phải thụt nông 16px, không phải 48px');
+  assert.match(css, /\.free-page \.free-products \.feature-grid\{padding-left:0\}/, 'khung thẻ /free phải thẳng hàng với tiêu đề mục, không thụt như thân bài');
   assert.match(css, /\.free-page p, \.free-page li\{text-align:left\}/, 'văn bản /free căn trái trang giới thiệu, không căn đều như văn bản pháp lý');
 });
 

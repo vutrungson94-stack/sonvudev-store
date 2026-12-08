@@ -626,16 +626,16 @@ body.modal-open{overflow:hidden}
 .free-products .feature-grid li{padding:12px 14px}
 .free-products .feature-grid li::before{margin-right:6px}
 /* /free borrows the legal article frame but is a landing page, not a legal
-   document: no indent ladder at all — every block sits on the same left
-   margin as the h1 (owner mockup 2026-12-08: "nó phải như thế này"). The
-   legal ladder stays untouched on legal pages. Only the hero bullet list
-   keeps the ordinary 20px marker indent so its dots do not clip the edge.
-   These selectors carry no .legal token, so the legal-page indent gate
-   legitimately never sees them — they cannot match on legal pages, which
-   have no .free-page ancestor. Ties with ladder rules are won by order. */
-.free-page h1 ~ *{padding-left:0}
-.free-page h1 ~ ul{padding-left:20px}
-.free-page h2 ~ *:not(h2){padding-left:0}
+   document: keep the indent idea at one shallow 16px step instead of the
+   legal ladder's 24/48/72 (owner mockup 2026-12-08: body blocks step in,
+   headings and the card frame stay on the h1 margin). The legal ladder
+   stays untouched on legal pages. These selectors carry no .legal token,
+   so the legal-page indent gate legitimately never sees them — they cannot
+   match on legal pages, which have no .free-page ancestor. Ties with the
+   ladder rules are won by source order. */
+.free-page h1 ~ *{padding-left:16px}
+.free-page h1 ~ ul{padding-left:16px}
+.free-page h2 ~ *:not(h2){padding-left:16px}
 .free-page .free-products{padding-left:0}
 .free-page .free-products .feature-grid{padding-left:0}
 .free-page p, .free-page li{text-align:left}
