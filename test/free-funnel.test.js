@@ -88,18 +88,16 @@ test('the free form has its own stacked layout in styles.css', async () => {
   // feature lists (owner screenshot 2026-12-08: first line indented too much).
   assert.match(css, /\.free-products \.feature-grid li\{padding:12px 14px\}/, 'thẻ /free phải thụt ít hơn .feature-grid gốc');
   assert.match(css, /\.free-products \.feature-grid li::before\{margin-right:6px\}/, 'dấu ✓ ở thẻ /free phải sát tên hơn');
-  // /free is a landing page inside article.legal: the legal ladder
-  // (24/48/72px) pushed its lead, bullets, cards and form deep right of the
-  // h1. The owner's guide-line mockup settles the shape — three even shallow
-  // steps: lead/bullets 16px, card frame 32px, form + closing copy 48px,
-  // headings flush on the h1 margin. Legal pages keep the full ladder
-  // (storefront-i18n gate covers them).
-  assert.match(css, /\.free-page h1 ~ \*\{padding-left:16px\}/, 'thân bài /free phải thụt nông 16px, không phải bậc pháp lý 24px');
-  assert.match(css, /\.free-page h1 ~ ul\{padding-left:16px\}/, 'bullet hero phải thụt nông 16px cùng bậc với đoạn dẫn');
-  assert.match(css, /\.free-page h2 ~ \*:not\(h2\)\{padding-left:16px\}/, 'khối sau h2 ở /free phải thụt nông 16px, không phải 48px');
-  assert.match(css, /\.free-page \.free-products \.feature-grid\{padding-left:32px\}/, 'khung thẻ /free phải thụt bậc hai 32px theo vạch hướng dẫn của chủ shop');
-  assert.match(css, /\.free-page #free-form\{padding-left:48px\}/, 'form /free phải thụt bậc ba 48px như ảnh mẫu');
-  assert.match(css, /\.free-page #free-form ~ p\{padding-left:48px\}/, 'các đoạn cuối /free phải cùng cột 48px với form');
+  // Owner's final rule (2026-12-08): a 10px-per-level ladder, not the
+  // legal page's 24/48/72. h1 sits on the margin (0), h2 is 10px in, the
+  // content it introduces is another 10px (20), and text inside that
+  // content another 10px (30). Legal pages keep their own ladder.
+  assert.match(css, /\.free-page h1 ~ \*\{padding-left:10px\}/, 'khối sau h1 phải thụt 10px');
+  assert.match(css, /\.free-page \.free-products h2\{padding-left:10px\}/, 'h2 phải thụt 10px so với h1');
+  assert.match(css, /\.free-page \.free-products \.feature-grid\{padding-left:20px\}/, 'content phải thụt 10px so với h2 (= 20px)');
+  assert.match(css, /\.free-page \.feature-grid li\{padding:12px 14px 12px 10px\}/, 'sub-content trong thẻ phải thụt thêm 10px (= 30px)');
+  assert.match(css, /\.free-page #free-form\{padding-left:20px\}/, 'form phải thụt cùng bậc content (20px)');
+  assert.match(css, /\.free-page #free-form ~ p\{padding-left:20px\}/, 'các đoạn cuối /free phải cùng cột 20px với form');
   assert.match(css, /\.free-page p, \.free-page li\{text-align:left\}/, 'văn bản /free căn trái trang giới thiệu, không căn đều như văn bản pháp lý');
 });
 

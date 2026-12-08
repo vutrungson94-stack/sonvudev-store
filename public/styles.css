@@ -625,25 +625,22 @@ body.modal-open{overflow:hidden}
    check + name row does not sit deep inside the card (owner screenshot). */
 .free-products .feature-grid li{padding:12px 14px}
 .free-products .feature-grid li::before{margin-right:6px}
-/* /free borrows the legal article frame but is a landing page, not a legal
-   document: keep the indent idea at one shallow 16px step instead of the
-   legal ladder's 24/48/72 (owner mockup 2026-12-08: body blocks step in,
-   headings and the card frame stay on the h1 margin). The legal ladder
-   stays untouched on legal pages. These selectors carry no .legal token,
-   so the legal-page indent gate legitimately never sees them — they cannot
-   match on legal pages, which have no .free-page ancestor. Ties with the
-   ladder rules are won by source order. */
-.free-page h1 ~ *{padding-left:16px}
-.free-page h1 ~ ul{padding-left:16px}
-.free-page h2 ~ *:not(h2){padding-left:16px}
+/* /free uses a 10px-per-level indent ladder, not the legal page's 24/48/72.
+   Each level is 10px deeper than its parent: h1 on the margin (0), h2 10px,
+   the content h2 introduces 20px, and what sits inside that content 30px.
+   No nesting of padding on ancestors — every rule is absolute from the
+   article edge. These selectors carry no .legal token, so the legal-page
+   indent gate legitimately never sees them (no .free-page ancestor there). */
+.free-page h1 ~ *{padding-left:10px}
+.free-page h1 ~ ul{padding-left:10px}
 .free-page .free-products{padding-left:0}
-.free-page .free-products .feature-grid{padding-left:32px}
+.free-page .free-products h2{padding-left:10px}
+.free-page .free-products .feature-grid{padding-left:20px}
+/* Card text is the next 10px step inside the card column (20 + 10 = 30). */
+.free-page .feature-grid li{padding:12px 14px 12px 10px}
+.free-page #free-form{padding-left:20px}
+.free-page #free-form ~ p{padding-left:20px}
 .free-page p, .free-page li{text-align:left}
-/* Owner's guide-line mockup: headings flush, lead/bullets one shallow step
-   in (above), the card frame a second step, and the form + closing copy a
-   third — three even 16px steps instead of the legal ladder's 24/48/72. */
-.free-page #free-form{padding-left:48px}
-.free-page #free-form ~ p{padding-left:48px}
 /* Verification links. Deliberately plain text on a plain white card: this block
    exists to be read rather than noticed, and a badge-shaped "SAFE!" here would be
    the trust claim the copy above it refuses to make. */
