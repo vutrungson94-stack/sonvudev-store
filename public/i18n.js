@@ -595,7 +595,7 @@ const DICT = {
     // would have changed the Vietnamese this page prints today.
     'legal.refund.termsLink': 'điều khoản sử dụng',
     'legal.refund.h2': '1. Bạn được hoàn tiền khi nào',
-    'legal.refund.p3': 'Chúng tôi hoàn toàn tiền cho các trường hợp sau, kể cả khi bạn đã bắt đầu sử dụng:',
+    'legal.refund.p3': 'Chúng tôi chấp nhận yêu cầu trả lại hàng (hoàn tiền) trong vòng 30 ngày kể từ ngày thanh toán, cho cả sản phẩm khiếm khuyết và sản phẩm không khiếm khuyết theo đúng các điều kiện cụ thể dưới đây — kể cả khi bạn đã mở và chạy thử:',
     'legal.refund.w1a': 'Phần mềm',
     'legal.refund.w1b': 'không chạy được',
     'legal.refund.w1c': 'trên hệ thống đã nêu trong mục yêu cầu hệ thống của sản phẩm, và chúng tôi không thể khắc phục trong 7 ngày.',
@@ -1136,7 +1136,7 @@ const DICT = {
     'legal.refund.p2': 'These terms form part of the',
     'legal.refund.termsLink': 'Terms of Use',
     'legal.refund.h2': '1. When you get a refund',
-    'legal.refund.p3': 'We refund in full in the following cases, even if you have already started using the software:',
+    'legal.refund.p3': 'We accept return and refund requests within 30 days of payment, for both defective and non-defective products under the specific conditions listed below - even if you have already opened and trialled the software:',
     'legal.refund.w1a': 'The software',
     'legal.refund.w1b': 'does not run',
     'legal.refund.w1c': 'on the system requirements listed for the product, and we cannot fix it within 7 days.',

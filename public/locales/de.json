@@ -192,7 +192,7 @@
   "legal.refund.p10": "Alle Rückerstattungsanträge sollten an <a href=\"mailto:{{support}}\">{{support}}</a> gesendet werden. Bitte geben Sie Ihren Bestellcode an, damit wir schnell nachschlagen können. Wir bearbeiten keine Beschwerden über soziale Medien, da die Identität des Absenders auf diesen Kanälen nicht überprüft werden kann.",
   "legal.refund.p2": "Diese Bedingungen sind Teil der",
   "legal.refund.p2b": "Sie können innerhalb von <strong>30 Tagen</strong> ab dem Datum der Zahlung einen Rückerstattungsantrag per E-Mail an <a href=\"mailto:{{support}}\">{{support}}</a> einreichen. Nach diesem Zeitpunkt werden die Fälle 1 und 2 weiterhin berücksichtigt, wenn der Fehler aufgrund objektiver Umstände verspätet entdeckt wird, die Rückerstattung jedoch zwischen beiden Parteien vereinbart wird.",
-  "legal.refund.p3": "In den folgenden Fällen bieten wir eine vollständige Rückerstattung an, auch nachdem Sie mit der Nutzung begonnen haben:",
+  "legal.refund.p3": "Wir akzeptieren Rückgabe- und Erstattungsanträge innerhalb von 30 Tagen nach der Zahlung - sowohl für mangelhafte als auch für nicht mangelhafte Produkte unter den unten genanntenBedingungen - auch wenn Sie die Software bereits geöffnet und getestet haben:",
   "legal.refund.p4a": "Schritt 1 – Anfrage einreichen.",
   "legal.refund.p4b": "E-Mail an die oben genannte Adresse mit Bestellcode und Problembeschreibung. Sollte gegebenenfalls einen Screenshot des Fehlers enthalten; Dadurch wird die Bearbeitung deutlich beschleunigt.",
   "legal.refund.p5a": "Schritt 2 – Wir testen.",

@@ -192,7 +192,7 @@
   "legal.refund.p10": "Todas las solicitudes de reembolso deben enviarse a <a href=\"mailto:{{support}}\">{{support}}</a>. Indique su código de pedido para que podamos buscarlo rápidamente. No manejamos quejas a través de las redes sociales, ya que no se puede verificar la identidad del remitente en esos canales.",
   "legal.refund.p2": "Estos términos son parte del",
   "legal.refund.p2b": "Puede enviar una solicitud de reembolso dentro de los <strong>30 días</strong> a partir de la fecha de pago, por correo electrónico a <a href=\"mailto:{{support}}\">{{support}}</a>. Pasado este tiempo, se seguirán considerando los casos 1 y 2 si el error se descubre tarde por circunstancias objetivas, pero el reembolso será acordado por ambas partes.",
-  "legal.refund.p3": "Ofrecemos reembolsos completos para los siguientes casos, incluso después de haber comenzado a usarlos:",
+  "legal.refund.p3": "Aceptamos solicitudes de devolución y reembolso dentro de los 30 días posteriores al pago, tanto para productos defectuosos como para productos no defectuosos, siempre que se cumplan las condiciones específicas indicadas a continuación, incluso si ya ha abierto y probado el software:",
   "legal.refund.p4a": "Paso 1: enviar solicitud.",
   "legal.refund.p4b": "Envíe un correo electrónico a la dirección anterior, con el código de pedido y la descripción del problema. Debe incluir una captura de pantalla del error, si corresponde; Esto hace que el procesamiento sea mucho más rápido.",
   "legal.refund.p5a": "Paso 2: probamos.",

@@ -192,7 +192,7 @@
   "legal.refund.p10": "Toutes les demandes de remboursement doivent être envoyées à <a href=\"mailto:{{support}}\">{{support}}</a>. Veuillez indiquer votre code de commande afin que nous puissions le rechercher rapidement. Nous ne traitons pas les réclamations via les réseaux sociaux, car l'identité de l'expéditeur sur ces réseaux ne peut être vérifiée.",
   "legal.refund.p2": "Ces termes font partie du",
   "legal.refund.p2b": "Vous pouvez soumettre une demande de remboursement dans les <strong>30 jours</strong> à compter de la date de paiement, par e-mail à <a href=\"mailto:{{support}}\">{{support}}</a>. Passé ce délai, les cas 1 et 2 seront toujours pris en considération si l'erreur est découverte tardivement en raison de circonstances objectives, mais le remboursement sera convenu entre les deux parties.",
-  "legal.refund.p3": "Nous offrons un remboursement complet pour les cas suivants, même après que vous ayez commencé à les utiliser :",
+  "legal.refund.p3": "Nous acceptons les demandes de retour et de remboursement dans les 30 jours suivant le paiement, pour les produits défectueux comme pour les produits non défectueux, aux conditions précises énoncées ci-dessous, même si vous avez déjà ouvert et essayé le logiciel :",
   "legal.refund.p4a": "Étape 1 — Soumettre la demande.",
   "legal.refund.p4b": "Envoyez un e-mail à l'adresse ci-dessus, avec le code de commande et la description du problème. Doit inclure une capture d'écran de l'erreur, le cas échéant ; Cela rend le traitement beaucoup plus rapide.",
   "legal.refund.p5a": "Étape 2 — Nous testons.",
