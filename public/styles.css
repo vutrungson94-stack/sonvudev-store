@@ -626,18 +626,17 @@ body.modal-open{overflow:hidden}
 .free-products .feature-grid li{padding:12px 14px}
 .free-products .feature-grid li::before{margin-right:6px}
 /* /free uses a 10px-per-level indent ladder, not the legal page's 24/48/72.
-   Each level is 10px deeper than its parent: h1 on the margin (0), h2 10px,
-   the content h2 introduces 20px, and what sits inside that content 30px.
-   No nesting of padding on ancestors — every rule is absolute from the
+   Columns, matched to the owner's guide-line image: h1 0, h2 10, ordinary
+   content (lead paragraph, form, closing paragraphs) 20, and sub-content
+   (the hero bullets and the catalogue cards) 30 — one further 10px step.
+   No nesting of padding on ancestors: every value is absolute from the
    article edge. These selectors carry no .legal token, so the legal-page
    indent gate legitimately never sees them (no .free-page ancestor there). */
-.free-page h1 ~ *{padding-left:10px}
-.free-page h1 ~ ul{padding-left:10px}
+.free-page h1 ~ *{padding-left:20px}
+.free-page h1 ~ ul{padding-left:30px}
 .free-page .free-products{padding-left:0}
 .free-page .free-products h2{padding-left:10px}
-.free-page .free-products .feature-grid{padding-left:20px}
-/* Card text is the next 10px step inside the card column (20 + 10 = 30). */
-.free-page .feature-grid li{padding:12px 14px 12px 10px}
+.free-page .free-products .feature-grid{padding-left:30px}
 .free-page #free-form{padding-left:20px}
 .free-page #free-form ~ p{padding-left:20px}
 .free-page p, .free-page li{text-align:left}
