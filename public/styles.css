@@ -625,6 +625,11 @@ body.modal-open{overflow:hidden}
    check + name row does not sit deep inside the card (owner screenshot). */
 .free-products .feature-grid li{padding:12px 14px}
 .free-products .feature-grid li::before{margin-right:6px}
+/* The legal-article sibling indents (.legal h2 ~ ul: 72px, .legal ul: 20px)
+   also match this grid because /free renders inside article.legal — they
+   push the whole card frame right of its heading. The grid insets itself. */
+.legal .free-products{padding-left:0}
+.legal .free-products .feature-grid{padding-left:0}
 /* Verification links. Deliberately plain text on a plain white card: this block
    exists to be read rather than noticed, and a badge-shaped "SAFE!" here would be
    the trust claim the copy above it refuses to make. */

@@ -1,6 +1,6 @@
 # Change plan — 2026-12-08 — Giảm thụt lề thẻ danh sách công cụ miễn phí
 
-task: "Thẻ sản phẩm trong danh sách 'Công cụ miễn phí' ở /free thụt đầu dòng hơi nhiều (padding 15px 17px + dấu ✓ margin 9px). Thu hẹp riêng cho danh sách /free: padding 12px 14px, dấu ✓ margin-right 6px. Không đụng .feature-grid ở trang sản phẩm."
+task: "Khung thẻ trong danh sách 'Công cụ miễn phí' ở /free bị thụt lề nhiều so với tiêu đề (chủ shop làm rõ: thụt cả khung, không phải đệm trong thẻ). Hai lớp sửa scoped .free-products: (a) ghi đè thụt lề kế thừa từ .legal h2 ~ ul (72px) và .legal ul (20px) về padding-left:0; (b) thu hẹp đệm trong thẻ 15px 17px -> 12px 14px, dấu ✓ margin-right 9px -> 6px. Không đụng .feature-grid ở trang sản phẩm."
 
 base: 727f0133
 
@@ -12,7 +12,7 @@ scope:
   - file: test/free-funnel.test.js
     region: "khẳng định rule thụt lề thu hẹp theo đúng scope .free-products"
 
-why: "Ảnh chụp chủ shop 2026-12-08 tại /free?product=mousewheel-vba: nội dung thẻ bị đẩy sâu vào trong so với mép thẻ."
+why: "Ảnh chụp chủ shop 2026-12-08 tại /free?product=mousewheel-vba: khung thẻ bị đẩy sâu vào trong so với mép thẻ. Nguyên nhân gốc: rule trang pháp lý `.legal h2 ~ ul{padding-left:72px}` (kèm `.legal ul{padding-left:20px}`) áp lên ul.feature-grid vì trang /free dùng article.legal — độ đặc hiệu của nó thắng cả `.feature-grid{padding:0}`."
 
 invariants_checked:
   scope_css: "selector neo .free-products — chỉ tồn tại ở section danh sách /free (renderFreeProductsFeed); trang sản phẩm dùng .feature-grid trần không bị ảnh hưởng"
@@ -29,4 +29,4 @@ risk:
 
 verified:
   - cmd: "npm run css:minify && node --test test/free-funnel.test.js test/free-context.test.js && npm run audit && npm run build"
-    result: "PASS — 13 tests; audit 36 groups 0 issues; build 263 files; styles.min.css 163914 bytes"
+    result: "PASS — 13 tests; audit 36 groups 0 issues; build 263 files; styles.min.css 164004 bytes (gồm cả lớp sửa khung thụt 72px của .legal h2 ~ ul)"

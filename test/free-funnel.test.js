@@ -88,6 +88,10 @@ test('the free form has its own stacked layout in styles.css', async () => {
   // feature lists (owner screenshot 2026-12-08: first line indented too much).
   assert.match(css, /\.free-products \.feature-grid li\{padding:12px 14px\}/, 'thẻ /free phải thụt ít hơn .feature-grid gốc');
   assert.match(css, /\.free-products \.feature-grid li::before\{margin-right:6px\}/, 'dấu ✓ ở thẻ /free phải sát tên hơn');
+  // The card FRAME itself was indented: .legal h2 ~ ul adds 72px (and
+  // .legal ul 20px) because /free renders inside article.legal. The scoped
+  // override must beat both, or the frame stays right of its heading.
+  assert.match(css, /\.legal \.free-products \.feature-grid\{padding-left:0\}/, 'khung thẻ /free phải thẳng hàng với tiêu đề, không thụt 72px');
 });
 
 test('the USB guide carries a crawlable free CTA, not a buy link', async () => {
