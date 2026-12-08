@@ -227,6 +227,10 @@ export const env = {
     ipLimit: Math.max(1, numberValue("FREE_DOWNLOAD_IP_LIMIT", 5)),
     emailLimit: Math.max(1, numberValue("FREE_DOWNLOAD_EMAIL_LIMIT", 3)),
     leadTable: "free_leads",
+    // Marketing leads are not financial records: keep only what a refund
+    // conversation could still need. Floored at the 30-day refund window so a
+    // pruning tick can never delete a lead still inside the promise.
+    retentionDays: Math.max(30, numberValue("FREE_LEAD_RETENTION_DAYS", 90)),
     // Kill switch for the nurture sequence (src/nurture.mjs): "1" parks the
     // runner without a redeploy of logic — useful if the sequence itself
     // ever misbehaves in production, the welcome mail keeps working.

@@ -8,10 +8,12 @@
 // tick instead of throwing into the server boot path. Supabase is the only
 // store this reads — a host without it has no shared lead state to sequence
 // from, and pretending otherwise would send mail from a stale local file.
+import { promises as fs } from "node:fs";
 import { env, isConfigured } from "./config.js";
 import { supabaseRequest } from "./supabase-http.js";
 import { getProductBySlug } from "./store.js";
 import { notifyNurture } from "./notify.js";
+import { freeLeadOutboxPath } from "./freebies.mjs";
 
 const DAY_MS = 86_400_000;
 // Due delay per target step, measured from the previous touch (created_at
@@ -131,6 +133,36 @@ export async function runNurtureOnce({ now = Date.now(), resolveContext = defaul
   return result;
 }
 
+/**
+ * Keep only leads a refund or support conversation could still need. Leads
+ * are marketing records, not orders — the order table is never touched here.
+ * The floor of 30 days lives in config.js, so a too-small env value cannot
+ * delete a lead while the 30-day refund promise is still open.
+ */
+export async function pruneLeads(now = Date.now()) {
+  const cutoffMs = now - env.freeDownload.retentionDays * DAY_MS;
+  const cutoff = new Date(cutoffMs).toISOString();
+  let deletedDb = 0;
+  let deletedOutbox = 0;
+  if (isConfigured.supabase) {
+    const removed = await supabaseRequest(`free_leads?created_at=lt.${encodeURIComponent(cutoff)}&select=email`, { method: "DELETE" });
+    deletedDb = Array.isArray(removed) ? removed.length : 0;
+  }
+  try {
+    const text = await fs.readFile(freeLeadOutboxPath, "utf8");
+    const lines = text.split("\n").filter((line) => line.trim());
+    const kept = lines.filter((line) => {
+      try { return Date.parse(JSON.parse(line).createdAt) >= cutoffMs; }
+      catch { return false; }
+    });
+    deletedOutbox = lines.length - kept.length;
+    if (deletedOutbox) await fs.writeFile(freeLeadOutboxPath, kept.length ? `${kept.join("\n")}\n` : "", "utf8");
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+  return { deletedDb, deletedOutbox };
+}
+
 let timer = null;
 let running = false;
 
@@ -148,6 +180,14 @@ export function startNurtureRunner(deps = {}) {
   const tick = async () => {
     if (running) return;
     running = true;
+    try {
+      const p = await pruneLeads(deps?.now);
+      if (p.deletedDb || p.deletedOutbox) {
+        console.log(`[nurture] pruned old leads: supabase=${p.deletedDb} outbox=${p.deletedOutbox}`);
+      }
+    } catch (error) {
+      console.error(`[nurture] lead prune failed: ${String(error?.message || error).slice(0, 160)}`);
+    }
     try {
       const r = await runNurtureOnce(deps);
       if (r.sent || r.converted) console.log(`[nurture] sent=${r.sent} converted=${r.converted} failed=${r.failed || 0}`);

@@ -75,6 +75,7 @@ const OPTIONAL = new Map(Object.entries({
   STRIPE_SECRET_KEY: 'khoá bí mật Stripe sk_...; rỗng thì không hiện tuỳ chọn thẻ trong checkout (ADR theo CHANGE-PLAN-2026-12-07-STRIPE-NURTURE).',
   STRIPE_WEBHOOK_SECRET: 'whsec_... của endpoint /api/stripe/webhook; bắt buộc cùng STRIPE_SECRET_KEY thì isConfigured.stripe mới bật.',
   FREE_NURTURE_DISABLED: 'đặt 1 để tắt chuỗi email chăm sóc leads khẩn cấp (src/nurture.mjs); rỗng = chuỗi chạy khi Supabase có cấu hình.',
+  FREE_LEAD_RETENTION_DAYS: 'số ngày giữ lead tải miễn phí rồi tự xoá (src/nurture.mjs pruneLeads); tối thiểu được nâng lên 30 trong config.',
   GOOGLE_SITE_VERIFICATION: 'chỉ cho Search Console.',
   BING_SITE_VERIFICATION: 'chỉ cho Bing Webmaster.',
   // Thiếu thì không có beacon, site vẫn chạy. Nhưng thiếu nó thì bảng lượt truy

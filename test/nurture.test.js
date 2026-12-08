@@ -11,7 +11,8 @@ process.env.SUPABASE_URL = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 process.env.RESEND_API_KEY = '';
 
-const { nextNurtureStep } = await import('../src/nurture.mjs');
+const { nextNurtureStep, pruneLeads } = await import('../src/nurture.mjs');
+const { freeLeadOutboxPath } = await import('../src/freebies.mjs');
 const { notifyNurture, outboxPath } = await import('../src/notify.js');
 
 const DAY = 86_400_000;
@@ -91,6 +92,18 @@ test('notifyNurture dùng khoá idempotency riêng theo từng lead', async () =
   assert.ok(alpha.length >= 1, `phải có outbox riêng cho alpha: ${files.join(', ')}`);
   assert.ok(beta.length >= 1, `phải có outbox riêng cho beta: ${files.join(', ')}`);
   assert.notEqual(alpha[0], beta[0], 'hai lead cùng bước phải có tên outbox khác nhau');
+});
+
+test('pruneLeads xoá lead outbox hết hạn và giữ lead mới', async () => {
+  const oldLine = JSON.stringify({ email: 'old@example.com', createdAt: new Date(NOW - 100 * DAY).toISOString() });
+  const freshLine = JSON.stringify({ email: 'new@example.com', createdAt: new Date(NOW - 10 * DAY).toISOString() });
+  await fs.mkdir(path.dirname(freeLeadOutboxPath), { recursive: true });
+  await fs.writeFile(freeLeadOutboxPath, `${oldLine}\n${freshLine}\n`, 'utf8');
+  const result = await pruneLeads(NOW);
+  assert.equal(result.deletedOutbox, 1, 'chỉ bản ghi quá 90 ngày mới bị xoá');
+  const left = await fs.readFile(freeLeadOutboxPath, 'utf8');
+  assert.ok(left.includes('new@example.com') && !left.includes('old@example.com'),
+    'file outbox phải giữ lead mới và bỏ lead cũ');
 });
 
 function outbookDirSafe(p) { return p; }

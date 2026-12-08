@@ -17,7 +17,9 @@ export const FREE_MAGNET = Object.freeze({
 });
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const outboxFile = path.join(projectRoot, 'data', 'outbox', 'free-leads.jsonl');
+// Exported so the retention sweep in src/nurture.mjs prunes this exact file
+// instead of rebuilding the path from a second guess.
+export const freeLeadOutboxPath = path.join(projectRoot, 'data', 'outbox', 'free-leads.jsonl');
 
 /**
  * Validate the form without trusting the client. Consent must be an explicit
@@ -60,7 +62,7 @@ export async function recordFreeLead({ email, slug, lang, productSlug = FREE_MAG
       // silently fell through to the per-origin outbox file. Map explicitly:
       // the outbox copy below keeps the camelCase entry for humans reading it.
       const row = {
-        email, slug, lang, consent,
+        email, slug, lang, consent: entry.consent,
         created_at: entry.createdAt,
         ...(productSlug ? { product_slug: productSlug } : {}),
       };
@@ -71,8 +73,8 @@ export async function recordFreeLead({ email, slug, lang, productSlug = FREE_MAG
     }
   }
   try {
-    await fs.mkdir(path.dirname(outboxFile), { recursive: true });
-    await fs.appendFile(outboxFile, `${JSON.stringify(entry)}\n`, 'utf8');
+    await fs.mkdir(path.dirname(freeLeadOutboxPath), { recursive: true });
+    await fs.appendFile(freeLeadOutboxPath, `${JSON.stringify(entry)}\n`, 'utf8');
     return { via: 'outbox', ok: true };
   } catch (error) {
     console.error(`[free] lead outbox failed: ${String(error.message).slice(0, 200)}`);
