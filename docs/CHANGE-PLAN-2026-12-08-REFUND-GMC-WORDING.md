@@ -36,4 +36,5 @@ verified:
     result: "PASS — 24 tests"
   - cmd: "npm run lint && npm run audit && npm run case && npm run workflow && npm test && npm run build"
     result: "PASS — lint 312 files; audit 36 groups 0 issues; case 495 refs; workflow 13; 960 tests/146 files; build 263 deploy files"
-  - note: "Catalog: n/a (no catalog change). GMC hiện đang để 7 ngày — cần đặt lại 30 cho khớp schema/web sau khi deploy, rồi gửi xác minh lại."
+  - live_2026_12_08: "Chủ sở hữu đặt lại GMC về 30 ngày; chính sách 'Chuẩn cho Việt Nam' hiện trạng thái **Đã xác minh** (30 ngày, miễn phí, 22 sản phẩm). Fly/apex cùng commit 67f07cdf, /refund live có đủ cụm 'trả lại hàng', 'không khiếm khuyết', '30 ngày'. Run checks 48009475227 ban đầu fail deploy-fly do Fly Machines API HTTP/2 INTERNAL_ERROR tạm thời — `gh run rerun 48009475227 --failed` xanh; deploy-fly retry thành công, sync-catalog + deployed-site + release-tag chạy tiếp."
+  - note: "Catalog: n/a (no catalog change)."
