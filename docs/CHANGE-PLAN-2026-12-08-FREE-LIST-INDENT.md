@@ -1,6 +1,6 @@
 # Change plan — 2026-12-08 — Giảm thụt lề thẻ danh sách công cụ miễn phí
 
-task: "Trang /free mượn khung article.legal nên bị thang thụt lề pháp lý 24/48/72px đẩy sâu toàn bộ thân bài/thẻ/form so với tiêu đề. Diễn tiến chốt phương án: (1) khung thẻ thụt 72px — sửa flush 0px; (2) chủ shop nói 'thụt lề nhưng không thụt lề sâu' — bản bậc nông 16px toàn trang; (3) chủ shop gửi ảnh mẫu và khẳng định 'trong hình tôi có thụt lề' — tức KHỐI THÂN BÀI/FORM có thụt, chỉ tiêu đề và KHUNG THẺ thẳng lề. Phương án cuối: thân bài/bullet/form/đoạn cuối thụt nông 16px, tiêu đề mục và khung thẻ padding-left:0, chữ căn trái; thang pháp lý giữ nguyên riêng cho trang luật."
+task: "Trang /free mượn khung article.legal nên bị thang thụt lề pháp lý 24/48/72px đẩy sâu toàn bộ thân bài/thẻ/form so với tiêu đề. Diễn tiến chốt phương án: (1) khung thẻ thụt 72px — sửa flush 0px; (2) chủ shop nói 'thụt lề nhưng không thụt lề sâu' — bản bậc nông 16px toàn trang; (3) chủ shop gửi ảnh mẫu và khẳng định 'trong hình tôi có thụt lề' — tức KHỐI THÂN BÀI/FORM có thụt, chỉ tiêu đề và KHUNG THẺ thẳng lề. Phương án cuối theo vạch hướng dẫn của chủ shop: ba bậc đều 16px — đoạn dẫn/bullet thụt 16px, khung thẻ thụt tích lũy 32px, form + đoạn cuối thụt 48px; tiêu đề (h1/h2) thẳng lề h1, chữ căn trái; thang pháp lý giữ nguyên riêng cho trang luật."
 
 base: 727f0133
 
@@ -8,7 +8,7 @@ scope:
   - file: public/free.html
     region: "article thêm class free-page (nơi neo toàn bộ override nông 16px)"
   - file: public/styles.css
-    region: ".free-page h1 ~ *, h1 ~ ul, h2 ~ *:not(h2) ở padding-left:16px (thân bài/bullet/form thụt nông); .free-page .free-products + .feature-grid ở padding-left:0 (tiêu đề + khung thẻ thẳng lề); chữ căn trái; đệm trong thẻ 12px 14px + dấu ✓ 6px — selector thắng thang pháp lý bằng độ đặc hiệu/thứ tự nguồn và không xuất hiện ở trang luật"
+    region: "ba bậc nông theo vạch hướng dẫn: .free-page h1 ~ * + h1 ~ ul + h2 ~ *:not(h2) ở 16px; .free-page .free-products .feature-grid ở 32px; .free-page #free-form + #free-form ~ p ở 48px; .free-page .free-products ở 0 để tiêu đề mục thẳng lề h1; chữ căn trái; đệm trong thẻ 12px 14px + dấu ✓ 6px — selector thắng thang pháp lý bằng độ đặc hiệu/thứ tự nguồn và không xuất hiện ở trang luật"
   - file: public/styles.min.css
     region: "sinh lại bằng npm run css:minify"
   - file: test/free-funnel.test.js
@@ -33,4 +33,4 @@ risk:
 
 verified:
   - cmd: "npm run css:minify && node --test test/free-funnel.test.js test/free-context.test.js && npm run audit && npm run build"
-    result: "PASS — free-funnel + storefront-i18n + free-context (chạy lại ở commit chốt); audit/build cùng đợt. Diễn tiến: flush 0px riêng khung thẻ (82511e7c, CI đỏ vì gate mô phỏng — đã bổ sung mô phỏng ở 4751c147), bậc nông 16px toàn trang (b21ff771), thẳng lề hoàn toàn (e96e774f) rồi chốt lại theo ảnh mẫu: thân bài/form thụt nông 16px, tiêu đề + khung thẻ thẳng lề."
+    result: "PASS — free-funnel + storefront-i18n + free-context (chạy lại ở commit chốt); audit/build cùng đợt. Diễn tiến: flush 0px riêng khung thẻ (82511e7c, CI đỏ vì gate mô phỏng — đã bổ sung mô phỏng ở 4751c147), bậc nông 16px toàn trang (b21ff771), thẳng lề hoàn toàn (e96e774f) rồi chốt lại theo vạch hướng dẫn của chủ shop: ba bậc nông 16/32/48px (đoạn dẫn/bullet, khung thẻ, form + đoạn cuối), tiêu đề thẳng lề h1."

@@ -619,8 +619,10 @@ body.modal-open{overflow:hidden}#modal-content{display:flex;flex-direction:colum
 .free-page h1~ul{padding-left:16px}
 .free-page h2~*:not(h2){padding-left:16px}
 .free-page .free-products{padding-left:0}
-.free-page .free-products .feature-grid{padding-left:0}
+.free-page .free-products .feature-grid{padding-left:32px}
 .free-page p,.free-page li{text-align:left}
+.free-page #free-form{padding-left:48px}
+.free-page #free-form~p{padding-left:48px}
 .trust-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
 .trust-list li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 17px}
 .trust-list a{font-size:14px;font-weight:600;color:var(--green);text-decoration:underline;text-underline-offset:3px}

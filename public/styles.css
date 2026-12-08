@@ -637,8 +637,13 @@ body.modal-open{overflow:hidden}
 .free-page h1 ~ ul{padding-left:16px}
 .free-page h2 ~ *:not(h2){padding-left:16px}
 .free-page .free-products{padding-left:0}
-.free-page .free-products .feature-grid{padding-left:0}
+.free-page .free-products .feature-grid{padding-left:32px}
 .free-page p, .free-page li{text-align:left}
+/* Owner's guide-line mockup: headings flush, lead/bullets one shallow step
+   in (above), the card frame a second step, and the form + closing copy a
+   third — three even 16px steps instead of the legal ladder's 24/48/72. */
+.free-page #free-form{padding-left:48px}
+.free-page #free-form ~ p{padding-left:48px}
 /* Verification links. Deliberately plain text on a plain white card: this block
    exists to be read rather than noticed, and a badge-shaped "SAFE!" here would be
    the trust claim the copy above it refuses to make. */
