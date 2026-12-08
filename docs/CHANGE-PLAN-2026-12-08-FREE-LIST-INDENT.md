@@ -10,7 +10,9 @@ scope:
   - file: public/styles.min.css
     region: "sinh lại bằng npm run css:minify"
   - file: test/free-funnel.test.js
-    region: "khẳng định rule thụt lề thu hẹp theo đúng scope .free-products"
+    region: "khẳng định rule thụt lề thu hẹp theo đúng scope .free-products + ghi đè khung 72px"
+  - file: test/storefront-i18n.test.js
+    region: "mô phỏng selector hậu duệ hai lớp (.legal .free-products .feature-grid) trong gate thụt lề pháp lý — gate tự ném lỗi nếu gặp selector padding-left dưới .legal chưa được mô phỏng (CI run 47972799230 shard 0)"
 
 why: "Ảnh chụp chủ shop 2026-12-08 tại /free?product=mousewheel-vba: khung thẻ bị đẩy sâu vào trong so với mép thẻ. Nguyên nhân gốc: rule trang pháp lý `.legal h2 ~ ul{padding-left:72px}` (kèm `.legal ul{padding-left:20px}`) áp lên ul.feature-grid vì trang /free dùng article.legal — độ đặc hiệu của nó thắng cả `.feature-grid{padding:0}`."
 

@@ -919,6 +919,13 @@ function compileSelector(selector) {
   const rest = selector.startsWith('.legal') ? selector.slice(6).trim() : unsupported();
 
   if (rest.startsWith('.')) {
+    // A two-class descendant chain (.legal .free-products .feature-grid):
+    // the /free catalogue grid resets the legal indent ladder. Modelled as
+    // "target class + required ancestor class" — the direct children this
+    // gate resolves have no such ancestor, so the rule correctly never
+    // matches on legal pages, where no .free-products section exists.
+    const chain = /^\.([\w-]+) \.([\w-]+)$/.exec(rest);
+    if (chain) return { cls: chain[2], tag: null, not: null, head: null, ancestor: chain[1] };
     const only = /^\.([\w-]+)$/.exec(rest);
     if (!only) unsupported();
     return { cls: only[1], tag: null, not: null, head: null };
@@ -962,6 +969,7 @@ function resolveLegalIndents(css, blocks) {
   return blocks.map((block, index) => {
     let winner = null;
     for (const rule of rules) {
+      if (rule.ancestor && !(block.ancestors || []).includes(rule.ancestor)) continue;
       if (rule.cls ? !block.classes.includes(rule.cls)
         : rule.tag && rule.tag !== '*' && block.tag !== rule.tag) continue;
       if (rule.not && block.tag === rule.not) continue;
