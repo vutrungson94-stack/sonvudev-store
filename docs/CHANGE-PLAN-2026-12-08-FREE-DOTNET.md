@@ -39,4 +39,5 @@ verified:
     result: "PASS — 8 local / 8 live, 8 PATCH dự kiến, không sản phẩm nào mất id/slug; .NET SDK có đúng một PATCH"
   - cmd: "npm run lint && npm run audit && npm run case && npm run workflow && npm test && npm run build"
     result: "PASS — lint 311 files; audit 36 groups 0 issues; case 494 refs; workflow 13; 957 tests/145 files; build 263 deploy files"
-  - note: "Chưa Verify live — sẽ kiểm tra /api/products, /free?product=dotnet-sdk-portable-updater, /merchant-feed.tsv sau khi CI sync-catalog apply + purge; GMC Fetch do chủ sở hữu bấm."
+  - live_2026_12_08: "CI run 48004386750 (deploy-gcp + sync-catalog success). GET /api/products: dotnet price=0, active, 3 sản phẩm free. catalog:parity PASS — 8 active products khớp repo. /merchant-feed.tsv: 5 item, không còn dotnet. /free?product=dotnet-sdk-portable-updater&v=cd6e3ae7: hero đúng, 1 thẻ aria/card cho dotnet, adsbygoogle hiện. /product/dotnet-sdk-portable-updater: CTA /free?product=... thay nút mua."
+  - note: "GMC Fetch now do chủ sở hữu bấm trong Merchant Center — tôi không có quyền truy cập tài khoản. Cần xác nhận 5 item vẫn ở trạng thái đã phê duyệt sau fetch."
