@@ -77,6 +77,21 @@ _Sync/gsync.ps1   -Project . -DryRun        # then -Yes when clean
 
 `_Build` runs `npm run build` + `npm test` + security/policy scan offline. `_Sync` commits and pushes only after the build is green.
 
+## 7.5. Indent ladder 10px (project-wide, mandatory)
+
+Every nesting level is **exactly 10px** deeper than its parent — this is the one ladder for the whole project, not a per-page guess:
+
+| Level | What it is | Indent |
+|---|---|---|
+| 0 | `h1` / the section root | 0px |
+| 1 | `h2`, or a line that introduces content | 10px |
+| 2 | the content that line introduces | 20px |
+| 3 | sub-content of that content | 30px |
+
+Worked example on `/free`: the H1 sits on the frame margin; “Công cụ miễn phí” (H2) is 10px in; the lead paragraph, the email form and the closing paragraphs are 20px in; the **two bullets under the lead paragraph are sub-content of that line**, so they sit at 30px — never on the same column as the line they belong to. The catalogue cards are also sub-content of the section heading. The same 10/20/30 values apply to legal and about pages; there is no second ladder.
+
+Only four values exist: 0, 10, 20, 30. The old 24/48/72 steps and the trial values 16/32/48 are banned. Marker-only insets that position a list-style bullet (`.feature-grid` 20px, `.prose` 22px) are typography, not nesting levels, and are outside this rule. `test/indent-ladder.test.js` enforces the rule and fails on any other step; `test/storefront-i18n.test.js` still checks the legal pages keep the correct parent/child order.
+
 ## 7.5. Pre-sync check — no-regress list (mandatory)
 Before `_Sync`/push you MUST read this list. Anything on it is a past production incident; reverting it re-opens that incident.
 - **Stylesheet loading:** the stylesheet travels **inside the page**. `src/lib/inline-styles.mjs` reads `public/styles.min.css` and replaces the `<link rel="stylesheet">` with the CSS itself, so there is no render-blocking request at all and nothing arrives late to shift the layout. The source templates keep the plain `<link>` (that is what the audit checks, and what a checkout without a build falls back to), and the rendered page carries `<style id="site-styles">`. **Never** `<link rel="preload" as="style">` + `css-ready.js` defer: that pattern painted unstyled HTML first and jumped → CLS ~0.5.

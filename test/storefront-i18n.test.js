@@ -994,7 +994,11 @@ test('nội dung trang pháp lý thụt vào theo từng cấp', () => {
 
     const headings = levelsOf('h2');
     assert.ok(headings.length === 1, `${file}: các mục 1., 2., 3. phải nằm cùng một bậc thụt lề, đang là ${spelled(headings)}`);
-    assert.ok(headings[0] >= 16 && headings[0] <= 48, `bậc đầu phải vừa đủ thấy (16–48px), đang là ${headings[0]}px`);
+    // Owner standard 2026-12-08: one 10px step per level across the whole
+    // project (WORKFLOW.md §7.5). The old legal-only 24/48/72 ladder was
+    // replaced deliberately — this is a design-standard change, not a gate
+    // being weakened: the parent/child assertions below still hold.
+    assert.ok(headings[0] >= 8 && headings[0] <= 12, `bậc đầu phải đúng 10px theo chuẩn chung, đang là ${headings[0]}px`);
     assert.ok(blocks.filter((b) => b.tag === 'h2').length >= 5,
       `${file}: phải có ít nhất 5 mục thì mới thấy được các mục có cùng bậc hay không`);
 
@@ -1054,7 +1058,8 @@ test('gate thụt lề pháp lý phải bắt được hai lỗi nó sinh ra', (
   assert.equal(headingLevels(swallowed).length, 2,
     'bỏ :not(h2) phải làm các mục lệch bậc — nếu không, gate này không bắt được đúng lỗi đó');
 
-  const flattened = css.replace('.legal h2 ~ *:not(h2)', '.legal h2 ~ *:not(h2){padding-left:24px}');
+  // Flatten to the first (10px) level — the shared ladder's level 1.
+  const flattened = css.replace('.legal h2 ~ *:not(h2)', '.legal h2 ~ *:not(h2){padding-left:10px}');
   assert.notEqual(flattened, css, 'phải còn bậc hai riêng để mutation này có ý nghĩa');
   assert.equal(headingLevels(flattened).length, 1,
     'làm bậc hai bằng bậc một phải làm tiêu đề mục trùng với đoạn thân mục');
