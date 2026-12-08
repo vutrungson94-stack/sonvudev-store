@@ -92,7 +92,7 @@ nav a:hover{color:var(--green)}
 .blog-index-header h1{font:600 clamp(34px,4.4vw,46px)/1.15 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.05em;margin:0 0 8px}
 .blog-index-header p{color:var(--muted);margin:0}
 .blog-index{max-width:720px;margin:0 auto;padding:0 var(--gutter) 80px;display:flex;flex-direction:column;gap:18px}
-.lookup-card .button{width:100%}
+.lookup-card .button{width:100%}#free-form .button-primary{justify-self:start}
 .button[disabled],.button:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
 a.button,a.text-link{text-decoration:none}
 @keyframes alertDot{70%{box-shadow:0 0 0 9px rgba(255,118,91,0)}100%{box-shadow:0 0 0 0 rgba(255,118,91,0)}}

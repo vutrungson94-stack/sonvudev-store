@@ -269,6 +269,17 @@
 .lookup-back{display:inline-block;margin-top:18px;color:var(--muted);font-size:11px}
 .lookup-back:hover{color:var(--green)}
 
+/* Free-tool lead form: stacked rows, so the long consent sentence never
+   squeezes the email field and the submit button onto one cramped line. */
+#free-form{display:grid;gap:12px;max-width:520px;margin:20px 0 4px}
+#free-form>label[for="free-email"]{display:block;color:#55675f;font-size:11px;font-weight:700;letter-spacing:.04em}
+#free-email{display:block;width:100%;margin-top:6px;border:1px solid #d6e2dc;border-radius:8px;background:#fff;padding:12px 13px;outline:none;font-size:14px;font-family:inherit;transition:border-color .18s ease,box-shadow .18s ease}
+#free-email:hover{border-color:#b8cfc3}
+#free-email:focus{border-color:var(--green);box-shadow:0 0 0 3px #d8f2e4}
+.free-consent{display:flex;gap:8px;align-items:flex-start;color:var(--muted);font-size:12.5px;line-height:1.5;cursor:pointer}
+.free-consent input{flex:none;width:15px;height:15px;margin:2px 0 0;accent-color:var(--green);cursor:pointer}
+#free-form .button-primary{justify-self:start}
+
 /* Advisory note in checkout about which rail fits the visitor's country */
 .geo-note{background:#eef6f1;border:1px solid #cfe3d7;border-radius:8px;padding:10px 12px;margin:0 0 14px;color:#3d5a4e;font-size:11px;line-height:1.6}
 .geo-note b{color:var(--green)}

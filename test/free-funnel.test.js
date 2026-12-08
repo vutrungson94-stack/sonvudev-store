@@ -75,6 +75,17 @@ test('the free landing and its localized route render', async () => {
   assert.ok(!enHtml.includes('{{'), 'tokens must be filled on localized routes too');
 });
 
+test('the free form has its own stacked layout in styles.css', async () => {
+  // Regression: #free-form once had no CSS at all, so label + narrow input +
+  // checkbox + long consent + submit button all squeezed onto one line and
+  // the button was pushed off the edge (owner screenshot 2026-12-08).
+  const css = await fs.readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /#free-form\{display:grid/, 'form phải xếp dọc theo hàng, không chen một hàng');
+  assert.match(css, /#free-form>label\[for="free-email"\]/, 'nhãn email phải là khối riêng phía trên ô nhập');
+  assert.match(css, /\.free-consent\{display:flex/, 'dòng đồng ý phải căn checkbox với chữ nhiều dòng');
+  assert.match(css, /#free-form \.button-primary\{justify-self:start\}/, 'nút gửi phải canh trái dưới các hàng trên');
+});
+
 test('the USB guide carries a crawlable free CTA, not a buy link', async () => {
   const res = await fetch(`${base}/blog/kiem-tra-dung-luong-usb`);
   assert.equal(res.status, 200);
