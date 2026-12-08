@@ -88,10 +88,13 @@ test('the free form has its own stacked layout in styles.css', async () => {
   // feature lists (owner screenshot 2026-12-08: first line indented too much).
   assert.match(css, /\.free-products \.feature-grid li\{padding:12px 14px\}/, 'thẻ /free phải thụt ít hơn .feature-grid gốc');
   assert.match(css, /\.free-products \.feature-grid li::before\{margin-right:6px\}/, 'dấu ✓ ở thẻ /free phải sát tên hơn');
-  // The card FRAME itself was indented: .legal h2 ~ ul adds 72px (and
-  // .legal ul 20px) because /free renders inside article.legal. The scoped
-  // override must beat both, or the frame stays right of its heading.
-  assert.match(css, /\.legal \.free-products \.feature-grid\{padding-left:0\}/, 'khung thẻ /free phải thẳng hàng với tiêu đề, không thụt 72px');
+  // The card FRAME itself was indented by the legal ladder (.legal h2 ~ ul:
+  // 72px) because /free renders inside article.legal. Owner clarified the
+  // intent: indent, but shallow — one 16px step on the free page instead of
+  // the legal 24/48/72 ladder, headings back on the h1 line.
+  assert.match(css, /\.free-page h1 ~ \*, \.free-page h1 ~ ul\{padding-left:16px\}/, 'thân bài /free phải thụt nông 16px, không phải bậc pháp lý 24px');
+  assert.match(css, /\.free-page h2 ~ \*:not\(h2\), \.free-page h2 ~ ul\{padding-left:16px\}/, 'khối sau h2 ở /free phải thụt nông 16px, không phải 48/72px');
+  assert.match(css, /\.free-page \.free-products \.feature-grid\{padding-left:16px\}/, 'khung thẻ /free phải thụt nông 16px so với tiêu đề mục');
 });
 
 test('the USB guide carries a crawlable free CTA, not a buy link', async () => {
