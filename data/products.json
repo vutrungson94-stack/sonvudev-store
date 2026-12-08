@@ -262,7 +262,7 @@
     ],
     "requirements": "Windows 10 build 1903 trở lại, Windows 11, hoặc Windows Server 2019+. Cần .NET Framework 4.8 (đã có sẵn trên các hệ điều hành nêu trên). Khoảng 2 GB dung lượng trống. Chạy ở phạm vi người dùng.",
     "status": "active",
-    "fileKey": "products/dotnet-sdk-portable-updater/1.0.0/1791731867079-DotnetSdkPortableUpdater.exe",
+    "fileKey": "products/dotnet-sdk-portable-updater/1.0.0/1796718640048-DotnetSdkPortableUpdater.exe",
     "featured": false,
     "nameEn": ".NET SDK Portable Updater",
     "shortDescriptionEn": "Install the .NET SDK on a machine you have no administrator rights on. Sets DOTNET_ROOT and PATH, prunes old SDKs, verifies SHA-512.",
