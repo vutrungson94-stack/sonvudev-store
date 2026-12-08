@@ -15,7 +15,7 @@ test('mọi ngôn ngữ đều có hướng dẫn sau khi cập nhật', () => {
     const key = 'content' + suffix;
     const content = post[key];
     assert.ok(typeof content === 'string' && content.length > 200, `${key} thiếu nội dung`);
-    for (const phrase of ['DOTNET_ROOT', 'dotnet --list-sdks', '-Dir', '-SetEnv']) {
+    for (const phrase of ['DOTNET_ROOT', 'dotnet --list-sdks', '-Dir', '-SetEnv', '-Schedule', 'Task Scheduler']) {
       assert.ok(content.includes(phrase), `${key} thiếu hướng dẫn "${phrase}"`);
     }
   }
