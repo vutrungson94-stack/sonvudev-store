@@ -242,8 +242,8 @@
     "category": "Công cụ",
     "platform": "Windows",
     "version": "1.0.0",
-    "price": 149000,
-    "priceUsd": 6,
+    "price": 0,
+    "priceUsd": 0,
     "currency": "VND",
     "badge": "",
     "features": [
@@ -286,7 +286,8 @@
     "seoDescription": "Cài .NET SDK mà không cần quyền Administrator. Tự đặt DOTNET_ROOT, PATH, xác minh SHA-512. Dành cho máy bị khóa quyền.",
     "seoTitleEn": ".NET SDK Portable Updater — Install .NET Without Admin Rights | SonVuDev",
     "seoDescriptionEn": "Install the .NET SDK on machines with no admin rights. Sets DOTNET_ROOT and PATH, verifies SHA-512, prunes old SDKs. No system-wide changes.",
-    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. .NET, .NET SDK là thương hiệu của Microsoft Corporation."
+    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. .NET, .NET SDK là thương hiệu của Microsoft Corporation.",
+    "free": true
   },
   {
     "id": "19524885-1453-486e-9f20-4d157b63089e",
