@@ -84,6 +84,10 @@ test('the free form has its own stacked layout in styles.css', async () => {
   assert.match(css, /#free-form>label\[for="free-email"\]/, 'nhãn email phải là khối riêng phía trên ô nhập');
   assert.match(css, /\.free-consent\{display:flex/, 'dòng đồng ý phải căn checkbox với chữ nhiều dòng');
   assert.match(css, /#free-form \.button-primary\{justify-self:start\}/, 'nút gửi phải canh trái dưới các hàng trên');
+  // The /free catalogue cards sit closer to their border than product-page
+  // feature lists (owner screenshot 2026-12-08: first line indented too much).
+  assert.match(css, /\.free-products \.feature-grid li\{padding:12px 14px\}/, 'thẻ /free phải thụt ít hơn .feature-grid gốc');
+  assert.match(css, /\.free-products \.feature-grid li::before\{margin-right:6px\}/, 'dấu ✓ ở thẻ /free phải sát tên hơn');
 });
 
 test('the USB guide carries a crawlable free CTA, not a buy link', async () => {
