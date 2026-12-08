@@ -32,7 +32,14 @@ export const DEFAULT_CAPACITY = Object.freeze({
     // had only ~311 KiB of headroom when it was set. Deliberate re-baseline,
     // recorded in docs/CHANGE-PLAN-2026-12-07-GMC-QUALITY.md — not a silent
     // widening to make a gate pass.
-    shippedAssetsKB: 5250,
+    // 5450 since 2026-12-08: two WebP terminal recordings (860px, q80,
+    // 134 KiB total after optimization from 411 KiB of single-frame GIFs)
+    // embedded in the .NET SDK install guide. They are lazy-loaded content
+    // images with reserved dimensions, not render assets, but they ship in
+    // public/ like every other blog image, so the measured total is
+    // ~5309 KiB against this limit. Recorded here rather than squeezed to
+    // an illegible size to fit the old number.
+    shippedAssetsKB: 5450,
   }),
 });
 
