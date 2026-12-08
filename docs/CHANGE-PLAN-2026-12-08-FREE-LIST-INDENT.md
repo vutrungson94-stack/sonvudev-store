@@ -1,6 +1,6 @@
 # Change plan — 2026-12-08 — Giảm thụt lề thẻ danh sách công cụ miễn phí
 
-task: "Khung thẻ trong danh sách 'Công cụ miễn phí' ở /free bị thụt lề sâu so với tiêu đề. Chủ shop làm rõ cả hai lần: lần 1 'khung bị thụt lề nhiều' (không phải đệm trong thẻ), lần 2 'thụt lề nhưng không thụt lề sâu' — tức vẫn muốn thụt, chỉ là nông. Phương án cuối: trang /free giữ ý tưởng thụt lề ở MỘT bậc nông 16px thay cho thang pháp lý 24/48/72px (tiêu đề thẳng hàng h1, thân bài/thẻ/form thụt 16px), cộng thu hẹp đệm trong thẻ 15px 17px -> 12px 14px. Không đụng .feature-grid ở trang sản phẩm và không đụng thang pháp lý ở trang luật."
+task: "Trang /free mượn khung article.legal nên bị thang thụt lề pháp lý 24/48/72px đẩy sâu toàn bộ thân bài/thẻ/form so với tiêu đề. Chủ shop chốt bằng ảnh mẫu: mọi khối thẳng một lề dọc như h1 (áp dụng cho tất cả khối trên trang), và hỏi ý kiến thẩm mỹ — phương án được chọn: /free thẳng lề hoàn toàn (chỉ giữ thụt dấu bullet 20px thông thường, chữ căn trái), thang pháp lý giữ nguyên riêng cho trang luật. Cộng thu hẹp đệm trong thẻ 15px 17px -> 12px 14px. Không đụng .feature-grid ở trang sản phẩm."
 
 base: 727f0133
 
@@ -8,7 +8,7 @@ scope:
   - file: public/free.html
     region: "article thêm class free-page (nơi neo toàn bộ override nông 16px)"
   - file: public/styles.css
-    region: ".free-page h1 ~ */h1 ~ ul và h2 ~ *:not(h2)/h2 ~ ul ở padding-left:16px (thắng thang pháp lý bằng thứ tự nguồn khi hoà độ đặc hiệu); .free-page .free-products{padding-left:0} để tiêu đề mục thẳng hàng h1; .free-page .free-products .feature-grid{padding-left:16px}; đệm trong thẻ 12px 14px + dấu ✓ 6px như scope gốc"
+    region: ".free-page h1 ~ * và h2 ~ *:not(h2) về padding-left:0; h1 ~ ul giữ 20px (dấu bullet); .free-page .free-products + .feature-grid về 0; chữ căn trái; đệm trong thẻ 12px 14px + dấu ✓ 6px như scope gốc — mọi selector thắng thang pháp lý bằng độ đặc hiệu/thứ tự nguồn và không xuất hiện ở trang luật"
   - file: public/styles.min.css
     region: "sinh lại bằng npm run css:minify"
   - file: test/free-funnel.test.js
@@ -33,4 +33,4 @@ risk:
 
 verified:
   - cmd: "npm run css:minify && node --test test/free-funnel.test.js test/free-context.test.js && npm run audit && npm run build"
-    result: "PASS — 13 tests; audit 36 groups 0 issues; build 263 files; styles.min.css 164127 bytes. Lớp sửa khung: đầu tiên flush 0px (commit 82511e7c, CI đỏ vì gate mô phỏng chưa hiểu selector hậu duệ — đã bổ sung mô phỏng ở 4751c147), chủ shop làm rõ muốn thụt nông nên chốt bậc 16px riêng cho .free-page như scope hiện tại."
+    result: "PASS — free-funnel + storefront-i18n + free-context 43 tests; audit 36 groups 0 issues; build 263 files; styles.min.css 164164 bytes. Diễn tiến: flush 0px cho riêng khung thẻ (82511e7c, CI đỏ vì gate mô phỏng — đã bổ sung mô phỏng ở 4751c147), rồi bậc nông 16px toàn trang (b21ff771), cuối cùng chốt thẳng lề hoàn toàn theo ảnh mẫu của chủ shop ở commit này."

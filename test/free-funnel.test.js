@@ -88,13 +88,16 @@ test('the free form has its own stacked layout in styles.css', async () => {
   // feature lists (owner screenshot 2026-12-08: first line indented too much).
   assert.match(css, /\.free-products \.feature-grid li\{padding:12px 14px\}/, 'thẻ /free phải thụt ít hơn .feature-grid gốc');
   assert.match(css, /\.free-products \.feature-grid li::before\{margin-right:6px\}/, 'dấu ✓ ở thẻ /free phải sát tên hơn');
-  // The card FRAME itself was indented by the legal ladder (.legal h2 ~ ul:
-  // 72px) because /free renders inside article.legal. Owner clarified the
-  // intent: indent, but shallow — one 16px step on the free page instead of
-  // the legal 24/48/72 ladder, headings back on the h1 line.
-  assert.match(css, /\.free-page h1 ~ \*, \.free-page h1 ~ ul\{padding-left:16px\}/, 'thân bài /free phải thụt nông 16px, không phải bậc pháp lý 24px');
-  assert.match(css, /\.free-page h2 ~ \*:not\(h2\), \.free-page h2 ~ ul\{padding-left:16px\}/, 'khối sau h2 ở /free phải thụt nông 16px, không phải 48/72px');
-  assert.match(css, /\.free-page \.free-products \.feature-grid\{padding-left:16px\}/, 'khung thẻ /free phải thụt nông 16px so với tiêu đề mục');
+  // /free is a landing page inside article.legal: the legal ladder
+  // (24/48/72px) pushed its lead, bullets, cards and form deep right of the
+  // h1. Owner's mockup settles it — no ladder at all here, one shared left
+  // margin; only the bullet marker keeps its ordinary 20px hanging indent.
+  // Legal pages keep the full ladder (storefront-i18n gate covers them).
+  assert.match(css, /\.free-page h1 ~ \*\{padding-left:0\}/, 'thân bài /free phải thẳng lề với h1, không thụt bậc pháp lý');
+  assert.match(css, /\.free-page h1 ~ ul\{padding-left:20px\}/, 'bullet hero giữ thụt dấu 20px thông thường để không bị cắt mép');
+  assert.match(css, /\.free-page h2 ~ \*:not\(h2\)\{padding-left:0\}/, 'khối sau h2 ở /free phải thẳng lề, không thụt 48px');
+  assert.match(css, /\.free-page \.free-products \.feature-grid\{padding-left:0\}/, 'khung thẻ /free phải thẳng hàng với tiêu đề mục');
+  assert.match(css, /\.free-page p, \.free-page li\{text-align:left\}/, 'văn bản /free căn trái trang giới thiệu, không căn đều như văn bản pháp lý');
 });
 
 test('the USB guide carries a crawlable free CTA, not a buy link', async () => {
