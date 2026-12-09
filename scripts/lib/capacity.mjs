@@ -39,7 +39,12 @@ export const DEFAULT_CAPACITY = Object.freeze({
     // public/ like every other blog image, so the measured total is
     // ~5309 KiB against this limit. Recorded here rather than squeezed to
     // an illegible size to fit the old number.
-    shippedAssetsKB: 5450,
+    // 5750 since 2026-12-09: three animated GIF captures (389 KiB total,
+    // 1043px wide) embedded in the SolidWorks batch-export guide. They are
+    // lazy-loaded content images with reserved dimensions, not render
+    // assets; measured total 5720.1 KiB against this limit. Recorded
+    // rather than squeezed illegible, same as the lines above.
+    shippedAssetsKB: 5750,
   }),
 });
 
