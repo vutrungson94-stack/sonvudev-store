@@ -859,13 +859,33 @@ const productSchema = (product, lang = "vi") => ({
  //
  // Google Search Console flags an Offer whose MerchantReturnPolicy omits
  // `applicableCountry`/`returnMethod`, and an Offer that omits `shippingDetails`.
- // The published policy at /refund is a 30-day, free-return policy under
- // Vietnamese jurisdiction, so those are the values a crawler is given. Digital
+ // The published policy at /refund is a 30-day, free-return policy, so those
+ // are the values a crawler is given for every served country. Digital
  // delivery has no carrier and no shipping cost, so the shipping rate is zero.
+// The served-country list is the ONE place the markets live, shared by the
+// feed shipping cell, the schema destinations and the return policy so the
+// three cannot drift apart. It grew from VN (+AU in the feed only) on
+// 2026-12-09 when Merchant Center's store-quality card flagged AU/CA/GB as
+// "missing signals": Google requires a shipping cost (0 for downloads, in the
+// target country's currency — answer/12471847) for Shopping ads/free listings
+// in AU, CA, GB and US, and the shop decided to declare them rather than stop
+// targeting them (instant download delivery is worldwide; payment is PayPal
+// international). The account-level GMC shipping service and returns policy
+// must name the same countries — checklist in
+// docs/GMC-QUALITY-IMPROVEMENT-2026-12-07.md, section 8.
+const SERVED_COUNTRY_CURRENCIES = [
+  ["VN", "VND"],
+  ["AU", "AUD"],
+  ["CA", "CAD"],
+  ["GB", "GBP"],
+  ["US", "USD"],
+];
+const SERVED_COUNTRIES = SERVED_COUNTRY_CURRENCIES.map(([country]) => country);
+
 const merchantReturnPolicy = () => {
     const policy = {
       "@type": "MerchantReturnPolicy",
-      applicableCountry: ["VN"],
+      applicableCountry: [...SERVED_COUNTRIES],
       returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: 30,
       returnFees: "https://schema.org/FreeReturn",
@@ -889,7 +909,7 @@ const merchantReturnPolicy = () => {
    return {
      "@type": "OfferShippingDetails",
      shippingRate: { "@type": "MonetaryAmount", value: 0, currency: String(currency || "VND").toUpperCase() },
-     shippingDestination: [{ "@type": "DefinedRegion", addressCountry: "VN" }],
+     shippingDestination: SERVED_COUNTRIES.map((addressCountry) => ({ "@type": "DefinedRegion", addressCountry })),
      deliveryTime: {
        "@type": "ShippingDeliveryTime",
        handlingTime,
@@ -3169,13 +3189,19 @@ export function renderMerchantFeed(products) {
     const price = `${Number(product.price).toFixed(2)} ${currency}`;
     // Shipping for a download is exactly zero, and Google's attribute page
     // says to submit it as 0 through this attribute when the target country
-    // requires shipping costs (Australia is one, and the account's quality
-    // benchmark country). Named sub-attributes in the header, so the order
-    // here is ours to keep honest: country:price:min_handling:max_handling:
-    // min_transit:max_transit — all zero times are the instant download the
-    // JSON-LD deliveryTime already declares. Two policies (VN, AU) ride in
-    // one cell, comma-separated, as Google's override example shows.
-    const shipping = `VN:0.00 ${currency}:0:0:0:0,AU:0.00 ${currency}:0:0:0:0`;
+    // requires shipping costs (AU, CA, GB and US are among them), in the
+    // TARGET country's currency: "Include free shipping by submitting a value
+    // of 0 in the currency of your target country" (answer/12471847). The old
+    // cell declared AU in VND, which Google's store-quality signals did not
+    // count for Australia, and CA/GB had no cell at all — the "missing
+    // signals" flags of 2026-12-09. Named sub-attributes in the header, so
+    // the order here is ours to keep honest: country:price:min_handling:
+    // max_handling:min_transit:max_transit — all zero times are the instant
+    // download the JSON-LD deliveryTime already declares. One policy per
+    // served country rides in one cell, comma-separated, as Google's
+    // override example shows; the country list is SERVED_COUNTRY_CURRENCIES,
+    // shared with the schema destinations above.
+    const shipping = SERVED_COUNTRY_CURRENCIES.map(([country, countryCurrency]) => `${country}:0.00 ${countryCurrency}:0:0:0:0`).join(",");
     const mpn = String(product.id || product.slug);
 
     return [

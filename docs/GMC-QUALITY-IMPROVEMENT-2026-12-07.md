@@ -73,3 +73,19 @@ Mục "Tỷ lệ từ chối chương trình khuyến mãi" chỉ liên quan khi
 2. Trong GMC: mở nguồn cấp dữ liệu của feed → **Fetch ngay (Fetch now)** → chờ fetch xong, mở từng sản phẩm kiểm tra không có lỗi mới ở `shipping`/hình ảnh.
 3. Điểm chất lượng tính trên **30 ngày** dữ liệu: các mục vừa bổ sung sẽ tăng dần trong các tuần sau, không nhảy ngay.
 4. Nếu GMC báo lỗi format ở thuộc tính `shipping`, chụp lỗi cụ thể gửi lại để sửa tiếp — đừng tự gỡ cột shipping khỏi feed.
+
+### 8) Tín hiệu theo quốc gia — Úc / Canada / Vương quốc Anh / Mỹ báo "Thiếu tín hiệu" (09/12/2026)
+
+Ảnh chụp GMC ngày 09/12/2026: thẻ "Chất lượng của hàng" báo **Úc, Canada, Vương quốc Anh** ở trạng thái "Thiếu tín hiệu" kèm nút "Khắc phục". Nguyên nhân đã kiểm chứng trong code trước đợt sửa này: feed chỉ khai shipping cho VN+AU (và AU bằng VND), JSON-LD chỉ nêu VN ở `shippingDestination`/`applicableCountry`, trong khi Google bắt buộc khai phí vận chuyển cho Úc, Canada, Anh, Mỹ (answer/12471847 — hàng số tải xuống khai 0 bằng tiền tệ của nước đích).
+
+Quyết định chủ shop 09/12/2026: **bán cả AU, CA, GB, US** (giao số tức thì toàn cầu, PayPal quốc tế). Đã làm bằng code (deploy + GMC Fetch lại feed là có hiệu lực): ô `shipping` trong feed khai 0 cho VN/AU/CA/GB/US bằng VND/AUD/CAD/GBP/USD tại nguồn duy nhất `SERVED_COUNTRY_CURRENCIES` trong `src/pages.js`; schema nêu cả 5 nước ở `shippingDestination` và `applicableCountry` của return policy 30 ngày/miễn phí.
+
+Chủ sở hữu cần làm trong Merchant Center để tín hiệu khớp hoàn toàn (code không bấm thay được):
+
+1. **Cài đặt → Vận chuyển**: shipping service hiện có thêm quốc gia **Úc, Canada, Vương quốc Anh, Mỹ** — phí cố định **0** cho mọi đơn, xử lý 0–0 ngày, vận chuyển 0–0 ngày (giao số tức thì, khớp feed/schema/website).
+2. **Cài đặt → Vận chuyển và trả hàng → Chính sách trả hàng**: áp chính sách 30 ngày / trả hàng miễn phí / qua email cho cả 5 nước VN, AU, CA, GB, US (hiện chỉ có VN) — khớp `applicableCountry` trên schema và trang /refund.
+3. **Cài đặt tài khoản → Quốc gia mục tiêu**: giữ VN, AU, CA, GB, US (không bỏ nước nào — bỏ là mất thị trường, không phải sửa lỗi).
+4. Mở nguồn cấp dữ liệu feed → **Fetch ngay (Fetch now)** → chờ fetch xong và mở từng sản phẩm kiểm tra thuộc tính `shipping` không báo lỗi.
+5. Điểm chất lượng theo quốc gia tính trên dữ liệu lăn 30 ngày: các thẻ "Thiếu tín hiệu" chỉ chuyển trạng thái sau khi tín hiệu mới được nạp và có dữ liệu, không nhảy ngay.
+
+Lưu ý thuế (quyết định 09/12/2026, theo dõi khi doanh thu tăng): bán dịch vụ số vào ANH/AU/CA/MỸ có ngưỡng đăng ký thuế riêng theo từng nước (VAT/GST/HST…) khi vượt ngưỡng doanh thu của nước đó; dưới ngưỡng phần lớn trường hợp chưa phát sinh nghĩa vụ đăng ký, nhưng GMC có thể hỏi cấu hình thuế khi thêm quốc gia — khai đúng tình trạng thật của shop ở wizard, không khai khống.

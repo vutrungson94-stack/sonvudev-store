@@ -87,6 +87,15 @@ test('structured data merchant listing: Offer có applicableCountry + digital sh
   assert.ok(!('aggregateRating' in merchant), 'không tự thêm AggregateRating (không đủ điều kiện rich result)');
   assert.ok(Array.isArray(merchant.offers.hasMerchantReturnPolicy.applicableCountry), 'return policy phải có applicableCountry');
   assert.ok(merchant.offers.hasMerchantReturnPolicy.applicableCountry.includes('VN'), 'return policy áp dụng VN');
+  // Every served country must be named: GMC store quality flagged AU/CA/GB as
+  // "missing signals" on 2026-12-09 while the schema named VN only (the feed
+  // at least declared AU). The account-level returns/shipping settings in GMC
+  // must mirror this same list — see docs/GMC-QUALITY-IMPROVEMENT-2026-12-07.md §8.
+  assert.deepEqual([...merchant.offers.hasMerchantReturnPolicy.applicableCountry].sort(), ['AU', 'CA', 'GB', 'US', 'VN'],
+    'return policy áp dụng cho cả 5 thị trường phục vụ (VN, AU, CA, GB, US)');
+  const destinations = merchant.offers.shippingDetails.shippingDestination.map((d) => d.addressCountry).sort();
+  assert.deepEqual(destinations, ['AU', 'CA', 'GB', 'US', 'VN'],
+    'shippingDetails giao tới cả 5 thị trường phục vụ, khớp feed và return policy');
   // Google accepts only ReturnAtKiosk / ReturnByMail / ReturnInStore here.
   // ReturnDownload is a real schema.org term but is NOT a supported value — it
   // made Merchant Center flag "'returnMethod' không hợp lệ" on 7 items on

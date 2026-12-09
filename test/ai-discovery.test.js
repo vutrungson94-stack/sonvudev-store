@@ -431,7 +431,8 @@ test('/merchant-feed.tsv là TSV hợp lệ và có đủ trường GMC', async 
   assert.equal(cols.length, 13);
   assert.ok(lines[0].includes('shipping(country:price:'), 'feed phải khai shipping cost 0 cho hàng số');
   assert.ok(!lines[0].includes('shipping_weight'), 'không khai trọng lượng vật lý cho hàng số');
-  assert.equal(cols[11], 'VN:0.00 VND:0:0:0:0,AU:0.00 VND:0:0:0:0');
+  assert.equal(cols[11], 'VN:0.00 VND:0:0:0:0,AU:0.00 AUD:0:0:0:0,CA:0.00 CAD:0:0:0:0,GB:0.00 GBP:0:0:0:0,US:0.00 USD:0:0:0:0',
+    'shipping 0đ cho 5 thị trường, tiền tệ theo từng nước đích (xem test/merchant-feed.test.js)');
   assert.match(cols[5], /\d+\.\d+\s+VND/);
   assert.equal(cols[6], 'in stock');
   assert.equal(cols[7], 'new');
