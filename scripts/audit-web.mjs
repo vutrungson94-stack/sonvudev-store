@@ -555,6 +555,12 @@ const thirdParty = new Set(["www.w3.org", "schema.org", "www.sitemaps.org", "loc
   // enabled these are the hosts the loader, frames and beacons use. Constants
   // by nature — the publisher/slot ids come from config, never the markup.
   "pagead2.googlesyndication.com", "googleads.g.doubleclick.net", "tpc.googlesyndication.com", "www.googlesyndication.com",
+  // Google Customer Reviews opt-in (owner decision 2026-12-09, likewise
+  // OPT-IN via GOOGLE_REVIEWS_MERCHANT_ID): public/gcr-optin.js loads the
+  // survey module from apis.google.com only after a paid confirmation, and
+  // CSP opens the www.google.com frame for it only when configured. Hosts
+  // are constants; the merchant id comes from env.
+  "apis.google.com",
   // Blog guide-video facade (public/blog-video.js): the embed host is a
   // constant of the click-to-play swap, not a config value. Only the
   // nocookie host is ever written into a file; CSP frame-src additionally

@@ -304,6 +304,12 @@ export const env = {
     // decides when to set these (docs/ADSENSE-SETUP.md).
     adsenseClient: value("ADSENSE_CLIENT"),
     adsenseSlot: value("ADSENSE_SLOT"),
+    // Google Customer Reviews opt-in (post-purchase survey, owner decision
+    // 2026-12-09): the numeric merchant id from Merchant Center → Settings →
+    // Customer reviews → opt-in integration. Public (it ships in the page
+    // markup by design); empty = program off, no Google script anywhere and
+    // the strict CSP stays byte-identical (same pattern as GA4/AdSense).
+    googleReviewsMerchantId: value("GOOGLE_REVIEWS_MERCHANT_ID"),
     // IndexNow key file. Also proves ownership for IndexNow, and is what lets a
     // product change be pushed to Bing, Yandex and Naver the moment it happens
     // rather than waiting for the next crawl.

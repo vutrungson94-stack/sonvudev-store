@@ -72,6 +72,7 @@ const OPTIONAL = new Map(Object.entries({
   SPONSORS_JSON: 'tuỳ chọn: JSON mảng nhiều slot, xoay theo ngày UTC; thiếu thì dùng SPONSOR_* ở trên.',
   ADSENSE_CLIENT: 'AdSense publisher id ca-pub-...; rỗng thì không nạp script quảng cáo và CSP đóng nguyên (ADR-0004).',
   ADSENSE_SLOT: 'ad unit id dạng số; thiếu thì không render khối quảng cáo dù đã có client.',
+  GOOGLE_REVIEWS_MERCHANT_ID: 'merchant id dạng số của Google Customer Reviews; rỗng thì không nạp khảo sát nào và CSP đóng nguyên (owner decision 2026-12-09).',
   STRIPE_SECRET_KEY: 'khoá bí mật Stripe sk_...; rỗng thì không hiện tuỳ chọn thẻ trong checkout (ADR theo CHANGE-PLAN-2026-12-07-STRIPE-NURTURE).',
   STRIPE_WEBHOOK_SECRET: 'whsec_... của endpoint /api/stripe/webhook; bắt buộc cùng STRIPE_SECRET_KEY thì isConfigured.stripe mới bật.',
   FREE_NURTURE_DISABLED: 'đặt 1 để tắt chuỗi email chăm sóc leads khẩn cấp (src/nurture.mjs); rỗng = chuỗi chạy khi Supabase có cấu hình.',

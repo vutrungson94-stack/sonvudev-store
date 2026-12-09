@@ -464,6 +464,17 @@ app.use((req, res, next) => {
     imgSrc.push("https://pagead2.googlesyndication.com", "https://googleads.g.doubleclick.net");
     frameSrc.push("https://googleads.g.doubleclick.net", "https://tpc.googlesyndication.com");
   }
+  // Google Customer Reviews opt-in (owner decision 2026-12-09, opt-in like
+  // GA4/AdSense): only when a numeric merchant id is configured does CSP open
+  // to the survey loader (apis.google.com) and its render frame
+  // (www.google.com). Nothing loads until public/gcr-optin.js runs after a
+  // paid confirmation, and with the env unset this header is byte-identical
+  // to the no-third-party policy.
+  if (/^\d+$/.test(String(env.site.googleReviewsMerchantId || "").trim())) {
+    scriptSrc.push("https://apis.google.com");
+    connectSrc.push("https://www.google.com");
+    frameSrc.push("https://www.google.com");
+  }
   // The blog guide-video facade (public/blog-video.js) swaps its thumbnail for
   // a youtube-nocookie iframe only after an explicit click; the served HTML
   // contains no third-party frame, and no-JS keeps the plain YouTube link.

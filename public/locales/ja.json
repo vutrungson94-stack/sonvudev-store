@@ -638,5 +638,6 @@
   "pay.option.stripe": "国際カード（Stripe）",
   "pay.option.stripe.vi": "Stripe 経由で国際カードでお支払い — 決済成功後すぐに自動でお届けします。",
   "pay.option.stripe.intl": "Stripe で国際カード決済、自動でお届けします。",
-  "api.err.stripeUnconfigured": "カード決済はまだ設定されていません。PayPal または銀行振込をお選びください。"
+  "api.err.stripeUnconfigured": "カード決済はまだ設定されていません。PayPal または銀行振込をお選びください。",
+  "legal.privacy.v8": "Google Customer Reviews — 注文の支払いが確認された後、その注文番号、メールアドレス、国、配送予定日を Google に送信し、Google がカスタマーレビュープログラムのアンケートで当ショップの評価をお願いできるようにします。送信されるのは支払い済みの注文のみで、アンケートへの回答は辞退できます。"
 }

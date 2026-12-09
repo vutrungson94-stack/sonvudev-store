@@ -1304,6 +1304,21 @@ export const adsenseMeta = () => {
  * env — an underspecified unit would be a broken ad request, which is
  * worse than no ad at all. public/adsense-init.js pushes the unit once.
  */
+/**
+ * Google Customer Reviews opt-in loader tag (owner decision 2026-12-09).
+ * Opt-in like AdSense: with GOOGLE_REVIEWS_MERCHANT_ID unset or non-numeric
+ * the tag is empty and no Google script exists anywhere on the site. When
+ * set, only the first-party loader (public/gcr-optin.js) is added to the
+ * PayPal confirmation page; Google's platform.js itself is fetched lazily by
+ * that file after a paid order confirms, and CSP opens to apis.google.com /
+ * www.google.com only in that configured state (src/app.js).
+ */
+export const gcrOptInScript = () => {
+  const merchantId = String(env.site.googleReviewsMerchantId || "").trim();
+  if (!/^\d+$/.test(merchantId)) return "";
+  return `<script defer src="/gcr-optin.js" data-gcr-merchant-id="${esc(merchantId)}"></script>`;
+};
+
 export const renderAdSenseUnit = () => {
   const client = String(env.site.adsenseClient || "").trim();
   const slot = String(env.site.adsenseSlot || "").trim();
@@ -1515,6 +1530,7 @@ export const PAGE_TOKENS = [
   "reviewMinLength", "reviewMaxLength", "year", "legalEntityLine", "businessContactHtml", "jsonLd", "iconLinks", "cssVersion",
   "policyUpdated", "policyUpdatedDisplay", "headerNav", "footerLinks", "founder", "brandPhone", "brandAddress",
   "contactPhoneCardAttr", "contactAddressCardAttr", "freeGuideHref", "freeProductsHtml", "freeHeroHtml",
+  "gcrOptInScript",
 ];
 /**
  * The date printed at the top of the refund policy.
@@ -1627,6 +1643,9 @@ export function pageTokenValues({ products = [], reviewLimits = null, page = "",
     // they are missing.
     contactPhoneCardAttr: String(env.brand.phone || '').trim() ? '' : ' hidden',
     contactAddressCardAttr: String(env.brand.address || '').trim() ? '' : ' hidden',
+    // Google Customer Reviews loader tag (paypal-return.html only). Empty
+    // unless GOOGLE_REVIEWS_MERCHANT_ID is a numeric id — see gcrOptInScript.
+    gcrOptInScript: gcrOptInScript(),
   };
 }
 

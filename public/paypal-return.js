@@ -17,6 +17,31 @@ function trackPurchase(order) {
     value: Number(order.amount) || 0,
     items: (item.productId || item.name) ? [{ item_id: String(item.productId || item.id || ''), item_name: String(item.name || ''), price: Number(item.price || order.amount) || 0, quantity: 1 }] : []
   });
+  offerGcrSurvey(order);
+}
+// Google Customer Reviews opt-in (public/gcr-optin.js; the tag exists only
+// when GOOGLE_REVIEWS_MERCHANT_ID is configured, so this is a no-op without
+// it). Fires once, from trackPurchase's paid-only guard. The delivery
+// country is the buyer's geo right now from the same resolver checkout
+// uses — orders do not store a country, and a guessed one would put the
+// survey in the wrong programme. Downloads deliver instantly, so the paid
+// date is the estimated delivery date Google asks for.
+async function offerGcrSurvey(order) {
+  try {
+    if (typeof window.renderGcrSurvey !== 'function') return;
+    let country = '';
+    try {
+      const res = await fetch('/api/checkout/options');
+      if (res.ok) country = String((await res.json()).country || '');
+    } catch (e) { /* offline: no survey rather than a wrong country */ }
+    const paidAt = new Date(order.paidAt || order.updatedAt || Date.now());
+    window.renderGcrSurvey({
+      order_id: String(order.id || ''),
+      email: String(order.customerEmail || order.email || order.customer_email || ''),
+      delivery_country: country,
+      estimated_delivery_date: Number.isFinite(paidAt.getTime()) ? paidAt.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10)
+    });
+  } catch (e) { /* the survey never blocks the download */ }
 }
 // PayPal buyers are the overseas half of the shop, so this page follows the same
 // dictionary as the storefront instead of carrying its own fixed copy.

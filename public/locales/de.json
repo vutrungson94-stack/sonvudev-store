@@ -638,5 +638,6 @@
   "pay.option.stripe": "Internationale Karte (Stripe)",
   "pay.option.stripe.vi": "Mit internationaler Karte über Stripe zahlen — automatische Lieferung direkt nach erfolgreicher Zahlung.",
   "pay.option.stripe.intl": "Mit internationaler Karte über Stripe zahlen, automatische Lieferung.",
-  "api.err.stripeUnconfigured": "Kartenzahlung ist noch nicht konfiguriert. Bitte wählen Sie PayPal oder Banküberweisung."
+  "api.err.stripeUnconfigured": "Kartenzahlung ist noch nicht konfiguriert. Bitte wählen Sie PayPal oder Banküberweisung.",
+  "legal.privacy.v8": "Google Customer Reviews — nachdem deine Bestellung als bezahlt bestätigt wurde, senden wir Google die Bestellnummer, deine E-Mail-Adresse, das Land und das voraussichtliche Lieferdatum, damit Google dich über sein Programm für Kundenbewertungen zu einer Bewertung des Shops einladen kann. Nur bezahlte Bestellungen werden übermittelt; du kannst die Umfrage ablehnen."
 }

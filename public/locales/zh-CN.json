@@ -638,5 +638,6 @@
   "pay.option.stripe": "国际卡（Stripe）",
   "pay.option.stripe.vi": "通过 Stripe 使用国际卡支付 — 付款成功后自动交付。",
   "pay.option.stripe.intl": "通过 Stripe 使用国际卡支付，自动交付。",
-  "api.err.stripeUnconfigured": "卡支付尚未配置。请选择 PayPal 或银行转账。"
+  "api.err.stripeUnconfigured": "卡支付尚未配置。请选择 PayPal 或银行转账。",
+  "legal.privacy.v8": "Google Customer Reviews —订单确认付款后，我们会将该订单的订单号、您的电子邮箱地址、国家和预计送达日期发送给 Google，以便 Google 通过其顾客评价计划邀请您为本商店评分。仅发送已付款的订单；您可以拒绝回答调查。"
 }
