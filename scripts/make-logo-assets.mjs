@@ -66,20 +66,25 @@ if (filled < 0.1 || filled > 0.9) {
   throw new Error(`File nguồn che ${(filled * 100).toFixed(1)}% khung — một logo thật che khoảng 38%. Không phải lỗi của bộ sinh ảnh.`);
 }
 
-// ------------------------------------------------------------- opaque tile set
-// NOT transparent, unlike the earlier set. The slots below are the ones other
-// people's surfaces composite the mark onto: Google's search-result favicon and
-// knowledge-panel logo, the browser tab, the PWA launcher. A transparent PNG
-// there shows whatever the surface paints behind it — on Google's dark search
-// theme that is a near-black disc around a floating green mark (owner screenshot,
-// 2026-12-09). So the background is baked in here: paper white, the same
-// 82%-of-tile inset Apple's template uses for apple-touch-icon, so a circular
-// crop (Google's favicon mask) never clips the mark's corner pixels.
+// ------------------------------------------------------- opaque tile set (search/PWA)
+// Opaque, for the slots other people's surfaces composite the mark onto:
+// Google's search-result favicon and knowledge-panel logo, and the PWA
+// launcher. A transparent PNG there shows whatever the surface paints behind
+// it — on Google's dark search theme that is a near-black disc around a
+// floating green mark (owner screenshot, 2026-12-09). So the background is
+// baked in here: paper white, the same 82%-of-tile inset Apple's template
+// uses for apple-touch-icon, so a circular crop (Google's favicon mask)
+// never clips the mark's corner pixels.
 //
-// The slots that stay transparent are the ones whose surface paints its own
-// background and would show this tile as a box: logo-ink-64.png sits on the
-// paper header, logo-mint-512.png on the dark share card, and mask-icon.png is
-// a silhouette Safari recolours — its alpha IS the artwork.
+// The TAB set below (icon-16/32, favicon.ico, favicon.svg) stays transparent
+// on purpose, split on 2026-12-09 after the owner compared tab strips: every
+// browser paints the tab's own colour behind a favicon and handles alpha
+// natively, so an opaque tile there is a visible white box next to the
+// neighbouring sites' transparent marks. The same goes for the slots whose
+// surface paints its own background and would show a tile as a box:
+// logo-ink-64.png sits on the paper header, logo-mint-512.png on the dark
+// share card, and mask-icon.png is a silhouette Safari recolours — its alpha
+// IS the artwork.
 //
 // 180 is absent because apple-touch-icon is that size and a second 180px file no slot
 // points at is a file nothing loads. 48 is absent because favicon.ico embeds 48
@@ -96,7 +101,16 @@ const tile = (size, rgb = PAPER_WHITE) => {
   return out;
 };
 
-for (const size of [16, 32, 192, 512]) {
+// Tab sizes: transparent (see the set note above). The sizes loop in
+// test/logo.test.js reads this list for the icon-<size>.png declarations, so
+// transparent and opaque sizes stay in the two loops it can tell apart.
+for (const size of [16, 32]) {
+  const file = `icon-${size}.png`;
+  await savePng(scaled(mark, size), path.join(publicDir, file));
+  record(`public/${file}`, `${size}x${size}, trong suốt (tab)`);
+}
+
+for (const size of [192, 512]) {
   const file = `icon-${size}.png`;
   await savePng(tile(size), path.join(publicDir, file));
   record(`public/${file}`, `${size}x${size}, nền trắng đặc`);
@@ -122,7 +136,7 @@ record('public/logo-1024.png', '1024x1024, nền trắng đặc');
 {
   const entries = [];
   for (const size of [16, 32, 48]) {
-    entries.push({ size, png: await toPngBuffer(tile(size)) });
+    entries.push({ size, png: await toPngBuffer(scaled(mark, size)) });
   }
   const ico = buildIco(entries);
   await writeText(path.join(publicDir, 'favicon.ico'), ico);
@@ -130,15 +144,10 @@ record('public/logo-1024.png', '1024x1024, nền trắng đặc');
 }
 
 // ------------------------------------------------------------------ favicon.svg
-// The vector twin carries the same opaque tile: a white rect behind the traced
-// mark, inset to the same 82% the raster tiles use. traceToSvg walks alpha, so
-// it traces the transparent source and the rect is added here around its path —
-// the path data itself is unchanged, which is what test/logo.test.js compares.
+// Transparent like the tab set it belongs to (see the set note above): the
+// vector tab icon sits on the browser's own tab colour.
 {
-  const traced = traceToSvg(mark);
-  const svg = traced
-    .replace('<path ', '<rect width="64" height="64" fill="#ffffff"/><g transform="translate(6 6) scale(0.8125)"><path ')
-    .replace('"/></svg>', '"/></g></svg>');
+  const svg = traceToSvg(mark);
   await writeText(path.join(publicDir, 'favicon.svg'), svg);
   const runs = (svg.match(/M\d+ /g) || []).length;
   record('public/favicon.svg', `${runs} runs, ${svg.length} bytes vector`);

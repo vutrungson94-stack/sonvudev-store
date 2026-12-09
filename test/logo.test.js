@@ -171,21 +171,23 @@ test('logo trong structured data đủ lớn cho knowledge panel', async () => {
   assert.notEqual(LOGO_PATH, '/favicon.svg', 'logo structured data không được trỏ về favicon 64px');
 });
 
-// The externally composited slots (tab, Google search favicon/logo, PWA
-// launcher) must be opaque: Google paints its own search-page background
-// behind a transparent pixel, so on the dark theme the mark floated on a
-// near-black disc (owner screenshot 2026-12-09). Corner pixels are the
-// behavioural check — the generator comment alone cannot prove the tile
-// landed. The header ink mark stays transparent on purpose (it sits on the
-// paper header), so its corner must remain clear.
-test('logo ngoài site có nền đặc, logo trong header giữ trong suốt', async () => {
+// Two sets, split on 2026-12-09 (owner screenshot of the tab strip): the
+// slots Google/PWA composite onto THEIR background (search-result favicon,
+// knowledge-panel logo, launcher icons) must be opaque — Google paints its
+// search-page background behind a transparent pixel, so on the dark theme
+// the mark floated on a near-black disc. The browser-TAB set (icon-16/32,
+// favicon.ico/svg) must be transparent: every browser paints the tab colour
+// behind a favicon itself, and an opaque tile there is a white box next to
+// the neighbouring sites' transparent marks. Corner pixels are the
+// behavioural check for both directions — a comment cannot prove either.
+test('logo cho Google/PWA có nền đặc, logo tab giữ trong suốt', async () => {
   const corner = async (name) => {
     const img = await loadPng(path.join(root, 'public', name));
     const data = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
     const at = (x, y) => [...data.slice((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];
     return { img, corners: [at(0, 0), at(img.width - 1, 0), at(0, img.height - 1), at(img.width - 1, img.height - 1)] };
   };
-  for (const name of ['icon-16.png', 'icon-32.png', 'icon-192.png', 'icon-512.png', 'logo-1024.png', 'apple-touch-icon.png']) {
+  for (const name of ['icon-192.png', 'icon-512.png', 'logo-1024.png', 'apple-touch-icon.png']) {
     const { img, corners } = await corner(name);
     for (const [r, g, b, a] of corners) {
       assert.equal(a, 255, `${name}: góc phải đặc hoàn toàn (alpha 255), nhận ${a}`);
@@ -206,11 +208,37 @@ test('logo ngoài site có nền đặc, logo trong header giữ trong suốt', 
   }
   const ink = await corner('logo-ink-64.png');
   assert.equal(ink.corners[0][3], 0, 'logo-ink-64 (header trên nền giấy) giữ trong suốt ở góc');
+  // The tab set: transparent corners, mark still present. favicon.ico is
+  // decoded entry by entry (PNG payloads at the directory offsets) because
+  // loadPng reads files, and the ICO is the slot Windows and legacy
+  // browsers actually show in the tab.
+  for (const name of ['icon-16.png', 'icon-32.png']) {
+    const { corners } = await corner(name);
+    for (const [, , , a] of corners) {
+      assert.equal(a, 0, `${name}: icon tab phải trong suốt ở góc (alpha 0), nhận ${a}`);
+    }
+  }
+  const { writeFile, unlink } = await import('node:fs/promises');
+  const tmpIcoPng = path.join(root, 'public', '.test-ico-entry.png');
+  try {
+    const ico = await readFile(path.join(root, 'public', 'favicon.ico'));
+    const count = ico.readUInt16LE(4);
+    assert.ok(count >= 1, 'favicon.ico phải có ít nhất một entry');
+    for (let i = 0; i < count; i++) {
+      const at = 6 + i * 16;
+      const size = ico.readUInt32LE(at + 8);
+      const offset = ico.readUInt32LE(at + 12);
+      await writeFile(tmpIcoPng, ico.subarray(offset, offset + size));
+      const entry = await loadPng(tmpIcoPng);
+      const px = entry.getContext('2d').getImageData(0, 0, 1, 1).data;
+      assert.equal(px[3], 0, `favicon.ico entry ${i} (${entry.width}x${entry.height}): tab icon phải trong suốt ở góc`);
+    }
+  } finally {
+    await unlink(tmpIcoPng).catch(() => {});
+  }
   const svg = await read(path.join('public', 'favicon.svg'));
-  assert.match(svg, /<rect width="64" height="64" fill="#ffffff"\/>/,
-    'favicon.svg phải mang nền trắng đặc phía sau dấu — đó là file Google đọc cho kết quả tìm kiếm');
-  const generator = await read('scripts/make-logo-assets.mjs');
-  assert.match(generator, /toPngBuffer\(tile\(size\)\)/, 'favicon.ico dùng tile nền đặc như các icon PNG');
+  assert.ok(!svg.includes('<rect'), 'favicon.svg (tab) không được mang nền đặc — tab tự sơn nền của nó');
+  assert.match(svg, /<path /, 'favicon.svg vẫn phải có dấu logo dạng path');
 });
 
 test('mọi bản logo đều sinh từ một file nguồn duy nhất', async () => {
