@@ -263,7 +263,15 @@ for (const file of artifactFiles) {
   const absolute = path.join(root, file);
   if (!absolute.startsWith(publicRoot)) continue;
   const relative = path.relative(publicRoot, absolute).replaceAll('\\', '/');
-  if (!['.css', '.js', '.woff2'].includes(path.extname(relative))) continue;
+  // Head icons (favicon/apple-touch/mask/logo) version too: they are served
+  // with the same 1-year cache, and a logo change at a bare URL is invisible
+  // to a returning browser for a year — exactly what happened when the tab
+  // set went transparent on 2026-12-09 and tabs kept showing the cached
+  // opaque icon. Only the root-level icon files version; product/og images
+  // keep their plain URLs (they are content, fetched fresh by crawlers).
+  const isHeadIcon = /^(icon-\d+|apple-touch-icon|mask-icon|logo-\d+)\.(png|ico|svg)$/.test(relative)
+    || relative === 'favicon.ico' || relative === 'favicon.svg';
+  if (!isHeadIcon && !['.css', '.js', '.woff2'].includes(path.extname(relative))) continue;
   assetManifest[`/${relative}`] = await hashFile(absolute);
 }
 

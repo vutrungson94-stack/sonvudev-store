@@ -241,6 +241,22 @@ test('logo cho Google/PWA có nền đặc, logo tab giữ trong suốt', async 
   assert.match(svg, /<path /, 'favicon.svg vẫn phải có dấu logo dạng path');
 });
 
+// Icons ship with the same 1-year cache as CSS/JS, but the build's asset
+// manifest only versioned css/js/woff2 — so the transparent tab set deployed
+// on 2026-12-09 stayed invisible in returning browsers' tabs, which kept
+// showing the cached opaque icon (owner screenshot). The manifest must
+// include the head icons and the rendered markup must go through assetUrl,
+// the same two-sided wiring styles/scripts already had.
+test('icon ở <head> được version theo nội dung như mọi asset khác', async () => {
+  const build = await read('scripts/build-web.mjs');
+  assert.match(build, /isHeadIcon/, 'build-web.mjs phải đưa icon ở head vào asset manifest');
+  assert.match(build, /apple-touch-icon\|mask-icon\|logo-/, 'manifest phải bao phủ apple-touch/mask/logo');
+  const pages = await read('src/pages.js');
+  assert.match(pages, /href="\$\{assetUrl\(link\.href\)\}"/, 'iconLinkMarkup phải render href qua assetUrl');
+  const markup = iconLinkMarkup();
+  assert.ok(markup.every((line) => /href="\//.test(line)), 'mọi icon link vẫn trỏ về gốc site');
+});
+
 test('mọi bản logo đều sinh từ một file nguồn duy nhất', async () => {
   const source = path.join('public', 'img', 'sonvudev.logo.png');
   assert.ok(await exists(source), 'public/img/sonvudev.logo.png là file nguồn của mọi logo');

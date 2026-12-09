@@ -13,7 +13,7 @@ import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypa
 import { createStripeCheckoutSession, verifyStripeSignature } from "./stripe.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
 import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
-import { isVersionedRequest } from "./lib/assets.mjs";
+import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
@@ -553,12 +553,12 @@ app.get("/site.webmanifest", (_req, res) => {
     background_color: "#0f2a22",
     theme_color: "#0f2a22",
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: assetUrl("/icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: assetUrl("/icon-512.png"), sizes: "512x512", type: "image/png", purpose: "any" },
       // maskable asks the launcher to crop the icon to its own shape, which needs
       // the mark inside the safe zone rather than edge to edge. The source has the
       // mark filling the frame, so this points at the padded tile instead.
-      { src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png", purpose: "maskable" },
+      { src: assetUrl("/apple-touch-icon.png"), sizes: "180x180", type: "image/png", purpose: "maskable" },
     ],
     // The pictures the install dialog shows.
     //

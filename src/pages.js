@@ -672,7 +672,13 @@ export const ICON_LINKS = [
 /** The <link> lines for every icon slot, one per line, ready to drop into a <head>. */
 export const iconLinkMarkup = () => {
   const lines = ICON_LINKS.map((link) => {
-    const attrs = [`rel="${link.rel}"`, `href="${link.href}"`];
+    // assetUrl versions the href by content hash, like every other asset the
+    // pages load: icons are served with the same 1-year cache, and a redrawn
+    // favicon at a bare URL stayed invisible in returning browsers' tabs for
+    // a year (the transparent tab set of 2026-12-09 still showed opaque).
+    // ICON_LINKS keeps the bare paths — the manifest and the tests read
+    // those — only the rendered markup carries the version.
+    const attrs = [`rel="${link.rel}"`, `href="${assetUrl(link.href)}"`];
     if (link.type) attrs.push(`type="${link.type}"`);
     if (link.sizes) attrs.push(`sizes="${link.sizes}"`);
     if (link.color) attrs.push(`color="${link.color}"`);

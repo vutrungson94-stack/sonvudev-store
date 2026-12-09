@@ -1,6 +1,12 @@
 # Change plan — split logo: transparent tab icons, opaque search/PWA icons
 
-rev: 1
+rev: 2 — cache-bust: head icons now enter the build's asset manifest
+(.png/.ico/.svg at public root) and iconLinkMarkup + the webmanifest
+render their hrefs through assetUrl(), so a redrawn icon gets a new ?v=
+hash instead of hiding behind the 1-year static cache in returning
+browsers' tabs (owner screenshot 2026-12-09: tab still showed the opaque
+icon after the transparent set deployed). Verified in the packaged
+artifact after build.
 
 task: "Give the browser-tab icons their transparent background back while
 keeping the icons Google and the PWA launcher composite opaque."
