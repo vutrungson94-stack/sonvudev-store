@@ -295,6 +295,10 @@ nav a:hover{color:var(--green)}
 .blog-content pre{background:#12362e;color:#e8f7ef;padding:16px;border-radius:10px;overflow:auto;font-size:13px;line-height:1.6}
 .blog-content pre code{background:transparent;padding:0}
 .blog-content blockquote{border-left:3px solid var(--brand);padding-left:14px;margin:14px 0;color:var(--muted)}
+.blog-content table{border-collapse:collapse;width:100%;margin:0 0 14px;font-size:14px;line-height:1.6}
+.blog-content th,.blog-content td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.blog-content th{background:var(--brand-wash);font-weight:600}
+.blog-content td:first-child{font-weight:600}
 .blog-content a{color:var(--brand-ink);text-decoration:underline;text-underline-offset:3px}
 .blog-content a.button,.blog-content a.text-link{text-decoration:none}
 .blog-content img{max-width:100%;height:auto;border-radius:10px;margin:14px 0}
