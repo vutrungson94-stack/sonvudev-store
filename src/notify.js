@@ -456,6 +456,17 @@ export async function notifyNurture(lead, step, ctx = {}) {
           ].filter(Boolean),
         },
   }[step];
+  // .NET developers live in Visual Studio sessions that leave standby RAM
+  // swollen for hours; the last email in their chain names the one paid tool
+  // built for exactly that residue (owner decision 2026-12-09). Every other
+  // lead's chain is unchanged.
+  const leadSlug = String(lead.product_slug || lead.productSlug || (lead.slug && lead.slug !== "free" ? lead.slug : ""));
+  if (step === 3 && (leadSlug === "dotnet-sdk-portable-updater" || leadSlug === "spark-capacity-tester-pro")) {
+    const ramPrefix = isVi ? "" : "/en";
+    spec.lines.splice(Math.max(0, spec.lines.length - 1), 0, isVi
+      ? `Và nếu máy vẫn ì sau khi ổ đĩa đã sạch vì RAM bị giữ lại sau nhiều giờ làm việc, RAMCleaner giải phóng vùng nhớ Standby bị giữ lại: ${env.appUrl}${ramPrefix}/product/ramcleaner-personal`
+      : `And if the machine still crawls after the drive is clean because RAM stays held after long sessions, RAMCleaner frees the standby memory left behind: ${env.appUrl}${ramPrefix}/product/ramcleaner-personal`);
+  }
   const lines = [...spec.lines, "", isVi ? "SonVuDev" : "SonVuDev"].filter(Boolean);
   const message = {
     subject: spec.subject,

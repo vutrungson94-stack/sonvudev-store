@@ -42,7 +42,10 @@ export function nextNurtureStep(lead, nowMs = Date.now()) {
 // with no sellable related product is advanced silently, never sent empty.
 const RELATED_PAID_SLUG = {
   "spark-capacity-tester-pro": "pc-cleanup",
-  "mousewheel-vba": "excel-trusted-locations-setup",
+  // MouseWheel leads are VBA developers — many of them SolidWorks macro
+  // authors, for whom the batch-export macro (owner decision 2026-12-09)
+  // is the honest cross-sell; the Excel tool lost the slot to it.
+  "mousewheel-vba": "solidworks-save-as-files",
 };
 
 async function defaultResolveContext(lead) {

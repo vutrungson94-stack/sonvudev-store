@@ -56,6 +56,25 @@ const get = async (pathname) => {
   return res.text();
 };
 
+test('meta của /free?product=<slug> mang tên và mô tả của đúng sản phẩm, bản mặc định giữ nguyên magnet', async () => {
+  const mouse = await get('/free?product=mousewheel-vba');
+  const title = mouse.match(/<title[^>]*>([^<]*)<\/title>/)?.[1] || '';
+  assert.match(title, /MouseWheel/i, 'title biến thể MouseWheel phải nói về MouseWheel, không phải USB');
+  assert.ok(!title.includes('USB'), `title còn sót nội dung USB của magnet mặc định: ${title}`);
+  const og = mouse.match(/property="og:title" content="([^"]+)"/)?.[1] || '';
+  assert.match(og, /MouseWheel/i, 'og:title theo sản phẩm');
+  const desc = mouse.match(/name="description" content="([^"]+)"/)?.[1] || '';
+  assert.ok(!desc.includes('USB'), `meta description còn sót nội dung USB: ${desc}`);
+
+  const plain = await get('/free?product=spark-capacity-tester-pro');
+  const sparkTitle = plain.match(/<title[^>]*>([^<]*)<\/title>/)?.[1] || '';
+  assert.match(sparkTitle, /USB|Spark/i, 'biến thể Spark vẫn mang title của chính nó');
+
+  const bare = await get('/free');
+  const bareTitle = bare.match(/<title[^>]*>([^<]*)<\/title>/)?.[1] || '';
+  assert.match(bareTitle, /USB/i, '/free không slug giữ title magnet mặc định');
+});
+
 test('/free?product=<slug> hiện hero của đúng sản phẩm đó, và sản phẩm đó dẫn đầu danh sách', async () => {
   const html = await get('/free?product=mousewheel-vba');
   assert.ok(html.includes('<h1>MouseWheel for VBA</h1>'), 'hero phải là MouseWheel, không phải nội dung USB của Spark');

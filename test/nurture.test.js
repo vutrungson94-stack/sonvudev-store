@@ -82,6 +82,42 @@ test('notifyNurture bước 2 tiếng Anh giới thiệu sản phẩm trả phí
   assert.ok(!/%\s*off/i.test(body), 'không được bịa phần trăm giảm giá');
 });
 
+test('notifyNurture bước 3 cho lead .NET và Spark nhắc RAMCleaner, lead MouseWheel thì không', async () => {
+  const dotnet = await notifyNurture(
+    { email: 'dotnet-lead@example.com', slug: 'free', product_slug: 'dotnet-sdk-portable-updater', lang: 'vi' },
+    3,
+    { productName: '.NET SDK Portable Updater', productUrl: 'https://shop.example/product/dotnet-sdk-portable-updater' },
+  );
+  assert.equal(dotnet.sent, true, JSON.stringify(dotnet));
+  const files = await fs.readdir(outboxPath);
+  const hit = files.find((f) => f.endsWith('.txt') && f.includes('dotnet-lead@example.com'));
+  assert.ok(hit, `phải có outbox của lead .NET, thấy: ${files.join(', ')}`);
+  const body = await fs.readFile(path.join(outboxPath, hit), 'utf8');
+  assert.ok(body.includes('RAMCleaner'), 'email cuối chuỗi cho lead .NET phải nhắc RAMCleaner');
+  assert.ok(body.includes('/product/ramcleaner-personal'), 'email chứa link sản phẩm RAMCleaner');
+
+  const spark = await notifyNurture(
+    { email: 'spark-lead@example.com', slug: 'spark-capacity-tester-pro', lang: 'vi' },
+    3,
+    { productName: 'Spark Capacity Tester', productUrl: 'https://shop.example/product/spark-capacity-tester-pro' },
+  );
+  assert.equal(spark.sent, true, JSON.stringify(spark));
+  const files2 = await fs.readdir(outboxPath);
+  const hit2 = files2.find((f) => f.endsWith('.txt') && f.includes('spark-lead@example.com'));
+  const body2 = await fs.readFile(path.join(outboxPath, hit2), 'utf8');
+  assert.ok(body2.includes('RAMCleaner'), 'lead Spark (kỹ thuật viên/kiểm tra ổ) cũng được nhắc RAMCleaner ở email cuối');
+
+  const other = await notifyNurture(
+    { email: 'mouse-lead@example.com', slug: 'mousewheel-vba', lang: 'vi' },
+    3,
+    { productName: 'MouseWheel for VBA', productUrl: 'https://shop.example/product/mousewheel-vba' },
+  );
+  assert.equal(other.sent, true, JSON.stringify(other));
+  const hit3 = (await fs.readdir(outboxPath)).find((f) => f.endsWith('.txt') && f.includes('mouse-lead@example.com'));
+  const body3 = await fs.readFile(path.join(outboxPath, hit3), 'utf8');
+  assert.ok(!body3.includes('RAMCleaner'), 'lead MouseWheel không được nhắc RAMCleaner ở bước 3');
+});
+
 test('notifyNurture dùng khoá idempotency riêng theo từng lead', async () => {
   const ctx = { productName: 'Spark Capacity Tester', productUrl: 'https://shop.example/product/spark-capacity-tester-pro' };
   await notifyNurture({ email: 'alpha@example.com', slug: 'free', product_slug: 'spark-capacity-tester-pro', lang: 'en' }, 1, ctx);

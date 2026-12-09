@@ -1337,6 +1337,37 @@ export const gcrOptInScript = () => {
   return `<script defer src="/gcr-optin.js" data-gcr-merchant-id="${esc(merchantId)}"></script>`;
 };
 
+/**
+ * Head metadata for one /free?product=<slug> variant. The static free page
+ * carries the Spark magnet's title/description for every variant (owner
+ * report 2026-12-09: the MouseWheel variant wore the USB title in search
+ * results and shares). localizeStaticHtml applies these over the generic
+ * magnet meta when a slug resolves to a free product; plain /free and
+ * unknown slugs keep the magnet copy. Canonical stays the shared /free —
+ * variants are one page with per-product heroes, not separate indexable
+ * pages; the unique title/description serve shares and correct labelling.
+ */
+const freeProductForMeta = (products, slug, lang) => {
+  if (!slug) return null;
+  const found = (products || []).find((p) => p && p.slug === slug && isFreeProduct(p));
+  return found ? localize(found, lang) : null;
+};
+export const freeMetaTitleFor = (products, slug, lang = DEFAULT_LOCALE) => {
+  const p = freeProductForMeta(products, slug, lang);
+  if (!p) return "";
+  return truncateAtWord(String(p.seoTitle || "").trim(), 120) || `${p.name} | ${env.brand.name}`;
+};
+export const freeMetaDescriptionFor = (products, slug, lang = DEFAULT_LOCALE) => {
+  const p = freeProductForMeta(products, slug, lang);
+  if (!p) return "";
+  return truncateAtWord(String(p.seoDescription || p.shortDescription || "").trim(), 165);
+};
+export const freeMetaImageFor = (products, slug) => {
+  if (!slug) return "";
+  const found = (products || []).find((p) => p && p.slug === slug && isFreeProduct(p));
+  return found && productCovers().has(`${slug}.png`) ? absolute(`/og/${slug}.png`) : "";
+};
+
 export const renderAdSenseUnit = () => {
   const client = String(env.site.adsenseClient || "").trim();
   const slot = String(env.site.adsenseSlot || "").trim();
@@ -1549,6 +1580,7 @@ export const PAGE_TOKENS = [
   "policyUpdated", "policyUpdatedDisplay", "headerNav", "footerLinks", "founder", "brandPhone", "brandAddress",
   "contactPhoneCardAttr", "contactAddressCardAttr", "freeGuideHref", "freeProductsHtml", "freeHeroHtml",
   "gcrOptInScript",
+  "freeMetaTitle", "freeMetaDescription", "freeMetaImage",
 ];
 /**
  * The date printed at the top of the refund policy.
@@ -1664,6 +1696,15 @@ export function pageTokenValues({ products = [], reviewLimits = null, page = "",
     // Google Customer Reviews loader tag (paypal-return.html only). Empty
     // unless GOOGLE_REVIEWS_MERCHANT_ID is a numeric id — see gcrOptInScript.
     gcrOptInScript: gcrOptInScript(),
+    // Per-product head metadata for /free?product=<slug>, consumed by
+    // localizeStaticHtml (which otherwise stamps the Spark/USB title and
+    // description onto every variant — the duplicate-title defect reported
+    // 2026-12-09). Empty without a resolvable free product, so plain /free
+    // keeps the magnet copy. Resolved through localize() so non-vi pages get
+    // the English SEO pair like every other product surface.
+    freeMetaTitle: freeMetaTitleFor(products, freeProductSlug, lang),
+    freeMetaDescription: freeMetaDescriptionFor(products, freeProductSlug, lang),
+    freeMetaImage: freeMetaImageFor(products, freeProductSlug),
   };
 }
 
@@ -1864,6 +1905,27 @@ export function localizeStaticHtml(html, { file = "", lang = DEFAULT_LOCALE, val
   out = out.replace(/<meta property="twitter:description" content="[^"]*">/, `<meta property="twitter:description" content="${description}">`);
   // The link-preview card says what the page is; make it the same sentence the page opens with.
   out = out.replace(/<meta property="og:image:alt" content="[^"]*">/, `<meta property="og:image:alt" content="${title}">`);
+  // /free?product=<slug> wears this product's own title/description/image
+  // (values computed in pageTokenValues, see freeMetaTitleFor). Canonical
+  // deliberately stays the shared /free set above — variants are one page.
+  if (file === "free.html" && values?.freeMetaTitle) {
+    const freeTitle = esc(values.freeMetaTitle);
+    out = out
+      .replace(/<title([^>]*)>[\s\S]*?<\/title>/, `<title$1>${freeTitle}</title>`)
+      .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${freeTitle}">`)
+      .replace(/<meta property="twitter:title" content="[^"]*">/, `<meta property="twitter:title" content="${freeTitle}">`)
+      .replace(/<meta property="og:image:alt" content="[^"]*">/, `<meta property="og:image:alt" content="${freeTitle}">`);
+    if (values.freeMetaDescription) {
+      const freeDesc = esc(values.freeMetaDescription);
+      out = out
+        .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${freeDesc}">`)
+        .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${freeDesc}">`)
+        .replace(/<meta property="twitter:description" content="[^"]*">/, `<meta property="twitter:description" content="${freeDesc}">`);
+    }
+    if (values.freeMetaImage) {
+      out = out.replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(values.freeMetaImage)}">`);
+    }
+  }
   out = out.replace(/<meta property="og:locale" content="[^"]*">/, `<meta property="og:locale" content="${OG_LOCALE[lang] || OG_LOCALE.en}">`);
   // og:locale:alternate: one line per other locale, not a single stale vi_VN.
   out = out.replace(/\n?[ \t]*<meta property="og:locale:alternate" content="[^"]*">/g, "");
