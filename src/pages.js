@@ -184,10 +184,13 @@ export const sponsorPickList = (excludeUrl = "", slug) => sponsorPicks(env.spons
  * index, so a plain .find() let a newer satellite article (e.g. the npm/
  * NuGet cache post for pc-cleanup, 2026-12-09) hijack the product page's
  * guide link from the original guide. Earliest-published is the stable
- * meaning of "the guide"; satellites keep their own product links.
+ * meaning of "the guide"; satellites keep their own product links. A post
+ * may also name sibling edition slugs in `relatedProductSlugs` — the PC
+ * Cleanup pillar serves both pc-cleanup and its free edition pc-cleanup-free,
+ * which is a separate catalogue row with no guide of its own.
  */
 const guidePostFor = (slug) => (loadBlogPosts() || [])
-  .filter((item) => item && item.relatedProductSlug === slug)
+  .filter((item) => item && (item.relatedProductSlug === slug || (Array.isArray(item.relatedProductSlugs) && item.relatedProductSlugs.includes(slug))))
   .sort((a, b) => new Date(a.published || a.modified || 0) - new Date(b.published || b.modified || 0))[0];
 
 export const renderProductGuideLink = (product, lang = DEFAULT_LOCALE, homePrefix = "") => {

@@ -42,6 +42,9 @@ export function nextNurtureStep(lead, nowMs = Date.now()) {
 // with no sellable related product is advanced silently, never sent empty.
 const RELATED_PAID_SLUG = {
   "spark-capacity-tester-pro": "pc-cleanup",
+  // Free-edition leads already run the basic tasks; step 2 names the Pro
+  // edition whose rows are locked in their build (owner decision 2026-12-09).
+  "pc-cleanup-free": "pc-cleanup",
   // MouseWheel leads are VBA developers — many of them SolidWorks macro
   // authors, for whom the batch-export macro (owner decision 2026-12-09)
   // is the honest cross-sell; the Excel tool lost the slot to it.
@@ -56,7 +59,7 @@ async function defaultResolveContext(lead) {
   let guideUrl = "";
   try {
     const { loadBlogPosts } = await import("./blog.js");
-    const post = (loadBlogPosts() || []).find((item) => item && item.relatedProductSlug === productSlug);
+    const post = (loadBlogPosts() || []).find((item) => item && (item.relatedProductSlug === productSlug || (Array.isArray(item.relatedProductSlugs) && item.relatedProductSlugs.includes(productSlug))));
     if (post?.slug) {
       const lang = ["vi", "en", "de", "es", "fr", "ja", "zh-CN"].includes(lead?.lang) ? lead.lang : "vi";
       guideUrl = `${env.appUrl}${lang === "vi" ? "" : `/${lang}`}/blog/${post.slug}`;

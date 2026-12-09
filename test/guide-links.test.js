@@ -39,6 +39,15 @@ test('trang SP free cũng có link hướng dẫn đúng bài của công cụ m
   assert.match(guide, /href="https:\/\/shop\.example\/blog\/kiem-tra-dung-luong-usb"/);
 });
 
+test('bản Free pc-cleanup-free dùng chung bài hướng dẫn trụ cột của PC Cleanup', () => {
+  const freeEdition = { ...product('pc-cleanup-free'), price: 0, free: true };
+  const guide = guideOf(renderProductPage(freeEdition, 'vi', [], []));
+  assert.ok(guide, 'trang bản Free phải có khối link hướng dẫn');
+  assert.match(guide, /href="https:\/\/shop\.example\/blog\/lam-sach-pc"/);
+  assert.equal(freeGuideHref('vi', 'pc-cleanup-free'), 'https://shop.example/blog/lam-sach-pc');
+  assert.equal(freeGuideHref('de', 'pc-cleanup-free'), 'https://shop.example/de/blog/lam-sach-pc');
+});
+
 test('route ngôn ngữ dùng prefix và tiêu đề bản dịch có sẵn', () => {
   const post = JSON.parse(readFileSync(new URL('../src/blog-posts/lam-sach-pc.json', import.meta.url), 'utf8'));
   const guide = guideOf(renderProductPage(product('pc-cleanup'), 'de', [], []));

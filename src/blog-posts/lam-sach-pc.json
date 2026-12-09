@@ -17,6 +17,7 @@
     "tăng tốc PC"
   ],
   "relatedProductSlug": "pc-cleanup",
+  "relatedProductSlugs": ["pc-cleanup-free"],
   "titleDe": "So reinigen Sie Ihren Computer und beschleunigen ihn, ohne umfangreiche Software zu installieren",
   "descriptionDe": "PC Cleanup hilft dabei, temporäre Dateien, Browser-Cache, NPM/NuGet-Cache und Betriebssystem-Update-Cache mit nur wenigen Klicks zu bereinigen. Portabel, keine Installation erforderlich, läuft unter Windows, macOS und Linux.",
   "sectionDe": "Anweisen",

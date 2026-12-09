@@ -8,6 +8,15 @@
     "ja": "PC Cleanup は Windows、macOS、Linux 対応のデスクトップクリーナーで、一時ファイル、ブラウザーのキャッシュ、npm/NuGet キャッシュ、OS 更新キャッシュ、ごみ箱を削除します。インストール不要のポータブル版で、ベトナム語/英語のインターフェースを備えています。",
     "zh-CN": "PC Cleanup 是跨平台桌面清理工具（Windows、macOS、Linux），可清理临时文件、浏览器缓存、npm/NuGet 缓存、系统更新缓存和回收站。便携运行，无需安装，提供越南语/英语界面。"
   },
+  "pc-cleanup-free": {
+    "vi": "PC Cleanup Free là bản miễn phí dành cho Windows của PC Cleanup. Ứng dụng dọn file tạm, cache trình duyệt Chrome và Edge, thumbnail/icon cache, báo cáo lỗi, Prefetch và thùng rác; bốn mục dọn sâu (npm, NuGet, cache cập nhật hệ điều hành, component store) hiển thị dung lượng nhưng bị khóa cho đến khi nâng cấp lên bản Pro.",
+    "en": "PC Cleanup Free is the free Windows edition of PC Cleanup. It cleans temp files, Chrome and Edge browser cache, thumbnail/icon cache, error reports, Prefetch and the recycle bin; four deep-clean tasks (npm, NuGet, the OS update cache and the component store) show their size but stay locked until you upgrade to Pro.",
+    "de": "PC Cleanup Free ist die kostenlose Windows-Edition von PC Cleanup. Sie bereinigt temporäre Dateien, den Browser-Cache von Chrome und Edge, Thumbnail-/Icon-Cache, Fehlerberichte, Prefetch und den Papierkorb; vier Tiefenreinigungsaufgaben (npm, NuGet, OS-Update-Cache und Komponentenspeicher) zeigen ihre Größe, bleiben aber bis zum Upgrade auf Pro gesperrt.",
+    "es": "PC Cleanup Free es la edición gratuita para Windows de PC Cleanup. Limpia archivos temporales, la caché del navegador Chrome y Edge, la caché de miniaturas e iconos, los informes de errores, Prefetch y la papelera; cuatro tareas profundas (npm, NuGet, caché de actualizaciones del sistema y almacén de componentes) muestran su tamaño pero permanecen bloqueadas hasta actualizar a Pro.",
+    "fr": "PC Cleanup Free est l'édition gratuite pour Windows de PC Cleanup. Elle nettoie les fichiers temporaires, les caches navigateur Chrome et Edge, le cache des miniatures et icônes, les rapports d'erreurs, Prefetch et la corbeille ; quatre tâches approfondies (npm, NuGet, cache des mises à jour système et magasin de composants) affichent leur taille mais restent verrouillées jusqu'à la mise à niveau vers Pro.",
+    "ja": "PC Cleanup Free は PC Cleanup の無料 Windows 版です。一時ファイル、Chrome と Edge のブラウザーキャッシュ、サムネイル/アイコンキャッシュ、エラーレポート、Prefetch、ごみ箱をクリーンアップします。深いクリーンアップの4タスク（npm、NuGet、OS 更新キャッシュ、コンポーネントストア）はサイズを表示しますが、Pro 版にアップグレードするまでロックされています。",
+    "zh-CN": "PC Cleanup Free 是 PC Cleanup 的免费 Windows 版本。它清理临时文件、Chrome 和 Edge 浏览器缓存、缩略图/图标缓存、错误报告、Prefetch 和回收站；四项深度清理任务（npm、NuGet、操作系统更新缓存和组件存储）会显示其大小，但在升级到 Pro 版之前保持锁定。"
+  },
   "mousewheel-vba": {
     "vi": "MouseWheel for VBA là module VBA tự nhúng, bật cuộn con lăn cho ListBox, ComboBox, Frame và UserForm. Chỉ cần import một file .bas và thêm hai dòng lệnh; hỗ trợ Office 32/64-bit, không phụ thuộc thư viện MSForms.",
     "en": "MouseWheel for VBA is a self-contained VBA module that enables mouse-wheel scrolling for ListBox, ComboBox, Frame and UserForm. Import one .bas file and add two lines; it supports 32/64-bit Office with no MSForms dependency.",
