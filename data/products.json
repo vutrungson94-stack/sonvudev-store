@@ -40,7 +40,8 @@
     "seoDescription": "Công cụ dọn dẹp temp, cache, junk trên Windows/macOS/Linux. Dọn file tạm, cache trình duyệt, cache npm/NuGet và thùng rác. Tải ngay.",
     "seoTitleEn": "PC Cleanup — Clean Temp, Cache & Junk on Windows, macOS, Linux | SonVuDev",
     "seoDescriptionEn": "Cross-platform desktop cleaner for temp files, browser cache, npm/NuGet cache and the recycle bin. Free up disk space on Windows, macOS and Linux. Buy once, use forever.",
-    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation."
+    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
+    "fileSize": 162816
   },
   {
     "id": "mousewheel-vba",
@@ -97,7 +98,8 @@
     "seoTitleEn": "MouseWheel for VBA — Enable Mouse Scroll in ListBox & ComboBox | SonVuDev",
     "seoDescriptionEn": "Single VBA module adds mouse-wheel scrolling to ListBox, ComboBox, Frame, UserForm. Just 1 file, 2 lines of code. Free download, use in any VBA project.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Excel, Access, Word, PowerPoint, VBA là thương hiệu của Microsoft Corporation.",
-    "free": true
+    "free": true,
+    "fileSize": 68224
   },
   {
     "id": "721383af-e2ca-41a6-8f7b-b175fe288f9e",
@@ -145,7 +147,8 @@
     "seoTitleEn": "RAMCleaner Personal — Smart RAM Cleaner for Windows | SonVuDev",
     "seoDescriptionEn": "Intelligent memory cleaner for Windows. Frees standby/modified memory, compresses RAM, cleans temp files. Personal license, 1 device, lifetime updates.",
     "itemGroupId": "ramcleaner",
-    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation."
+    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
+    "fileSize": 64593
   },
   {
     "id": "e2df7b07-010f-4cbe-8110-762c8b94811b",
@@ -184,7 +187,8 @@
     "seoTitleEn": "RAMCleaner Early Bird — RAM Cleaner for Windows, Linux, macOS | SonVuDev",
     "seoDescriptionEn": "RAMCleaner Early Bird edition for RAMCleaner Personal. Includes standby cleanup, memory compression, and temp cleaning; terms and updates as described on the product page.",
     "itemGroupId": "ramcleaner",
-    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation."
+    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
+    "fileSize": 64595
   },
   {
     "id": "7495919e-31e0-4f3d-86a2-2be4ba30c0dd",
@@ -231,7 +235,8 @@
     "seoTitleEn": "RAMCleaner Business — Enterprise RAM Cleaner, 10 Devices | SonVuDev",
     "seoDescriptionEn": "Enterprise memory cleaner for up to 10 devices. Centralized deployment, shared config, priority support. Optimize RAM across your team.",
     "itemGroupId": "ramcleaner",
-    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation."
+    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
+    "fileSize": 64595
   },
   {
     "id": "b2507fa1-55a0-4a9a-b8d1-2b5493fb2c06",
@@ -287,7 +292,8 @@
     "seoTitleEn": ".NET SDK Portable Updater — Install .NET Without Admin Rights | SonVuDev",
     "seoDescriptionEn": "Install the .NET SDK on machines with no admin rights. Sets DOTNET_ROOT and PATH, verifies SHA-512, prunes old SDKs. No system-wide changes.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. .NET, .NET SDK là thương hiệu của Microsoft Corporation.",
-    "free": true
+    "free": true,
+    "fileSize": 60416
   },
   {
     "id": "19524885-1453-486e-9f20-4d157b63089e",
@@ -352,7 +358,8 @@
     "seoDescription": "Thêm thư mục vào Trusted Locations của Excel v4.4. Giải quyết macro bị chặn trong .xlsm. Xem trước dry-run, hoàn tác, audit log, danh sách trusted-locations trực tiếp.",
     "seoTitleEn": "Excel Trusted Locations Setup — Fix Blocked Excel Macros | SonVuDev",
     "seoDescriptionEn": "Add folders to Excel Trusted Locations to unblock macros in .xlsm files v4.4. Dry-run preview, undo, audit log, live trusted-locations list. Cross-platform, no hardcoded branding.",
-    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Excel và Windows là thương hiệu của Microsoft Corporation."
+    "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Excel và Windows là thương hiệu của Microsoft Corporation.",
+    "fileSize": 14360
   },
   {
     "id": "369294db-2a75-40a5-b5ee-e6ce76dc9c35",

@@ -138,6 +138,24 @@ async function main() {
   if (updated?.file_key !== key) throw new Error("Supabase không xác nhận lại file_key. Kiểm tra lại.");
   console.log(`Supabase OK: file_key -> ${updated.file_key}, status=${updated.status}, version=${updated.version}`);
 
+  // Keep the repo (source of truth for sync-catalog) in step in the same
+  // run: without this, the next catalogue sync would overwrite file_key
+  // back to the placeholder and the shop would point at a missing object.
+  // fileSize rides along so neither store ever needs a hand-typed byte count.
+  const repoFile = path.join(process.cwd(), "data", "products.json");
+  if (fs.existsSync(repoFile)) {
+    const catalogue = JSON.parse(fs.readFileSync(repoFile, "utf8"));
+    const row = catalogue.find((p) => p.slug === product.slug);
+    if (!row) throw new Error(`Không thấy slug ${product.slug} trong data/products.json — repo chưa được cập nhật tay.`);
+    row.fileKey = key;
+    row.fileSize = stat.size;
+    row.version = version;
+    fs.writeFileSync(repoFile, `${JSON.stringify(catalogue, null, 2)}\n`);
+    console.log(`Repo OK : data/products.json fileKey/fileSize/version đã khớp bản phát hành này (đừng quên commit).`);
+  } else {
+    console.log(`Repo    : không có data/products.json ở ${process.cwd()} — bỏ qua, cập nhật repo bằng tay.`);
+  }
+
   if (prune && previousKey && previousKey !== key) {
     await r2.send(new DeleteObjectCommand({ Bucket: env.r2.bucket, Key: previousKey }));
     console.log(`Đã xoá bản cũ trên R2: ${previousKey}`);
