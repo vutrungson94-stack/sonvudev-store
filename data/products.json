@@ -429,7 +429,7 @@
       "Part xuất theo mọi cấu hình hoặc cấu hình đang chọn",
       "Tự tạo thư mục con STEP, PDF, DWG trong thư mục đã chọn",
       "Nhớ thư mục dùng lần cuối cho lần chạy sau",
-      "Chọn/bỏ chọn tất cả theo từng nhóm, cuộn danh sách bằng con lăn chuột"
+      "Chọn/bỏ chọn tất cả theo từng nhóm, lăn chuột trên danh sách để chọn nhiều tệp, dòng đếm tổng số tệp từng nhóm và số job đã chọn"
     ],
     "requirements": "Windows 10/11 64-bit và SOLIDWORKS x64; phát triển và kiểm thử trên SOLIDWORKS 2024 — các phiên bản khác cần kiểm tra lại trước khi dùng. Giữ đường dẫn thư mục ngắn (giới hạn 260 ký tự của Windows) và đừng mở/đóng tệp trong lúc macro đang chạy.",
     "status": "active",
@@ -448,7 +448,7 @@
       "Parts export in all configurations or the active configuration",
       "Creates STEP, PDF and DWG subfolders inside your chosen folder automatically",
       "Remembers the last used folder for the next run",
-      "Select/deselect all per group, with mouse-wheel scrolling in the lists"
+      "Select/deselect all per group, mouse-wheel selection across consecutive files, and a status line counting files per group and jobs selected"
     ],
     "seoTitle": "Save As Files Auto — Chuyển hàng loạt STEP, PDF, DWG trong SolidWorks | SonVuDev",
     "seoDescription": "Macro SolidWorks chuyển đổi hàng loạt bản vẽ sang PDF/DWG và chi tiết, lắp ráp sang STEP. Ép nạp đủ assembly, kiểm tra tệp xuất, báo lỗi theo từng tệp. Chạy trong SolidWorks, xuất vào thư mục con STEP/PDF/DWG.",
