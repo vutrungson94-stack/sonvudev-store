@@ -109,6 +109,31 @@ try {
     assert.match(dataLine, /\d+\.\d+\s+VND/);
   });
 
+  test('google_product_category declares the software taxonomy (CAD for the SolidWorks macro)', () => {
+    // GMC read Save As Files Auto as a digital book on 2026-12-09: the feed
+    // carried no google_product_category, product_type was the raw catalogue
+    // word, and the description opened on the export formats (STEP, PDF,
+    // DWG). The fix declares the taxonomy and leads with the macro itself.
+    const header = lines[0].split('\t');
+    const catIdx = header.indexOf('google_product_category');
+    const typeIdx = header.indexOf('product_type');
+    const descIdx = header.indexOf('description');
+    assert.ok(catIdx > 0, 'feed phải khai cột google_product_category');
+    let sawCad = false;
+    for (const line of lines.slice(1)) {
+      const cols = line.split('\t');
+      assert.match(cols[catIdx], /^\d+$/, `${cols[0]}: mã danh mục Google phải là số`);
+      assert.match(cols[typeIdx], /^Software > Computer Software/, `${cols[0]}: product_type phải là đường dẫn phần mềm`);
+      if (cols[0] === 'solidworks-save-as-files') {
+        sawCad = true;
+        assert.equal(cols[catIdx], '5299', 'macro SolidWorks là CAD & CAM Software (5299)');
+        assert.equal(cols[typeIdx], 'Software > Computer Software > CAD & CAM Software');
+        assert.match(cols[descIdx].slice(0, 90), /macro/i, 'mô tả feed phải mở đầu bằng macro/phần mềm, không phải PDF');
+      }
+    }
+    assert.ok(sawCad, 'feed phải có hàng solidworks-save-as-files');
+  });
+
   test('no raw tabs or newlines inside fields', () => {
     for (const line of lines.slice(1)) {
       const cols = line.split('\t');

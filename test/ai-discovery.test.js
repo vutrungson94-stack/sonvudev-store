@@ -422,16 +422,21 @@ test('/merchant-feed.tsv là TSV hợp lệ và có đủ trường GMC', async 
   assert.ok(lines[0].startsWith('id\ttitle\tdescription\tlink\timage_link\tprice\tavailability\tcondition\tbrand\tmpn\tproduct_type'));
   assert.ok(lines.length >= 2, 'phải có ít nhất 1 sản phẩm');
   const cols = lines[1].split('\t');
-  // 13 columns: the four shipping_weight/dimensions columns were removed
+  // 14 columns: the four shipping_weight/dimensions columns were removed
   // because every product is a digital download, and shipping dimensions told
   // GMC to treat it as physical (which is what produced the shipping-currency
-  // mismatch). The last two columns are the shipping PRICE attribute (0 for a
+  // mismatch). The last columns are the shipping PRICE attribute (0 for a
   // download, which Google requires for intangible products in countries like
-  // AU) and additional_image_link — see test/merchant-feed.test.js.
-  assert.equal(cols.length, 13);
+  // AU) and additional_image_link — see test/merchant-feed.test.js. Column 11
+  // is google_product_category (313 Software by default, 5299 CAD for the
+  // SolidWorks macro — its absence plus PDF-led copy got that item read as a
+  // digital book on 2026-12-09).
+  assert.equal(cols.length, 14);
+  assert.ok(lines[0].includes('google_product_category'), 'feed phải khai danh mục Google');
+  assert.equal(cols[11], '313', 'sản phẩm phần mềm mặc định thuộc Software (313)');
   assert.ok(lines[0].includes('shipping(country:price:'), 'feed phải khai shipping cost 0 cho hàng số');
   assert.ok(!lines[0].includes('shipping_weight'), 'không khai trọng lượng vật lý cho hàng số');
-  assert.equal(cols[11], 'VN:0.00 VND:0:0:0:0,AU:0.00 VND:0:0:0:0,CA:0.00 VND:0:0:0:0,GB:0.00 VND:0:0:0:0,US:0.00 VND:0:0:0:0',
+  assert.equal(cols[12], 'VN:0.00 VND:0:0:0:0,AU:0.00 VND:0:0:0:0,CA:0.00 VND:0:0:0:0,GB:0.00 VND:0:0:0:0,US:0.00 VND:0:0:0:0',
     'shipping 0 cho 5 thị trường, một tiền tệ duy nhất của sản phẩm (VND) — nhiều tiền tệ làm GMC từ chối toàn bộ item (xem test/merchant-feed.test.js)');
   assert.match(cols[5], /\d+\.\d+\s+VND/);
   assert.equal(cols[6], 'in stock');

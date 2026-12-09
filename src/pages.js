@@ -905,6 +905,23 @@ const productSchema = (product, lang = "vi") => ({
 // that matters, the amount is zero in any currency.
 const SERVED_COUNTRIES = ["VN", "AU", "CA", "GB", "US"];
 
+// Google product taxonomy for the feed (`google_product_category`) and the
+// Product schema `category`. Every shop item is a software download, so the
+// default is Software > Computer Software (313). The one CAD item overrides
+// to CAD & CAM Software (5299): with no category declared and a description
+// opening on "STEP, PDF and DWG", GMC classified the SolidWorks macro as a
+// digital book on 2026-12-09 ("Sách kỹ thuật số không được hỗ trợ") — PDF is
+// an export format of this macro, not the product being sold.
+const GOOGLE_PRODUCT_CATEGORY_BY_SLUG = {
+  "solidworks-save-as-files": "5299",
+};
+export const googleProductCategory = (product) =>
+  GOOGLE_PRODUCT_CATEGORY_BY_SLUG[String(product?.slug || "")] || "313";
+export const merchantCategoryPath = (product) =>
+  googleProductCategory(product) === "5299"
+    ? "Software > Computer Software > CAD & CAM Software"
+    : "Software > Computer Software";
+
 const merchantReturnPolicy = () => {
     const policy = {
       "@type": "MerchantReturnPolicy",
@@ -1003,7 +1020,7 @@ const merchantProductSchema = (product, lang = "vi") => {
     sku: String(product.id || product.slug),
     mpn: String(product.id || product.slug),
     brand: { "@type": "Brand", name: brand() },
-    category: "Software > Computer Software",
+    category: merchantCategoryPath(product),
     additionalType: "https://schema.org/SoftwareApplication",
     itemCondition: "https://schema.org/NewCondition",
     offers: productOffer(product, lang),
@@ -3212,7 +3229,7 @@ export function renderFeed(products) {
       ...(product.requirements ? { softwareRequirements: product.requirements } : {}),
       sku: String(product.id || product.slug),
       mpn: String(product.id || product.slug),
-      category: "Software > Computer Software",
+      category: merchantCategoryPath(product),
       itemCondition: "https://schema.org/NewCondition",
       offers: productOffer(product),
     },
@@ -3262,7 +3279,7 @@ export function renderMerchantFeed(products) {
   // shopping items, so they are excluded rather than emitted as `0.00`.
   const sellable = (products || []).filter(isSellable).filter((product) => !isFreeProduct(product) && Number(product.price) > 0);
   if (!sellable.length) {
-    return "id\ttitle\tdescription\tlink\timage_link\tprice\tavailability\tcondition\tbrand\tmpn\tproduct_type\tshipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)\tadditional_image_link\n";
+    return "id\ttitle\tdescription\tlink\timage_link\tprice\tavailability\tcondition\tbrand\tmpn\tproduct_type\tgoogle_product_category\tshipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)\tadditional_image_link\n";
   }
 
   const escape = (value) => String(value ?? "").replace(/[\t\n\r]/g, " ").trim();
@@ -3321,7 +3338,12 @@ export function renderMerchantFeed(products) {
       "new",
       escape(env.brand.name),
       mpn,
-      escape(product.category || "Software"),
+      // product_type is our own taxonomy path and google_product_category the
+      // numeric Google taxonomy (313 Software, 5299 CAD & CAM for the
+      // SolidWorks macro). The raw catalogue category ("Công cụ") gave GMC
+      // no software signal at all — see GOOGLE_PRODUCT_CATEGORY_BY_SLUG.
+      escape(merchantCategoryPath(product)),
+      googleProductCategory(product),
       // No shipping_weight/dimensions columns — those four zeroes told
       // Merchant Center a physical parcel exists, and it then demanded a
       // shipping service and failed every product on "shipping currency does
@@ -3345,6 +3367,7 @@ export function renderMerchantFeed(products) {
     "brand",
     "mpn",
     "product_type",
+    "google_product_category",
     "shipping(country:price:min_handling_time:max_handling_time:min_transit_time:max_transit_time)",
     "additional_image_link",
   ].join("\t");

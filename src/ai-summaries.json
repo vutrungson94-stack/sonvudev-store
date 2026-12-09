@@ -81,8 +81,8 @@
     "zh-CN": "Spark Capacity Tester 通过写入并回读数据、探测边界来测量 U 盘、存储卡和磁盘的真实容量；提供五种测试模式、PASS/FAIL 结论和 TCT_CERT 证书。Windows 10/11 x64 便携版，无需安装。"
   },
   "solidworks-save-as-files": {
-    "vi": "Save As Files Auto là macro chạy trong SolidWorks để chuyển đổi hàng loạt bản vẽ sang PDF/DWG và chi tiết, lắp ráp sang STEP. Macro ép nạp đủ thành phần assembly, kiểm tra tệp xuất trên đĩa và báo cáo lỗi theo từng tệp.",
-    "en": "Save As Files Auto is a SolidWorks macro that batch-converts drawings to PDF/DWG and parts and assemblies to STEP. It forces assemblies to load resolved, verifies every output file on disk and reports failures per file.",
+    "vi": "Save As Files Auto là phần mềm macro VBA chạy trong SOLIDWORKS trên Windows để chuyển đổi hàng loạt bản vẽ sang PDF/DWG và chi tiết, lắp ráp sang STEP. Macro ép nạp đủ thành phần assembly, kiểm tra tệp xuất trên đĩa và báo cáo lỗi theo từng tệp.",
+    "en": "Save As Files Auto is a VBA macro application running inside SOLIDWORKS on Windows that batch-converts drawings to PDF/DWG and parts and assemblies to STEP. It forces assemblies to load resolved, verifies every output file on disk and reports failures per file.",
     "de": "Save As Files Auto ist ein SolidWorks-Makro zur Stapelkonvertierung von Zeichnungen in PDF/DWG sowie von Teilen und Baugruppen in STEP. Es erzwingt vollständig geladene Baugruppen, prüft jede Ausgabedatei auf der Festplatte und meldet Fehler pro Datei.",
     "es": "Save As Files Auto es una macro de SolidWorks que convierte por lotes dibujos a PDF/DWG y piezas y ensamblajes a STEP. Fuerza la carga completa de los ensamblajes, verifica cada archivo de salida en disco e informa de los fallos por archivo.",
     "fr": "Save As Files Auto est une macro SolidWorks qui convertit en lot les dessins en PDF/DWG et les pièces et assemblages en STEP. Elle force le chargement complet des assemblages, vérifie chaque fichier de sortie sur le disque et signale les échecs fichier par fichier.",
