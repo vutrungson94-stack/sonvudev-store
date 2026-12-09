@@ -70,5 +70,14 @@
     "fr": "Spark Capacity Tester mesure la capacité réelle des clés USB, cartes mémoire et disques en écrivant puis relisant des données et en sondant les limites ; cinq modes, verdict PASS/FAIL et certificat TCT_CERT. Portable Windows 10/11 x64, sans installation.",
     "ja": "Spark Capacity Tester は、データの書き込みと読み戻し、境界のプローブによって USB メモリ、メモリーカード、ディスクの実容量を測定します。5 つのテストモード、PASS/FAIL 判定、TCT_CERT 証明書を備えた Windows 10/11 x64 用ポータブル版で、インストールは不要です。",
     "zh-CN": "Spark Capacity Tester 通过写入并回读数据、探测边界来测量 U 盘、存储卡和磁盘的真实容量；提供五种测试模式、PASS/FAIL 结论和 TCT_CERT 证书。Windows 10/11 x64 便携版，无需安装。"
+  },
+  "solidworks-save-as-files": {
+    "vi": "Save As Files Auto là macro chạy trong SolidWorks để chuyển đổi hàng loạt bản vẽ sang PDF/DWG và chi tiết, lắp ráp sang STEP. Macro ép nạp đủ thành phần assembly, kiểm tra tệp xuất trên đĩa và báo cáo lỗi theo từng tệp.",
+    "en": "Save As Files Auto is a SolidWorks macro that batch-converts drawings to PDF/DWG and parts and assemblies to STEP. It forces assemblies to load resolved, verifies every output file on disk and reports failures per file.",
+    "de": "Save As Files Auto ist ein SolidWorks-Makro zur Stapelkonvertierung von Zeichnungen in PDF/DWG sowie von Teilen und Baugruppen in STEP. Es erzwingt vollständig geladene Baugruppen, prüft jede Ausgabedatei auf der Festplatte und meldet Fehler pro Datei.",
+    "es": "Save As Files Auto es una macro de SolidWorks que convierte por lotes dibujos a PDF/DWG y piezas y ensamblajes a STEP. Fuerza la carga completa de los ensamblajes, verifica cada archivo de salida en disco e informa de los fallos por archivo.",
+    "fr": "Save As Files Auto est une macro SolidWorks qui convertit en lot les dessins en PDF/DWG et les pièces et assemblages en STEP. Elle force le chargement complet des assemblages, vérifie chaque fichier de sortie sur le disque et signale les échecs fichier par fichier.",
+    "ja": "Save As Files Auto は、SolidWorks のマクロで、図面を PDF/DWG に、パーツとアセンブリを STEP に一括変換します。アセンブリを完全に解決して読み込み、出力ファイルをディスク上で確認し、ファイルごとの失敗を報告します。",
+    "zh-CN": "Save As Files Auto 是 SolidWorks 宏，可批量将图纸转换为 PDF/DWG、零件和装配体转换为 STEP。它强制装配体完全解析加载，验证磁盘上的每个输出文件，并逐个报告失败文件。"
   }
 }
