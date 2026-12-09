@@ -36,10 +36,10 @@
       "Recycle bin/trash cleanup",
       "Cross-platform"
     ],
-    "seoTitle": "PC Cleanup — Dọn dẹp file tạm, cache trên Windows, macOS, Linux | SonVuDev",
-    "seoDescription": "Công cụ dọn dẹp temp, cache, junk trên Windows/macOS/Linux. Dọn file tạm, cache trình duyệt, cache npm/NuGet và thùng rác. Tải ngay.",
-    "seoTitleEn": "PC Cleanup — Clean Temp, Cache & Junk on Windows, macOS, Linux | SonVuDev",
-    "seoDescriptionEn": "Cross-platform desktop cleaner for temp files, browser cache, npm/NuGet cache and the recycle bin. Free up disk space on Windows, macOS and Linux. Buy once, use forever.",
+    "seoTitle": "PC Cleanup — Phần mềm dọn rác máy tính portable, không cần cài đặt | SonVuDev",
+    "seoDescription": "PC Cleanup portable dọn rác máy tính trên Windows, macOS, Linux: file tạm, cache trình duyệt, cache npm/NuGet, cache cập nhật OS. Không cài đặt, không chạy ngầm.",
+    "seoTitleEn": "PC Cleanup — Portable junk cleaner for Windows, macOS and Linux | SonVuDev",
+    "seoDescriptionEn": "Portable PC cleaner for Windows, macOS and Linux: temp files, browser cache, npm/NuGet cache and OS update cache. No installation, nothing running in the background.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
     "fileSize": 162816
   },

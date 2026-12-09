@@ -178,8 +178,20 @@ export const sponsorPickList = (excludeUrl = "", slug) => sponsorPicks(env.spons
  * here. Reuses .detail-block/.eyebrow/.text-link and the product.seeGuide key —
  * no new CSS, no script, no data-i18n on a product page (test/seo.test.js).
  */
+/**
+ * The ONE guide a product page (and /free) links to: the earliest published
+ * post naming the product. loadBlogPosts() sorts newest-first for the blog
+ * index, so a plain .find() let a newer satellite article (e.g. the npm/
+ * NuGet cache post for pc-cleanup, 2026-12-09) hijack the product page's
+ * guide link from the original guide. Earliest-published is the stable
+ * meaning of "the guide"; satellites keep their own product links.
+ */
+const guidePostFor = (slug) => (loadBlogPosts() || [])
+  .filter((item) => item && item.relatedProductSlug === slug)
+  .sort((a, b) => new Date(a.published || a.modified || 0) - new Date(b.published || b.modified || 0))[0];
+
 export const renderProductGuideLink = (product, lang = DEFAULT_LOCALE, homePrefix = "") => {
-  const post = (loadBlogPosts() || []).find((item) => item && item.relatedProductSlug === product?.slug);
+  const post = guidePostFor(product?.slug);
   if (!post) return "";
   const slug = String(post.slug || "").trim();
   if (!slug) return "";
@@ -202,7 +214,7 @@ export const freeGuideHref = (lang = DEFAULT_LOCALE, slug = "") => {
   // slug (or a product with no guide) it keeps the legacy Spark guide — but
   // never the other way round: always returning the Spark guide sent
   // MouseWheel visitors to the USB blog (owner report, 2026-12-06).
-  const own = slug ? posts.find((item) => item && item.relatedProductSlug === slug) : null;
+  const own = slug ? guidePostFor(slug) : null;
   const post = own || posts.find((item) => item && item.slug === FREE_GUIDE_SLUG);
   return absolute(post ? `${prefix}/blog/${encodeURIComponent(post.slug)}` : `${prefix}/blog`);
 };

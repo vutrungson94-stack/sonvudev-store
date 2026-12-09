@@ -22,11 +22,12 @@ const product = (slug, id = slug) => ({
 const guideOf = (html) => html.match(/<section class="detail-block product-guide"[\s\S]*?<\/section>/)?.[0];
 
 test('trang SP trả phí có link hướng dẫn tới blog, không phải /?buy=', () => {
+  const post = JSON.parse(readFileSync(new URL('../src/blog-posts/lam-sach-pc.json', import.meta.url), 'utf8'));
   const html = renderProductPage(product('pc-cleanup'), 'vi', [], []);
   const guide = guideOf(html);
   assert.ok(guide, 'phải có khối link hướng dẫn ngay dưới hero');
   assert.match(guide, /href="https:\/\/shop\.example\/blog\/lam-sach-pc"/);
-  assert.ok(guide.includes('Cách làm sạch máy tính tăng tốc PC'), 'hiện tiêu đề bài viết có thật');
+  assert.ok(guide.includes(post.titleVi), 'hiện tiêu đề bài viết có thật (titleVi hiện hành của bài)');
   assert.doesNotMatch(guide, /\/\?buy=/, 'link hướng dẫn là khám phá, không mở thanh toán');
   assert.doesNotMatch(guide, /data-i18n/, 'trang sản phẩm không phụ thuộc i18n.js');
 });
