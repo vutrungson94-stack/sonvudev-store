@@ -30,7 +30,7 @@ import { refuse } from "./refuse.js";
 import { renderRobotsTxt } from "./robots.js";
 import { adminThrottled, downloadThrottled, healthThrottled, tooManyAttempts, checkoutThrottled, freeDownloadThrottled } from "./rate-limit.js";
 import { isTranslationConfigured as tIsConfigured, translateText, translateMissingKeys } from "./translate-service.mjs";
-import { LOCALE_CODES, DEFAULT_LOCALE, normalizeLocale, isSupportedLocale } from "./i18n-registry.mjs";
+import { LOCALE_CODES, DEFAULT_LOCALE, FALLBACK_LOCALE, normalizeLocale, isSupportedLocale } from "./i18n-registry.mjs";
 import { adminEntries, matchAdminToken } from "./admin-auth.js";
 import { isEnabled } from "./feature-flags.js";
 import { otelEnabled, exportSpan, otelStats } from "./otel.js";
@@ -55,27 +55,49 @@ const DEPLOYED_COMMIT = String(
 //
 // The storefront serves Vietnamese for an unprefixed URL that carries no stored
 // preference, and each additional language under its own prefix: /en/, /de/, etc.
-// When a visitor arrives without a stored preference we look at Accept-Language:
-// Vietnamese browsers get the root (Vietnamese) version, a recognised non-vi
-// locale gets redirected to its own prefixed homepage.
+// When a human arrives at the homepage or a product page without a locale
+// prefix we look at the device's default language (the first Accept-Language
+// tag): a Vietnamese device keeps the unprefixed page, a shipped non-vi locale
+// is sent to its own prefixed route, and a device language the shop does not
+// ship is sent to English. Prefixed URLs are never rewritten by this.
 //
-// A *missing* header is not a vote for English. The SEO gate and every crawler
+// A *missing* header is not a vote for anything. The SEO gate and every crawler
 // that asks without one were being 308'd into /en/ - which nothing served - so
 // they followed the redirect into a 404. No header simply serves Vietnamese, the
-// source language of the site, and leaves the browser alone to make its own
-// choice. A crawler that wants English asks for it and gets it.
-function preferredLanguage(req) {
-  const header = String(req.headers["accept-language"] || "");
+// source language of the site. Bots are excluded by user-agent for the same
+// reason: the Vietnamese page at the unprefixed URL is what gets indexed and
+// audited, and hreflang carries the reader to the other editions.
+/**
+ * The visitor's device default language: the first Accept-Language tag, which is
+ * what the browser sends from its own language settings (the server-side twin of
+ * navigator.language). A shipped language answers in itself (registry normalises
+ * case, region suffixes and zh-* -> zh-CN); a device language the shop does not
+ * ship — pt-BR, ko-KR, it-IT — answers in English, the fallback locale (owner
+ * request, 2026-12-09). That English fallback is safe now in a way it was not when
+ * this function first existed: every redirect target is a real 200 route
+ * (/en/product/<slug> exists like every other locale's), and the middleware
+ * below never redirects a bot or a header-less request, so audits and crawlers
+ * still receive the Vietnamese page at the unprefixed URL.
+ *
+ * A *missing* header, or a bare "*", is still not a vote for anything: both
+ * return null and the Vietnamese source page answers, exactly as before.
+ */
+export function deviceLanguage(acceptLanguage) {
+  const header = String(acceptLanguage || "");
   if (!header.trim()) return null;
   const first = header.split(",")[0].trim().split(";")[0].trim();
-  // Node fetch and some crawlers send a bare "*", which is no preference at all.
-  // Unknown tags are also not a request for the English fallback: the root page
-  // is Vietnamese and an unrecognized browser language gets the source page.
   if (!first || first === "*") return null;
-  if (!isSupportedLocale(first)) return null;
-  // Registry normalises case, region suffixes and zh-* -> zh-CN.
-  return normalizeLocale(first);
+  return isSupportedLocale(first) ? normalizeLocale(first) : FALLBACK_LOCALE;
 }
+
+// Crawlers and audit tools must never be handed the negotiation redirect: they
+// are how the Vietnamese page is indexed and measured, and sending Googlebot or
+// Lighthouse to the English URL would hide the x-default page from the very
+// tools that verify it (the failure behind the old blanket "no browser-language
+// redirect" rule). The bare "bot" alternative catches the named crawlers;
+// lighthouse/pagespeed cover the audit tools a human would otherwise lose.
+export const BOT_USER_AGENT_RE = /bot|crawler|spider|slurp|lighthouse|pagespeed|facebookexternalhit|meta-externalagent|headlesschrome.*lighthouse/i;
+export const isBotUserAgent = (ua) => BOT_USER_AGENT_RE.test(String(ua || ""));
 
 // Paths that answer for the whole shop and therefore are not locale-routes.
 // The language redirect exists for a human who landed on the un-prefixed
@@ -105,33 +127,50 @@ const NON_LOCALE_PATH_PATTERNS = [
 ];
 const isNonLocalizedPath = (p) => NON_LOCALE_PATH_PATTERNS.some((re) => re.test(p));
 
-function redirectRootLangToEnglish(req, res, next) {
+/**
+ * Where an unprefixed URL should be sent for this device, or null to serve it
+ * as-is. Pure (path + two headers in, target path out) so the test suite can
+ * hold the whole matrix without a server; the Cloudflare Worker carries the
+ * same rule at the edge, ahead of its cache.
+ *
+ * Eligible paths are the homepage and every product page — the two URLs a
+ * search result or a shared link actually lands a human on (owner request
+ * 2026-12-09, applied to all products, not only the .NET updater in the
+ * screenshot). Blog and legal paths keep their existing rules (stored choice
+ * for the blog, Vietnamese at the unprefixed URL for legal pages); widening
+ * this list is a separate decision, not a drive-by. A path that already
+ * carries a locale prefix answers for itself and is never rewritten, and the
+ * machine/asset paths stay exempt for the reason recorded on
+ * NON_LOCALE_PATH_PATTERNS above: /en/og/<slug>.png has no handler.
+ */
+const NEGOTIATED_PRODUCT_PATH = /^\/product\/[^/]+$/;
+export function languageRedirectFor(pathname, acceptLanguage, userAgent) {
+  const path = String(pathname || "");
+  const isRoot = path === "/" || path === "/index.html";
+  if (!isRoot && !NEGOTIATED_PRODUCT_PATH.test(path)) return null;
+  if (isNonLocalizedPath(path)) return null;
+  if (isBotUserAgent(userAgent)) return null;
+  const langMatch = path.match(/^\/([a-z]{2}(-[A-Za-z]{2})?)(?:\/|$)/);
+  if (langMatch && LOCALE_CODES.some((c) => c.toLowerCase() === langMatch[1].toLowerCase())) return null;
+  const lang = deviceLanguage(acceptLanguage);
+  if (!lang || lang === DEFAULT_LOCALE) return null;
+  return `/${lang}${path === "/index.html" ? "/" : path}`;
+}
+
+function negotiateDeviceLanguage(req, res, next) {
   if (req.method !== "GET") return next();
-  if (req.path.startsWith("/en")) return next();
-  if (req.path.startsWith("/api")) return next();
-  if (req.path.startsWith("/admin")) return next();
-  // Only the root path gets language-based redirect. Content paths without a locale prefix (/product/..., /blog/..., /about, /terms, /privacy, /refund) are Vietnamese routes and must not be redirected — they are served as-is.
-  if (req.path !== "/" && req.path !== "/index.html") return next();
-  if (req.path.startsWith("/googledeadbeef.html")) return next();
-  if (req.path.startsWith("/msdeadbeef.txt")) return next();
-  if (req.path.startsWith("/notconfigured.txt")) return next();
-  if (req.path.startsWith("/anythingelse.txt")) return next();
-  // The machine and asset paths above are answered by un-prefixed handlers, so
-  // they must not be handed to the locale picker. Without this line a crawler
-  // with an English Accept-Language got a 308 toward /en/... for /og.png, /og/<slug>.png
-  // and /logo-1024.png, and the follow-up landed on /en/... which has no handler —
-  // the share card and the brand logo, the two things a crawler actually fetches,
-  // both read as broken.
-  if (isNonLocalizedPath(req.path)) return next();
+  if (req.path.startsWith("/api") || req.path.startsWith("/admin")) return next();
   if (process.env.NODE_ENV === "test") return next();
-  // Don't redirect if path already has a valid locale prefix (e.g. /fr/product/...)
-  const langMatch = req.path.match(/^\/([a-z]{2}(-[A-Za-z]{2})?)\//);
-  if (langMatch && LOCALE_CODES.some((c) => c.toLowerCase() === langMatch[1].toLowerCase())) return next();
-  const lang = preferredLanguage(req);
-  // No recognised preference (or Vietnamese): the root page answers in Vietnamese.
-  if (!lang || lang === DEFAULT_LOCALE) return next();
+  const target = languageRedirectFor(req.path, req.headers["accept-language"], req.headers["user-agent"]);
+  if (!target) return next();
   const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
-  return res.redirect(308, `/${lang}${req.path}${qs}`);
+  // 302, not the 308 the homepage redirect used: a device language can change,
+  // and a permanent redirect would pin that browser to the old locale forever
+  // (browsers cache 308 across sessions and ignore the new header). Vary keeps
+  // any shared cache downstream from handing this answer to another device.
+  res.set("Vary", "Accept-Language");
+  res.set("Cache-Control", "no-store");
+  return res.redirect(302, `${target}${qs}`);
 }
 // What the storefront and the public API are allowed to see of a product.
 //
@@ -259,12 +298,13 @@ const adminOrHealth = async (req, res, next) => {
 app.set("trust proxy", env.trustProxy);
 app.disable("x-powered-by");
 
-// Redirect a root request without a locale prefix to the matching language
-// prefix based on Accept-Language (e.g. / -> /fr for a French browser). Paths
-// that already carry a valid locale prefix (/fr/product/...) are left alone.
-// Not registering this middleware was the reason "choose a language" never
-// changed the rendered language.
-app.use(redirectRootLangToEnglish);
+// Answer an unprefixed homepage or product URL in the device's default
+// language (e.g. /product/x -> /fr/product/x for a French browser, -> /en/...
+// for a device language the shop does not ship). Paths that already carry a
+// valid locale prefix (/fr/product/...) are left alone, and bots never see
+// this. The Cloudflare Worker runs the same negotiation at the edge; this is
+// the origin-side copy for requests that reach a host directly.
+app.use(negotiateDeviceLanguage);
 
 // Registration order is part of this middleware's contract: it must stay above
 // the page routes below. A route that answers directly never calls next(), so a

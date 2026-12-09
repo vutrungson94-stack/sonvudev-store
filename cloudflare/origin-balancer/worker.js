@@ -112,6 +112,38 @@ export const browserNavigation = (headers) =>
   String(headers.get('accept') || '').includes('text/html')
   && String(headers.get('sec-fetch-mode') || '') === 'navigate';
 
+/** Crawlers and audit tools are never handed the language redirect: the
+ *  unprefixed Vietnamese page is what they index and measure. Mirrors
+ *  BOT_USER_AGENT_RE in src/app.js (the edge has no filesystem to share). */
+export const BOT_USER_AGENT_RE = /bot|crawler|spider|slurp|lighthouse|pagespeed|facebookexternalhit|meta-externalagent|headlesschrome.*lighthouse/i;
+export const isBotUserAgent = (ua) => BOT_USER_AGENT_RE.test(String(ua || ''));
+
+/**
+ * The target an unprefixed homepage/product URL should be sent to for this
+ * device, or null to serve it as-is. The device default language is the first
+ * Accept-Language tag: a shipped non-vi locale goes to its own prefix, a
+ * language the shop does not ship (pt-BR, ko-KR, ...) goes to English, and
+ * Vietnamese, a missing header or a bare "*" stay on the unprefixed page.
+ * Mirrors languageRedirectFor() in src/app.js — keep the two in step; the
+ * origin copy covers hosts reached directly, this one covers the apex and,
+ * critically, runs BEFORE the edge cache lookup in fetch() below: the Cache
+ * API keys on the URL alone, so a Vietnamese product page cached at
+ * /product/<slug> would otherwise be served to an English device forever.
+ */
+export const languagePathRedirect = (request) => {
+  if (request.method !== 'GET') return null;
+  if (!browserNavigation(request.headers)) return null;
+  const url = new URL(request.url);
+  const path = url.pathname;
+  if (path !== '/' && !/^\/product\/[^/]+$/.test(path)) return null;
+  if (isBotUserAgent(request.headers.get('user-agent'))) return null;
+  const first = String(request.headers.get('accept-language') || '').split(',')[0].split(';')[0].trim();
+  if (!first || first === '*') return null;
+  const lang = matchLocale(first) || 'en';
+  if (lang === 'vi') return null;
+  return `/${lang}${path}${url.search}`;
+};
+
 /** FNV-1a, small, fast, deterministic in Workers and in Node tests. */
 const hash32 = (text) => {
   let hash = 2166136261;
@@ -221,6 +253,23 @@ export default {
           'cache-control': 'no-store',
           'retry-after': String(retryAfterSeconds(forcedUntil, now)),
           'x-svd-origin': 'maintenance',
+        },
+      });
+    }
+
+    // Device-language negotiation for a human browser navigation, ahead of
+    // every cache lookup below (see languagePathRedirect). 302 + no-store: a
+    // permanent redirect would pin the browser to today's device language
+    // even after the owner changes it.
+    const langTarget = languagePathRedirect(request);
+    if (langTarget) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: langTarget,
+          'cache-control': 'no-store',
+          vary: 'Accept-Language',
+          'x-svd-origin': 'language-negotiation',
         },
       });
     }

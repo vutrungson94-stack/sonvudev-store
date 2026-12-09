@@ -14,6 +14,7 @@ import {
   clientAddress, apexRedirect,
   localeOf, maintenanceUntil, retryAfterSeconds, formatReturnDate,
   maintenancePage, rateLimitPage, isRateLimited, browserNavigation,
+  languagePathRedirect, isBotUserAgent,
 } from '../cloudflare/origin-balancer/worker.js';
 import worker from '../cloudflare/origin-balancer/worker.js';
 
@@ -158,6 +159,81 @@ test('only browser navigations get an HTML rate-limit page', () => {
   assert.equal(isRateLimited(200), false);
   assert.equal(browserNavigation(new Headers({ accept: 'text/html', 'sec-fetch-mode': 'navigate' })), true);
   assert.equal(browserNavigation(new Headers({ accept: 'application/json' })), false);
+});
+
+// Device-language negotiation (owner request 2026-12-09): a human following a
+// search-result link to /product/<slug> lands in their device language; a
+// device language the shop does not ship lands in English. The negative
+// controls matter as much as the redirects: a bot, a Vietnamese device, a
+// header-less request and an already-prefixed URL must all stay put, or the
+// Vietnamese page stops being the auditable x-default edition.
+test('negotiation: device language picks the prefixed product URL, unsupported falls back to English', () => {
+  const base = process.env.APP_URL.replace(/\/$/, '');
+  const nav = (path, language, ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36') =>
+    new Request(`${base}${path}`, {
+      headers: {
+        accept: 'text/html,application/xhtml+xml',
+        'sec-fetch-mode': 'navigate',
+        'user-agent': ua,
+        ...(language === null ? {} : { 'accept-language': language }),
+      },
+    });
+  assert.equal(languagePathRedirect(nav('/product/dotnet-sdk-portable-updater?srsltid=x', 'en-US,en;q=0.9')),
+    '/en/product/dotnet-sdk-portable-updater?srsltid=x', 'en device -> /en/, query preserved');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', 'de-DE,de;q=0.9')), '/de/product/pc-cleanup');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', 'zh-TW,zh;q=0.9')), '/zh-CN/product/pc-cleanup', 'zh alias maps to zh-CN');
+  assert.equal(languagePathRedirect(nav('/', 'fr-FR,fr;q=0.9')), '/fr/', 'homepage negotiates too');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', 'pt-BR,pt;q=0.9,en-US;q=0.8')),
+    '/en/product/pc-cleanup', 'unshipped device language -> English, not the source page');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', 'ko-KR,ko;q=0.9')), '/en/product/pc-cleanup');
+});
+
+test('negotiation: Vietnamese device, missing header, bot and prefixed URL are never redirected', () => {
+  const base = process.env.APP_URL.replace(/\/$/, '');
+  const nav = (path, headers) => new Request(`${base}${path}`, {
+    headers: { accept: 'text/html', 'sec-fetch-mode': 'navigate', ...headers },
+  });
+  const human = { 'user-agent': 'Mozilla/5.0 Chrome/131.0', 'accept-language': 'vi-VN,vi;q=0.9' };
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', human)), null, 'vi device stays unprefixed');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', { 'user-agent': human['user-agent'] })), null,
+    'no Accept-Language header -> serve Vietnamese, never guess English');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', { ...human, 'accept-language': '*' })), null,
+    'bare * is no preference at all');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', {
+    'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    'accept-language': 'en-US',
+  })), null, 'a crawler keeps the indexed Vietnamese page');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', {
+    'user-agent': 'Mozilla/5.0 Chrome-Lighthouse',
+    'accept-language': 'en-US',
+  })), null, 'Lighthouse keeps the auditable page');
+  assert.equal(languagePathRedirect(nav('/en/product/pc-cleanup', { ...human, 'accept-language': 'de-DE' })), null,
+    'a prefixed URL answers for itself');
+  assert.equal(languagePathRedirect(nav('/blog/con-lan-chuot-vba', { ...human, 'accept-language': 'en-US' })), null,
+    'blog keeps its stored-choice rule — negotiation scope is / and /product/*');
+  assert.equal(languagePathRedirect(new Request(`${base}/product/pc-cleanup`, {
+    headers: { accept: 'application/json', 'accept-language': 'en-US', 'user-agent': human['user-agent'] },
+  })), null, 'non-navigations are never redirected');
+  assert.ok(isBotUserAgent('Mozilla/5.0 (compatible; bingbot/2.0)'));
+  assert.ok(!isBotUserAgent(human['user-agent']));
+});
+
+test('negotiation short-circuits the Worker with a non-cacheable 302 before any origin fetch', async () => {
+  const base = process.env.APP_URL.replace(/\/$/, '');
+  const request = new Request(`${base}/product/dotnet-sdk-portable-updater`, {
+    headers: {
+      accept: 'text/html',
+      'sec-fetch-mode': 'navigate',
+      'user-agent': 'Mozilla/5.0 Chrome/131.0',
+      'accept-language': 'en-US,en;q=0.9',
+    },
+  });
+  const response = await worker.fetch(request, { ORIGINS: 'https://unused.example' }, { waitUntil() {} });
+  assert.equal(response.status, 302, 'temporary: a permanent redirect would pin the device language forever');
+  assert.equal(response.headers.get('location'), '/en/product/dotnet-sdk-portable-updater');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('vary'), 'Accept-Language');
+  assert.equal(response.headers.get('x-svd-origin'), 'language-negotiation');
 });
 
 test('an active maintenance flag short-circuits the Worker before any origin fetch', async () => {

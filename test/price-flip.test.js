@@ -109,6 +109,28 @@ test('lật paid → free: feed GMC loại free, giữ paid đúng giá; feed fr
     '…và rời merchant feed ngay khi lật sang free');
 });
 
+// The 2026-12-09 owner report: a product set free still showed its old shelf
+// price ("149.000 ₫") in the Google snippet, because the JSON-LD Offer read
+// the raw price column while every visible surface read the free flag. The
+// fixture above flips price AND flag together, which hides exactly this case:
+// a flip that sets only the flag (price column still holding the old shelf
+// price) must still publish price 0 in the schema — the schema is what a
+// search snippet quotes.
+test('chỉ bật cờ free (giá cũ còn trong cột price): schema Offer vẫn là 0, không sót giá cũ ở đâu', () => {
+  const flagOnlyFree = { ...paid, id: 'flip-flag-1', free: true };
+  for (const lang of ['vi', 'en']) {
+    const page = renderProductPage(flagOnlyFree, lang, [], []);
+    assert.ok(!page.includes('99.000'), `${lang}: trang không được hiện giá kệ cũ`);
+    const offers = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+      .flatMap((m) => JSON.parse(m[1])['@graph'] || [])
+      .filter((node) => node.offers)
+      .map((node) => node.offers.price);
+    assert.deepEqual(offers, [0], `${lang}: JSON-LD Offer price phải là 0 khi đã free, nhận ${JSON.stringify(offers)}`);
+  }
+  assert.ok(!renderMerchantFeed([flagOnlyFree]).includes('flip-tool'), 'free bằng cờ cũng rời merchant feed');
+  assert.ok(renderFreeProductsFeed([flagOnlyFree]).includes('flip-tool'), 'free bằng cờ vào ngay free feed');
+});
+
 test('blog của sản phẩm free: không link /free trần, không /?buy, link liên quan về đúng trang sản phẩm', () => {
   const html = renderBlogPost(getBlogPostBySlug('con-lan-chuot-vba'), 'vi');
   assert.ok(!html.includes('href="/free"'), 'không CTA /free trần trong bài');

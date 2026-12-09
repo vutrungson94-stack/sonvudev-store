@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './helpers/env.mjs';
 import { ICON_LINKS, LOGO_PATH, iconLinkMarkup } from '../src/pages.js';
+import { loadPng } from '../scripts/lib/image.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (name) => readFile(path.join(root, name), 'utf8');
@@ -168,6 +169,48 @@ test('logo trong structured data đủ lớn cho knowledge panel', async () => {
   // built for a browser tab — so the field was present and unusable.
   assert.ok(width >= 112, `logo phải rộng >= 112px, ${LOGO_PATH} là ${width}`);
   assert.notEqual(LOGO_PATH, '/favicon.svg', 'logo structured data không được trỏ về favicon 64px');
+});
+
+// The externally composited slots (tab, Google search favicon/logo, PWA
+// launcher) must be opaque: Google paints its own search-page background
+// behind a transparent pixel, so on the dark theme the mark floated on a
+// near-black disc (owner screenshot 2026-12-09). Corner pixels are the
+// behavioural check — the generator comment alone cannot prove the tile
+// landed. The header ink mark stays transparent on purpose (it sits on the
+// paper header), so its corner must remain clear.
+test('logo ngoài site có nền đặc, logo trong header giữ trong suốt', async () => {
+  const corner = async (name) => {
+    const img = await loadPng(path.join(root, 'public', name));
+    const data = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+    const at = (x, y) => [...data.slice((y * img.width + x) * 4, (y * img.width + x) * 4 + 4)];
+    return { img, corners: [at(0, 0), at(img.width - 1, 0), at(0, img.height - 1), at(img.width - 1, img.height - 1)] };
+  };
+  for (const name of ['icon-16.png', 'icon-32.png', 'icon-192.png', 'icon-512.png', 'logo-1024.png', 'apple-touch-icon.png']) {
+    const { img, corners } = await corner(name);
+    for (const [r, g, b, a] of corners) {
+      assert.equal(a, 255, `${name}: góc phải đặc hoàn toàn (alpha 255), nhận ${a}`);
+      assert.ok(r > 240 && g > 240 && b > 240 || name === 'apple-touch-icon.png',
+        `${name}: góc là màu nền của tile, nhận rgb(${r},${g},${b})`);
+    }
+    // Coverage of the silhouette against the tile's own background colour:
+    // on an opaque tile every pixel has alpha (coverage() would read 100%),
+    // so count pixels that differ from the corner background instead.
+    const data = img.getContext('2d').getImageData(0, 0, img.width, img.height).data;
+    const [br, bg, bb] = corners[0];
+    let markPixels = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (Math.abs(data[i] - br) > 12 || Math.abs(data[i + 1] - bg) > 12 || Math.abs(data[i + 2] - bb) > 12) markPixels += 1;
+    }
+    const cov = markPixels / (img.width * img.height);
+    assert.ok(cov > 0.1 && cov < 0.95, `${name}: dấu logo vẫn hiện trên nền (phủ ${(cov * 100).toFixed(0)}%)`);
+  }
+  const ink = await corner('logo-ink-64.png');
+  assert.equal(ink.corners[0][3], 0, 'logo-ink-64 (header trên nền giấy) giữ trong suốt ở góc');
+  const svg = await read(path.join('public', 'favicon.svg'));
+  assert.match(svg, /<rect width="64" height="64" fill="#ffffff"\/>/,
+    'favicon.svg phải mang nền trắng đặc phía sau dấu — đó là file Google đọc cho kết quả tìm kiếm');
+  const generator = await read('scripts/make-logo-assets.mjs');
+  assert.match(generator, /toPngBuffer\(tile\(size\)\)/, 'favicon.ico dùng tile nền đặc như các icon PNG');
 });
 
 test('mọi bản logo đều sinh từ một file nguồn duy nhất', async () => {

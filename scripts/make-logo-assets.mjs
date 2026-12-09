@@ -39,6 +39,7 @@ const publicDir = path.join(root, 'public');
 // Lifted from public/styles.css and src/pages.js so the icons, the card and the
 // storefront are one brand rather than three shades of green.
 const BRAND_DARK = { r: 15, g: 42, b: 34 };   // #0f2a22
+const PAPER_WHITE = { r: 255, g: 255, b: 255 }; // the tile Google composites onto
 const INK = { r: 13, g: 107, b: 77 };         // --green, 3.3:1 on paper
 const MINT_ON_DARK = { r: 200, g: 244, b: 220 }; // --mint, 4.7:1 on --dark
 
@@ -65,24 +66,46 @@ if (filled < 0.1 || filled > 0.9) {
   throw new Error(`File nguồn che ${(filled * 100).toFixed(1)}% khung — một logo thật che khoảng 38%. Không phải lỗi của bộ sinh ảnh.`);
 }
 
-// ---------------------------------------------------------------- transparent set
-// Kept transparent so the mark sits on whatever background the platform gives it.
+// ------------------------------------------------------------- opaque tile set
+// NOT transparent, unlike the earlier set. The slots below are the ones other
+// people's surfaces composite the mark onto: Google's search-result favicon and
+// knowledge-panel logo, the browser tab, the PWA launcher. A transparent PNG
+// there shows whatever the surface paints behind it — on Google's dark search
+// theme that is a near-black disc around a floating green mark (owner screenshot,
+// 2026-12-09). So the background is baked in here: paper white, the same
+// 82%-of-tile inset Apple's template uses for apple-touch-icon, so a circular
+// crop (Google's favicon mask) never clips the mark's corner pixels.
+//
+// The slots that stay transparent are the ones whose surface paints its own
+// background and would show this tile as a box: logo-ink-64.png sits on the
+// paper header, logo-mint-512.png on the dark share card, and mask-icon.png is
+// a silhouette Safari recolours — its alpha IS the artwork.
 //
 // 180 is absent because apple-touch-icon is that size and a second 180px file no slot
 // points at is a file nothing loads. 48 is absent because favicon.ico embeds 48
 // internally. 64 is absent because favicon.svg is a 64-unit vector and a raster twin
 // of it served nothing. All three were generated, committed, listed in the build's
 // required files and shipped in every artifact.
+const tile = (size, rgb = PAPER_WHITE) => {
+  const out = canvas(size, size);
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+  ctx.fillRect(0, 0, size, size);
+  const pad = Math.max(1, Math.round(size * 0.09));
+  ctx.drawImage(scaled(mark, size - pad * 2), pad, pad);
+  return out;
+};
+
 for (const size of [16, 32, 192, 512]) {
   const file = `icon-${size}.png`;
-  await savePng(scaled(mark, size), path.join(publicDir, file));
-  record(`public/${file}`, `${size}x${size}`);
+  await savePng(tile(size), path.join(publicDir, file));
+  record(`public/${file}`, `${size}x${size}, nền trắng đặc`);
 }
 
 // A copy at the source size, because schema.org and Google want the largest honest
 // logo the shop can publish rather than a downscaled one.
-await savePng(scaled(mark, 1024), path.join(publicDir, 'logo-1024.png'));
-record('public/logo-1024.png', '1024x1024');
+await savePng(tile(1024), path.join(publicDir, 'logo-1024.png'));
+record('public/logo-1024.png', '1024x1024, nền trắng đặc');
 
 // ------------------------------------------------------------ apple-touch-icon
 // iOS composites a home-screen icon onto an opaque tile and ignores the alpha
@@ -90,15 +113,7 @@ record('public/logo-1024.png', '1024x1024');
 // it. The brand background is painted in first for exactly that reason.
 {
   const size = 180;
-  const tile = canvas(size, size);
-  const ctx = tile.getContext('2d');
-  ctx.fillStyle = `rgb(${BRAND_DARK.r},${BRAND_DARK.g},${BRAND_DARK.b})`;
-  ctx.fillRect(0, 0, size, size);
-  // 82% of the tile, the ratio Apple's own template uses, so the mark is not cropped
-  // by the rounded-corner mask.
-  const pad = Math.round(size * 0.09);
-  ctx.drawImage(scaled(mark, size - pad * 2), pad, pad);
-  await savePng(tile, path.join(publicDir, 'apple-touch-icon.png'));
+  await savePng(tile(size, BRAND_DARK), path.join(publicDir, 'apple-touch-icon.png'));
   record('public/apple-touch-icon.png', `${size}x${size}, nền brand dark`);
 }
 
@@ -107,7 +122,7 @@ record('public/logo-1024.png', '1024x1024');
 {
   const entries = [];
   for (const size of [16, 32, 48]) {
-    entries.push({ size, png: await toPngBuffer(scaled(mark, size)) });
+    entries.push({ size, png: await toPngBuffer(tile(size)) });
   }
   const ico = buildIco(entries);
   await writeText(path.join(publicDir, 'favicon.ico'), ico);
@@ -115,8 +130,15 @@ record('public/logo-1024.png', '1024x1024');
 }
 
 // ------------------------------------------------------------------ favicon.svg
+// The vector twin carries the same opaque tile: a white rect behind the traced
+// mark, inset to the same 82% the raster tiles use. traceToSvg walks alpha, so
+// it traces the transparent source and the rect is added here around its path —
+// the path data itself is unchanged, which is what test/logo.test.js compares.
 {
-  const svg = traceToSvg(mark);
+  const traced = traceToSvg(mark);
+  const svg = traced
+    .replace('<path ', '<rect width="64" height="64" fill="#ffffff"/><g transform="translate(6 6) scale(0.8125)"><path ')
+    .replace('"/></svg>', '"/></g></svg>');
   await writeText(path.join(publicDir, 'favicon.svg'), svg);
   const runs = (svg.match(/M\d+ /g) || []).length;
   record('public/favicon.svg', `${runs} runs, ${svg.length} bytes vector`);

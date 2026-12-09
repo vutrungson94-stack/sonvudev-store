@@ -911,7 +911,14 @@ const productOffer = (product, lang = DEFAULT_LOCALE) => {
   const shippingDetails = digitalShippingDetails(isDigital, String(product.currency || "VND").toUpperCase());
   return {
     "@type": "Offer",
-    price: Number(product.price) || 0,
+    // The one free definition (isFreeProduct) decides this too, not the raw
+    // price column. A flip that sets only the free flag — the admin panel's
+    // toggle, or a catalogue row whose price still holds the old shelf price —
+    // published that old price here while the page itself said "Miễn phí", and
+    // Google's product snippet quoted the schema (owner report 2026-12-09:
+    // a free product still showing 149.000 ₫ in search). Derive from the flag
+    // like every other surface (grid, buy card, feeds) already does.
+    price: isFreeProduct(product) ? 0 : Number(product.price) || 0,
     priceCurrency: String(product.currency || "VND").toUpperCase(),
     availability: "https://schema.org/InStock",
     itemCondition: "https://schema.org/NewCondition",
