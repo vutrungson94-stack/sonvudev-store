@@ -435,8 +435,26 @@ if (searchInput) {
     render();
   });
 }
-modal.addEventListener('click', (e) => { if (e.target === modal || e.target.hasAttribute('data-close') || e.target.closest('[data-close]')) closeModal(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+// Backdrop close needs the press to START on the backdrop too: releasing a
+// text-selection drag outside the dialog fires click on the common ancestor
+// (the backdrop), which used to blow away a half-filled checkout form when a
+// buyer selected their email to copy it (owner report 2026-12-09).
+let backdropPressStarted = false;
+modal.addEventListener('pointerdown', (e) => { backdropPressStarted = e.target === modal; });
+modal.addEventListener('click', (e) => {
+  const onBackdrop = backdropPressStarted && e.target === modal;
+  backdropPressStarted = false;
+  if (onBackdrop || e.target.hasAttribute('data-close') || e.target.closest('[data-close]')) closeModal();
+});
+// Escape closes the dialog — except while the buyer is typing in a field,
+// where Esc belongs to the field (clear/blur), not to discarding their name,
+// email and payment choice mid-entry.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || modal.hidden) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  closeModal();
+});
 // Ensure the built-in close button always works, even if the click target is a
 // child node of the button (for example a text node or icon inside it).
 document.querySelector('.modal-close')?.addEventListener('click', (e) => {

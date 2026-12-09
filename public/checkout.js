@@ -214,7 +214,12 @@ async function submitCheckout(event, p) {
     // buyer with an error and an order they have never been told about. The
     // order mail carries both the id and the deadline, so say where to look.
     if (!res.ok && !res.status) throw Error(T('cart.errNetwork'));
-    const json = await res.json();
+    // A non-JSON body here is never the shop's answer: it is the edge's HTML
+    // error/maintenance page while an origin is down or deploying. Parsing it
+    // as JSON threw the raw SyntaxError ("Unexpected token '<'…") at the
+    // buyer (owner report 2026-12-09). Treat it as the network drop it is.
+    const json = await res.json().catch(() => null);
+    if (!json) throw Error(T('cart.errNetwork'));
     if (!res.ok) throw Error(I18N.apiError(json, 'cart.errCreate'));
     sessionStorage.setItem(window.OrderClient.storageKey, JSON.stringify({ id: json.order.id, token: json.accessToken }));
     checkoutKey = null;
@@ -387,7 +392,8 @@ async function checkOrder(id, token, quiet = false) {
   try {
     const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, { headers: { 'x-order-token': token } });
     if (!res.ok && !res.status) throw Error(T('order.errOffline'));
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
+    if (!data) throw Error(T('order.errOffline'));
     if (!res.ok) throw Error(I18N.apiError(data, 'order.errStatus'));
     const wasPaid = lastOrder && lastOrder.status === 'paid';
     lastOrder = data.order;
