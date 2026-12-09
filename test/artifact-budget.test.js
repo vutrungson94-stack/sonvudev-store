@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { measureArtifactBytes, checkArtifactBudget } from '../scripts/lib/artifact.mjs';
+import { measureArtifactBytes, checkArtifactBudget, computeShippedBudgetKB, SHIPPED_BUDGET_FORMULA } from '../scripts/lib/artifact.mjs';
 
 // The budget must read bytes from disk. A test that hardcodes "within budget"
 // would be the self-certifying metric this repo forbids.
@@ -45,6 +45,42 @@ test('budget violation names the group and the limit', () => {
   assert.equal(result.violations.length, 1);
   assert.equal(result.violations[0].key, 'releaseTrackedKB');
   assert.equal(result.violations[0].actualKB, 25000);
+});
+
+// The shipped-assets limit used to be a hand-raised constant (5000 -> 5850
+// across three days of content additions). It is now computed from the
+// catalogue inventory: shell + og covers (every product + the shop-wide
+// card) + square covers (paid only) + blog media per post, each at the
+// allowance calibrated from the measured inventory (see the formula comment
+// in lib/artifact.mjs). Adding the next product must raise the budget by
+// exactly its allowances — and nothing else may move it.
+test('shipped budget is computed from the catalogue inventory, not a constant', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sonvudev-budget-'));
+  test.after(() => fs.rm(root, { recursive: true, force: true }));
+  await fs.mkdir(path.join(root, 'data'), { recursive: true });
+  await fs.mkdir(path.join(root, 'src', 'blog-posts'), { recursive: true });
+  await fs.writeFile(path.join(root, 'data', 'products.json'), JSON.stringify([
+    { slug: 'paid-a', price: 100000 },
+    { slug: 'paid-b', price: 50000 },
+    { slug: 'free-c', price: 0, free: true },
+  ]));
+  await fs.writeFile(path.join(root, 'src', 'blog-posts', 'one.json'), '{}');
+  await fs.writeFile(path.join(root, 'src', 'blog-posts', 'two.json'), '{}');
+
+  const budget = await computeShippedBudgetKB(root);
+  const f = SHIPPED_BUDGET_FORMULA;
+  assert.deepEqual(budget.counts, { products: 3, paid: 2, ogCovers: 4, blogPosts: 2 });
+  assert.equal(budget.parts.shellKB, f.shellKB);
+  assert.equal(budget.parts.ogKB, 4 * f.ogCoverKB, 'og covers = mọi sản phẩm + bìa shop-wide');
+  assert.equal(budget.parts.squareKB, 2 * f.squareCoverKB, 'bìa vuông chỉ cho sản phẩm trả phí');
+  assert.equal(budget.parts.blogMediaKB, 2 * f.blogMediaPerPostKB);
+  assert.equal(budget.totalKB, f.shellKB + 4 * f.ogCoverKB + 2 * f.squareCoverKB + 2 * f.blogMediaPerPostKB);
+});
+
+test('shipped budget fails loudly without a readable catalogue', async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'sonvudev-budget-'));
+  test.after(() => fs.rm(root, { recursive: true, force: true }));
+  await assert.rejects(() => computeShippedBudgetKB(root), /ENOENT|not a product array/);
 });
 
 test('all groups within budget passes', () => {

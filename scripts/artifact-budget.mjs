@@ -10,7 +10,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCapacity, isPaid, lockProvider } from './lib/capacity.mjs';
-import { measureArtifactBytes, checkArtifactBudget } from './lib/artifact.mjs';
+import { measureArtifactBytes, checkArtifactBudget, computeShippedBudgetKB } from './lib/artifact.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const capacity = await loadCapacity(root);
@@ -24,7 +24,20 @@ if (process.argv.includes('--capacity')) {
 }
 
 const measured = await measureArtifactBytes(root);
-const result = checkArtifactBudget(measured, capacity.artifactBudgetKB);
+// The shipped-assets limit is computed from the catalogue inventory (see
+// SHIPPED_BUDGET_FORMULA in lib/artifact.mjs), not read from config: a new
+// product or blog post carries its allowance with it, so the ceiling scales
+// with the catalogue instead of being hand-raised after the fact.
+const shippedFormula = await computeShippedBudgetKB(root);
+const budget = { ...capacity.artifactBudgetKB, shippedAssetsKB: shippedFormula.totalKB };
+const result = checkArtifactBudget(measured, budget);
+console.log(
+  `[artifact] shipped budget formula: shell ${shippedFormula.parts.shellKB}`
+  + ` + og ${shippedFormula.counts.ogCovers}×${shippedFormula.allowances.ogCoverKB}`
+  + ` + square ${shippedFormula.counts.paid}×${shippedFormula.allowances.squareCoverKB}`
+  + ` + blog ${shippedFormula.counts.blogPosts}×${shippedFormula.allowances.blogMediaPerPostKB}`
+  + ` = ${shippedFormula.totalKB} KiB (${shippedFormula.counts.products} products, ${shippedFormula.counts.paid} paid)`,
+);
 
 console.log(
   `[artifact] release ${measured.releaseTrackedKB} KiB (${measured.releaseFiles} files), `

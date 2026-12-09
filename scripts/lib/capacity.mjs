@@ -27,27 +27,13 @@ export const DEFAULT_CAPACITY = Object.freeze({
   artifactBudgetKB: Object.freeze({
     releaseTrackedKB: 3072,
     lighthouseJsonTrackedKB: 1024,
-    // 5250 since 2026-12-07: the square 1200x1200 GMC covers for paid
-    // products (~68 KiB each) pushed shipped assets past the old 5000, which
-    // had only ~311 KiB of headroom when it was set. Deliberate re-baseline,
-    // recorded in docs/CHANGE-PLAN-2026-12-07-GMC-QUALITY.md — not a silent
-    // widening to make a gate pass.
-    // 5450 since 2026-12-08: two WebP terminal recordings (860px, q80,
-    // 134 KiB total after optimization from 411 KiB of single-frame GIFs)
-    // embedded in the .NET SDK install guide. They are lazy-loaded content
-    // images with reserved dimensions, not render assets, but they ship in
-    // public/ like every other blog image, so the measured total is
-    // ~5309 KiB against this limit. Recorded here rather than squeezed to
-    // an illegible size to fit the old number.
-    // 5750 since 2026-12-09: three animated GIF captures (389 KiB total,
-    // 1043px wide) embedded in the SolidWorks batch-export guide. They are
-    // lazy-loaded content images with reserved dimensions, not render
-    // assets; measured total 5720.1 KiB against this limit. Recorded
-    // rather than squeezed illegible, same as the lines above.
-    // 5850 later on 2026-12-09: two YouTube facade thumbnails (22 KiB) for
-    // the SolidWorks guide videos left only ~4 KiB of headroom at 5750
-    // (clean-tree measurement 5745.7 KiB). Recorded, same pattern as above.
-    shippedAssetsKB: 5850,
+    // shippedAssetsKB is deliberately NOT here: since 2026-12-09 it is
+    // computed from the catalogue inventory (see SHIPPED_BUDGET_FORMULA in
+    // lib/artifact.mjs) instead of a hand-raised ceiling (5000 -> 5250 ->
+    // 5450 -> 5750 -> 5850 across 2026-12-07..09, each a recorded
+    // re-baseline). A config entry under this key is still honoured by
+    // loadCapacity's generic validation, but artifact-budget.mjs always
+    // overrides it with the formula value.
   }),
 });
 
