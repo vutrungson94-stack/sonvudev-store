@@ -158,10 +158,12 @@ const TEMPLATES = {
     const blocks = c.isVi
       ? [
           `Mở ${c.lookupUrl} và nhập mã đơn <b>${c.id}</b> cùng email này để tải sản phẩm. Liên kết tải có thời hạn ngắn, nhưng bạn luôn có thể tạo lại.`,
+          `Sau khi dùng thử vài ngày, nếu muốn chia sẻ trải nghiệm, bạn có thể viết cảm nhận ngay trên trang tra cứu đơn — trải nghiệm tốt hay chưa tốt đều giúp SonVuDev sửa và hoàn thiện sản phẩm. Gặp lỗi khi dùng, cứ email cho chúng tôi trước để được hỗ trợ khắc phục.`,
           `Cần trợ giúp: ${c.support}.`,
         ]
       : [
           `Go to ${c.lookupUrl} with order ${c.id} and this email to download. Download links are short lived, but you can always generate a new one.`,
+          `After trying it for a few days, you can share your experience in the review box on the order lookup page — honest feedback, good or bad, helps SonVuDev fix and improve the product. If you hit a fault, email us first so we can help fix it.`,
           `Need help? ${c.support}.`,
         ];
     return { subject, heading, lines, blocks };
@@ -408,6 +410,7 @@ export async function notifyNurture(lead, step, ctx = {}) {
           lines: [
             `Cảm ơn bạn đã tải ${productName}. Mẹo nhỏ: chạy thử trên thư mục hoặc dữ liệu mẫu trước khi dùng cho công việc thật, và đọc file README đi kèm bản tải.`,
             ...(guideUrl ? [`Hướng dẫn đầy đủ: ${guideUrl}`] : []),
+            "Dù trải nghiệm tốt hay còn vướng, một dòng phản hồi thật của bạn (kèm phiên bản Windows hoặc phần mềm bạn đang dùng) đều giúp bản sau tốt hơn — cứ trả lời email này.",
             "Trả lời email này nếu bạn gặp vướng mắc khi dùng thử.",
           ],
         }
@@ -416,6 +419,7 @@ export async function notifyNurture(lead, step, ctx = {}) {
           lines: [
             `Thanks for downloading ${productName}. A quick tip: try it on a sample folder or spare data first, and read the README that ships with the download.`,
             ...(guideUrl ? [`The full guide: ${guideUrl}`] : []),
+            "Good experience or rough edges — one honest line about how it went on your machine (with your Windows or app version) helps the next release, so just reply to this email.",
             "Reply to this email if you get stuck trying it out.",
           ],
         },

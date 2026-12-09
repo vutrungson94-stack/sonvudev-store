@@ -58,6 +58,7 @@ test('notifyNurture bước 1 tiếng Việt chứa link hướng dẫn và ghi 
   const body = await fs.readFile(path.join(outboxPath, hit), 'utf8');
   assert.ok(body.includes('Spark Capacity Tester'), 'thư nhắc tên công cụ đã tải');
   assert.ok(body.includes('https://shop.example/blog/kiem-tra-dung-luong-usb'), 'thư chứa link hướng dẫn');
+  assert.ok(body.includes('phản hồi thật'), 'bước 1 mời phản hồi thật cho mọi trải nghiệm, không phân luồng theo mức hài lòng');
 });
 
 test('notifyNurture bước 2 tiếng Anh giới thiệu sản phẩm trả phí liên quan, không bịa giảm giá', async () => {

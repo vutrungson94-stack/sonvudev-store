@@ -82,6 +82,8 @@ test('khoá chống gửi trùng ở phía Resend, khoá theo mã đơn và lo�
   assert.ok(first.includes('SVD-MAIL03'));
   await notifyOrder(order({ id: 'SVD-MAIL03' }), 'paid', 'paid:2');
   assert.notEqual(sent[1].headers['Idempotency-Key'], first, 'hai lần thu tiền khác phải có khoá khác');
+  assert.match(sent[0].body.text, /cảm nhận|share your experience/i, 'thư paid mời viết cảm nhận trên trang tra cứu đơn');
+  assert.doesNotMatch(sent[0].body.text, /THANKYOU|mã giảm giá|discount code/i, 'không bịa mã giảm giá đổi lấy đánh giá');
 });
 
 test('gửi lại cùng một thư sau khi phản hồi rơi thì không thành công hai lần', async () => {
