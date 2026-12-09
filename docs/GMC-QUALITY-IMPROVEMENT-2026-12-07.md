@@ -78,7 +78,9 @@ Mục "Tỷ lệ từ chối chương trình khuyến mãi" chỉ liên quan khi
 
 Ảnh chụp GMC ngày 09/12/2026: thẻ "Chất lượng của hàng" báo **Úc, Canada, Vương quốc Anh** ở trạng thái "Thiếu tín hiệu" kèm nút "Khắc phục". Nguyên nhân đã kiểm chứng trong code trước đợt sửa này: feed chỉ khai shipping cho VN+AU (và AU bằng VND), JSON-LD chỉ nêu VN ở `shippingDestination`/`applicableCountry`, trong khi Google bắt buộc khai phí vận chuyển cho Úc, Canada, Anh, Mỹ (answer/12471847 — hàng số tải xuống khai 0 bằng tiền tệ của nước đích).
 
-Quyết định chủ shop 09/12/2026: **bán cả AU, CA, GB, US** (giao số tức thì toàn cầu, PayPal quốc tế). Đã làm bằng code (deploy + GMC Fetch lại feed là có hiệu lực): ô `shipping` trong feed khai 0 cho VN/AU/CA/GB/US bằng VND/AUD/CAD/GBP/USD tại nguồn duy nhất `SERVED_COUNTRY_CURRENCIES` trong `src/pages.js`; schema nêu cả 5 nước ở `shippingDestination` và `applicableCountry` của return policy 30 ngày/miễn phí.
+Quyết định chủ shop 09/12/2026: **bán cả AU, CA, GB, US** (giao số tức thì toàn cầu, PayPal quốc tế). Đã làm bằng code (deploy + GMC Fetch lại feed là có hiệu lực): ô `shipping` trong feed khai 0 cho VN/AU/CA/GB/US tại nguồn duy nhất `SERVED_COUNTRIES` trong `src/pages.js`; schema nêu cả 5 nước ở `shippingDestination` và `applicableCountry` của return policy 30 ngày/miễn phí.
+
+**Đính chính cùng ngày 09/12 — một tiền tệ duy nhất cho mỗi sản phẩm:** bản đầu của đợt này khai mỗi nước bằng tiền tệ của nước đó (AUD/CAD/GBP/USD) và GMC đã **từ chối phê duyệt cả 5 sản phẩm** với lỗi "Đơn vị tiền tệ không nhất quán": GMC chỉ cho **một** đơn vị tiền tệ trên mỗi sản phẩm cho mọi thuộc tính liên quan đến giá (`price`, shipping…), kể cả khi mọi giá trị đều bằng 0. Đã sửa ngay trong ngày: mọi mục shipping đều bằng **VND** (đơn vị tiền của `price`). Hệ quả: tín hiệu quốc gia do nước đích (`country:`) đảm nhiệm, còn cấu hình shipping service ở cấp tài khoản trong GMC cũng phải dùng một tiền tệ duy nhất với giá bán — khai 0đ VND cho cả 5 nước là khớp cả feed lẫn tài khoản.
 
 Chủ sở hữu cần làm trong Merchant Center để tín hiệu khớp hoàn toàn (code không bấm thay được):
 

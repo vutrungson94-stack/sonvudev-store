@@ -866,21 +866,23 @@ const productSchema = (product, lang = "vi") => ({
 // feed shipping cell, the schema destinations and the return policy so the
 // three cannot drift apart. It grew from VN (+AU in the feed only) on
 // 2026-12-09 when Merchant Center's store-quality card flagged AU/CA/GB as
-// "missing signals": Google requires a shipping cost (0 for downloads, in the
-// target country's currency — answer/12471847) for Shopping ads/free listings
-// in AU, CA, GB and US, and the shop decided to declare them rather than stop
-// targeting them (instant download delivery is worldwide; payment is PayPal
+// "missing signals": Google requires a declared shipping cost (0 for
+// downloads — answer/12471847) for Shopping ads/free listings in AU, CA, GB
+// and US, and the shop decided to declare them rather than stop targeting
+// them (instant download delivery is worldwide; payment is PayPal
 // international). The account-level GMC shipping service and returns policy
 // must name the same countries — checklist in
 // docs/GMC-QUALITY-IMPROVEMENT-2026-12-07.md, section 8.
-const SERVED_COUNTRY_CURRENCIES = [
-  ["VN", "VND"],
-  ["AU", "AUD"],
-  ["CA", "CAD"],
-  ["GB", "GBP"],
-  ["US", "USD"],
-];
-const SERVED_COUNTRIES = SERVED_COUNTRY_CURRENCIES.map(([country]) => country);
+//
+// CURRENCIES ARE NOT PER-COUNTRY HERE, deliberately: the first version of
+// this list declared each country's shipping in its local currency (AUD,
+// CAD, GBP, USD) and GMC disapproved ALL FIVE items the same day with
+// "Đơn vị tiền tệ không nhất quán" (inconsistent currency units) — one item
+// may use only ONE currency across every price-related attribute, price
+// included, even when every shipping value is 0. The shelf price is VND, so
+// every shipping entry is VND too; the country sub-attribute is the signal
+// that matters, the amount is zero in any currency.
+const SERVED_COUNTRIES = ["VN", "AU", "CA", "GB", "US"];
 
 const merchantReturnPolicy = () => {
     const policy = {
@@ -3189,19 +3191,21 @@ export function renderMerchantFeed(products) {
     const price = `${Number(product.price).toFixed(2)} ${currency}`;
     // Shipping for a download is exactly zero, and Google's attribute page
     // says to submit it as 0 through this attribute when the target country
-    // requires shipping costs (AU, CA, GB and US are among them), in the
-    // TARGET country's currency: "Include free shipping by submitting a value
-    // of 0 in the currency of your target country" (answer/12471847). The old
-    // cell declared AU in VND, which Google's store-quality signals did not
-    // count for Australia, and CA/GB had no cell at all — the "missing
-    // signals" flags of 2026-12-09. Named sub-attributes in the header, so
-    // the order here is ours to keep honest: country:price:min_handling:
-    // max_handling:min_transit:max_transit — all zero times are the instant
-    // download the JSON-LD deliveryTime already declares. One policy per
-    // served country rides in one cell, comma-separated, as Google's
-    // override example shows; the country list is SERVED_COUNTRY_CURRENCIES,
-    // shared with the schema destinations above.
-    const shipping = SERVED_COUNTRY_CURRENCIES.map(([country, countryCurrency]) => `${country}:0.00 ${countryCurrency}:0:0:0:0`).join(",");
+    // requires shipping costs (AU, CA, GB and US are among them;
+    // answer/12471847). Named sub-attributes in the header, so the order here
+    // is ours to keep honest: country:price:min_handling:max_handling:
+    // min_transit:max_transit — all zero times are the instant download the
+    // JSON-LD deliveryTime already declares. One policy per served country
+    // rides in one cell, comma-separated, as Google's override example shows;
+    // the country list is SERVED_COUNTRIES, shared with the schema
+    // destinations above.
+    //
+    // EVERY entry uses the product's own currency (`currency`, the price
+    // currency above): GMC allows only one currency per item across all
+    // price-related attributes, and declaring the local currencies here
+    // (AUD/CAD/GBP/USD) disapproved every item on 2026-12-09 with
+    // "Đơn vị tiền tệ không nhất quán" — see SERVED_COUNTRIES.
+    const shipping = SERVED_COUNTRIES.map((country) => `${country}:0.00 ${currency}:0:0:0:0`).join(",");
     const mpn = String(product.id || product.slug);
 
     return [

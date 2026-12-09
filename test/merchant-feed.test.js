@@ -58,8 +58,8 @@ try {
     assert.ok(shipIdx > 0 && addIdx > 0 && imgIdx > 0);
     for (const line of lines.slice(1)) {
       const cols = line.split('\t');
-      assert.equal(cols[shipIdx], 'VN:0.00 VND:0:0:0:0,AU:0.00 AUD:0:0:0:0,CA:0.00 CAD:0:0:0:0,GB:0.00 GBP:0:0:0:0,US:0.00 USD:0:0:0:0',
-        'giao hàng số: 0, xử lý/vận chuyển 0 ngày, cho cả 5 thị trường phục vụ — mỗi nước bằng tiền tệ của nước đó (answer/12471847); cell cũ khai AU bằng VND và thiếu CA/GB là nguyên nhân thẻ "Thiếu tín hiệu" 09/12');
+      assert.equal(cols[shipIdx], 'VN:0.00 VND:0:0:0:0,AU:0.00 VND:0:0:0:0,CA:0.00 VND:0:0:0:0,GB:0.00 VND:0:0:0:0,US:0.00 VND:0:0:0:0',
+        'giao hàng số: 0, xử lý/vận chuyển 0 ngày, cho cả 5 thị trường phục vụ — tất cả bằng VND, tiền tệ của price: GMC chỉ cho MỘT đơn vị tiền tệ trên mỗi sản phẩm cho mọi thuộc tính giá, khai nhiều tiền tệ (AUD/CAD/GBP/USD) đã làm cả 5 item bị "Không được phê duyệt" ngày 09/12');
       assert.match(cols[imgIdx], /\/img\/products\/[a-z0-9-]+\.png$/,
         'ảnh chính là cover vuông 1200x1200 độ phân giải cao, không phải /og/ 1200x630');
       assert.match(cols[addIdx], /\/og\/[a-z0-9-]+\.png$/,

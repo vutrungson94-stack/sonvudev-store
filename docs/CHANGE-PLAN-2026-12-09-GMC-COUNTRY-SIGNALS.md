@@ -1,6 +1,11 @@
 # Change plan — GMC store-quality country signals (AU/CA/GB/US)
 
-rev: 1
+rev: 2 — same-day correction: per-country currencies in the shipping cell
+(AUD/CAD/GBP/USD) made GMC disapprove all five items with "Đơn vị tiền tệ
+không nhất quán" (one currency per item across all price attributes).
+All shipping entries now use the product price currency (VND); the country
+list and schema destinations are unchanged. Tests updated after
+demonstrating the two exact-string failures against the corrected code.
 
 task: "Declare free instant-download shipping and the 30-day return policy for
 AU, CA, GB and US (in each country's own currency in the feed) so Merchant
