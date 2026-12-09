@@ -433,7 +433,7 @@
     ],
     "requirements": "Windows 10/11 64-bit và SOLIDWORKS x64; phát triển và kiểm thử trên SOLIDWORKS 2024 — các phiên bản khác cần kiểm tra lại trước khi dùng. Giữ đường dẫn thư mục ngắn (giới hạn 260 ký tự của Windows) và đừng mở/đóng tệp trong lúc macro đang chạy.",
     "status": "active",
-    "fileKey": "products/solidworks-save-as-files/1.0.0/1796801906560-SaveAsFiles-Auto-SolidWorks-x64.zip",
+    "fileKey": "products/solidworks-save-as-files/1.0.0/1796801996944-SaveAsFiles-Auto-SolidWorks-x64.zip",
     "featured": false,
     "nameEn": "Save As Files Auto for SolidWorks",
     "shortDescriptionEn": "Batch-convert SolidWorks files to STEP, PDF and DWG: pick a folder, tick the groups to convert, and the macro opens each file — assemblies included, even lightweight ones — exports into dedicated subfolders and reports every failure by name.",
@@ -455,6 +455,6 @@
     "seoTitleEn": "Save As Files Auto — Batch Export STEP, PDF, DWG from SolidWorks | SonVuDev",
     "seoDescriptionEn": "SolidWorks macro that batch-converts drawings to PDF/DWG and parts and assemblies to STEP. Forces assemblies fully resolved, verifies every output file and reports failures per file.",
     "disclaimer": "SonVuDev là nhà phát triển độc lập. Sản phẩm không liên kết với, không được bảo trợ, tài trợ hoặc xác nhận bởi Dassault Systèmes. SOLIDWORKS là nhãn hiệu của Dassault Systèmes hoặc các chi nhánh của hãng tại Hoa Kỳ và các quốc gia khác.",
-    "fileSize": 164977
+    "fileSize": 165148
   }
 ]
