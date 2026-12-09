@@ -44,7 +44,10 @@ export const DEFAULT_CAPACITY = Object.freeze({
     // lazy-loaded content images with reserved dimensions, not render
     // assets; measured total 5720.1 KiB against this limit. Recorded
     // rather than squeezed illegible, same as the lines above.
-    shippedAssetsKB: 5750,
+    // 5850 later on 2026-12-09: two YouTube facade thumbnails (22 KiB) for
+    // the SolidWorks guide videos left only ~4 KiB of headroom at 5750
+    // (clean-tree measurement 5745.7 KiB). Recorded, same pattern as above.
+    shippedAssetsKB: 5850,
   }),
 });
 
