@@ -127,7 +127,10 @@ async function main() {
   }
   console.log(`R2 OK   : ${key} (${bytes(head.ContentLength)})`);
 
-  const patch = { file_key: key, status: "active", version, updated_at: new Date().toISOString() };
+  // file_size rides along: without it the row keeps the previous release's
+  // size (or 0 for a first publish) and every size display — admin list,
+  // product page — understates or omits the download.
+  const patch = { file_key: key, file_size: stat.size, status: "active", version, updated_at: new Date().toISOString() };
   const [updated] = await supabase(`products?id=eq.${encodeURIComponent(product.id)}`, {
     method: "PATCH",
     body: JSON.stringify(patch),

@@ -172,6 +172,7 @@ const JSON_TO_API_FIELDS = [
   "requirements",
   "requirementsEn",
   "fileKey",
+  "fileSize",
   "seoTitle",
   "seoDescription",
   "seoTitleEn",
