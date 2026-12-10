@@ -290,6 +290,24 @@ function localized(p) {
 }
 
 
+const __svdRecordedSearches = new Set();
+function recordSiteSearch(detail) {
+  try {
+    const term = String((detail && detail.term) || '').trim();
+    if (term.length < 3) return;
+    const lang = (detail && detail.lang) || currentLang();
+    const key = `${lang}|${term.toLowerCase()}`;
+    if (__svdRecordedSearches.has(key)) return;
+    __svdRecordedSearches.add(key);
+    const payload = JSON.stringify({ q: term, lang, results: Number(detail && detail.results) || 0 });
+    if (window.navigator && window.navigator.sendBeacon) {
+      window.navigator.sendBeacon('/api/search-query', new Blob([payload], { type: 'application/json' }));
+    } else if (window.fetch) {
+      window.fetch('/api/search-query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
+    }
+  } catch (_) { /* demand recording is optional */ }
+}
+
 function emitSearchEvent(detail) {
   try {
     var payload = Object.assign({}, detail, {
@@ -299,6 +317,7 @@ function emitSearchEvent(detail) {
     });
     window.dispatchEvent(new CustomEvent('sonvudev:search', { detail: payload }));
     if (Array.isArray(window.dataLayer)) window.dataLayer.push(Object.assign({ event: 'site_search' }, payload));
+    recordSiteSearch(detail);
     if (typeof window.gtag === 'function') window.gtag('event', 'search', { search_term: payload.search_term, results: payload.results, page_path: payload.page_path, site_filter: payload.filter, site_lang: payload.lang });
   } catch (_) { /* analytics is optional */ }
 }

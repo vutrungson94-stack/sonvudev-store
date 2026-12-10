@@ -37,7 +37,7 @@ export function stripSensitive(value) {
  * Deterministic snapshot documents for the three mirrored collections.
  * Pure (clock injected) so tests can pin the shape without a database.
  */
-export function buildSnapshotDocs({ orders = [], leads = [], products = [] } = {}, snapshotAt = new Date().toISOString()) {
+export function buildSnapshotDocs({ orders = [], leads = [], products = [], searches = [] } = {}, snapshotAt = new Date().toISOString()) {
   const base = { snapshotAt, source: "supabase" };
   return {
     orders: orders.map((order) => ({
@@ -65,6 +65,15 @@ export function buildSnapshotDocs({ orders = [], leads = [], products = [] } = {
       sourceId: String(product.slug || product.id),
       data: stripSensitive(product),
     })),
+    searches: searches
+      .filter((row) => row && row.q_norm)
+      .map((row) => ({
+        _id: `search:${row.q_norm}|${row.lang || "vi"}|${row.created_at || ""}`,
+        ...base,
+        kind: "site_search",
+        sourceId: `${row.q_norm}|${row.lang || "vi"}`,
+        data: stripSensitive(row),
+      })),
   };
 }
 
@@ -90,8 +99,15 @@ async function main() {
     fetchAll("free_leads"),
     listProducts({ includeDrafts: true }),
   ]);
-  const docs = buildSnapshotDocs({ orders, leads, products });
-  console.log(`[mongo-backup] nguồn: orders=${docs.orders.length} leads=${docs.leads.length} products=${docs.products.length}`);
+  // Optional pre-migration: the table may not exist on the first deploy.
+  let searches = [];
+  try {
+    searches = await fetchAll("site_search_queries");
+  } catch (error) {
+    console.warn(`[mongo-backup] chưa lấy được site_search_queries (đã migrate?): ${String(error?.message || error).slice(0, 160)}`);
+  }
+  const docs = buildSnapshotDocs({ orders, leads, products, searches });
+  console.log(`[mongo-backup] nguồn: orders=${docs.orders.length} leads=${docs.leads.length} products=${docs.products.length} searches=${docs.searches.length}`);
   if (dryRun) {
     console.log("[mongo-backup] DRY-RUN: không ghi gì lên MongoDB.");
     return;
@@ -111,6 +127,7 @@ async function main() {
       ["backup_orders", docs.orders],
       ["backup_free_leads", docs.leads],
       ["backup_products", docs.products],
+      ["backup_search_queries", docs.searches],
     ];
     for (const [collection, items] of plan) {
       if (!items.length) { console.log(`[mongo-backup] ${collection}: 0 document, bỏ qua`); continue; }

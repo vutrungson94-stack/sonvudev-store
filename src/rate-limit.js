@@ -128,3 +128,6 @@ export async function freeDownloadThrottled(req, email) {
   return await tooMany(`free-ip:${ipOf(req)}`, env.freeDownload.ipLimit)
     || (Boolean(email) && await tooMany(`free-email:${email}`, env.freeDownload.emailLimit));
 }
+// Search-demand beacon: generous enough for real typing (the client already
+// dedupes per term), tight enough that the table cannot be flooded.
+export const searchQueryThrottled = (req) => tooMany(`search-ip:${ipOf(req)}`, 60);

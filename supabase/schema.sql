@@ -97,6 +97,22 @@ alter table public.free_leads add column if not exists product_slug text;
 alter table public.free_leads add column if not exists nurture_step integer not null default 0;
 alter table public.free_leads add column if not exists nurture_updated_at timestamptz not null default now();
 
+-- On-site search demand (docs/CHANGE-PLAN-2026-12-10-SEARCH-DEMAND.md):
+-- one row per recorded search event, aggregated later by the report script.
+-- Query text only — no IP, no account id; the ingest path drops anything
+-- containing '@' or a URL before it lands here.
+create table if not exists public.site_search_queries (
+  q_norm text not null,
+  lang text not null default 'vi',
+  results integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists site_search_queries_created_at_idx on public.site_search_queries(created_at desc);
+create index if not exists site_search_queries_q_idx on public.site_search_queries(q_norm, lang);
+
+alter table public.site_search_queries enable row level security;
+
 -- These two were sitting inside the create table block above, where Postgres was
 -- still reading column definitions and gave up at the word "table". A constraint
 -- can only be attached after the table it belongs to has been closed.

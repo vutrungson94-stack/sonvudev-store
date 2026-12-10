@@ -28,7 +28,8 @@ import { vndPerUsd } from "./rates.js";
 import { createReview, listReviewsForProduct, reviewLimits } from "./reviews.js";
 import { refuse } from "./refuse.js";
 import { renderRobotsTxt } from "./robots.js";
-import { adminThrottled, downloadThrottled, healthThrottled, tooManyAttempts, checkoutThrottled, freeDownloadThrottled } from "./rate-limit.js";
+import { adminThrottled, downloadThrottled, healthThrottled, tooManyAttempts, checkoutThrottled, freeDownloadThrottled, searchQueryThrottled } from "./rate-limit.js";
+import { recordSearchQuery } from "./search-queries.mjs";
 import { isTranslationConfigured as tIsConfigured, translateText, translateMissingKeys } from "./translate-service.mjs";
 import { LOCALE_CODES, DEFAULT_LOCALE, FALLBACK_LOCALE, normalizeLocale, isSupportedLocale } from "./i18n-registry.mjs";
 import { adminEntries, matchAdminToken } from "./admin-auth.js";
@@ -1681,6 +1682,23 @@ app.post("/api/quality", json, async (_req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json(refuse("api.err.internal"));
+  }
+});
+
+// Search-demand beacon (docs/CHANGE-PLAN-2026-12-10-SEARCH-DEMAND.md): the
+// client fires once per distinct term per session and never reads the body,
+// so recorded, invalid and store-failed all answer 204 — only the throttle
+// answers 429.
+app.post("/api/search-query", json, async (req, res) => {
+  try {
+    if (await searchQueryThrottled(req)) {
+      return res.status(429).json(refuse("api.err.rateLimited", "Quá nhiều yêu cầu. Vui lòng thử lại sau.", 429));
+    }
+    await recordSearchQuery(req.body || {});
+    return res.status(204).end();
+  } catch (error) {
+    console.error(error);
+    return res.status(204).end();
   }
 });
 
