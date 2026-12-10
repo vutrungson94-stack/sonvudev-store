@@ -214,7 +214,7 @@ test('bam Luu SEO that thi nut khoa lai va form bao "Đã lưu"', async () => {
   const typed = build('Tieu de cu', 'Mo ta cu');
   box.countSeo(typed.form);
   typed.form.elements.seoTitle.value = 'Bật macro Excel không cần chỉnh tay';
-  typed.form.elements.seoDescription.value = 'Tu them thu muc tin cay, co cach hoan tac.';
+  typed.form.elements.seoDescription.value = 'Tự thêm thư mục tin cậy, có cách hoàn tác.';
   box.countSeo(typed.form);
   assert.equal(typed.button.disabled, false, 'đã sửa thì nút phải sáng để bấm được');
 

@@ -164,12 +164,15 @@ test('CSP chặn script inline, và không trang nào còn script inline', async
 
   // The check that actually caught the bug: an executable inline script is refused
   // by the browser, so one on a page means that page is missing something.
-  const inline = [...body.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/g)];
+  // JSON data blocks (ld+json, and the homepage guide index as application/json)
+  // are exempt on purpose: they are never executed and script-src does not
+  // govern them — the scan below matches executable inline scripts only.
+  const inline = [...body.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/(ld\+)?json)[^>]*>/g)];
   for (const match of inline) assert.fail(`trang chủ có script inline, CSP sẽ chặn: ${match[0]}`);
 
   for (const url of [`/product/${product.slug}`, `/en/product/${product.slug}`, '/terms', '/privacy', '/refund', '/about', '/order', '/lookup', '/paypal-return.html']) {
     const target = await page(url);
-    const found = [...target.body.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/g)];
+    const found = [...target.body.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/(ld\+)?json)[^>]*>/g)];
     for (const match of found) assert.fail(`${url} có script inline, CSP sẽ chặn: ${match[0]}`);
   }
 
@@ -178,7 +181,7 @@ test('CSP chặn script inline, và không trang nào còn script inline', async
   const missing = await fetch(`${base}/khong-ton-tai`);
   const notFound = await missing.text();
   assert.equal(missing.status, 404);
-  for (const match of notFound.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/g)) {
+  for (const match of notFound.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/(ld\+)?json)[^>]*>/g)) {
     assert.fail(`404 có script inline, CSP sẽ chặn: ${match[0]}`);
   }
   assert.match(notFound, /<script[^>]*src="\/related\.js"/, '404 phải dùng loader ngoài');

@@ -73,8 +73,14 @@ function filterRow(nodes) {
 }
 
 async function boot({ lang = 'vi' } = {}) {
-  const { document, nodes } = createDom(['product-grid', 'product-count', 'product-search', 'product-modal', 'modal-content', 'toast', 'lang-toggle', 'announce', 'why', 'faq']);
+  const { document, nodes } = createDom(['product-grid', 'product-count', 'product-search', 'product-modal', 'modal-content', 'toast', 'lang-toggle', 'announce', 'why', 'faq', 'guide-index']);
   filterRow(nodes);
+  // The embedded guide index the server writes into the homepage; search
+  // reads it from the page, so the fixture rides along like the real one.
+  nodes.get('guide-index').textContent = JSON.stringify([
+    { slug: 'sua-loi-excel-macro', title: 'Cách sửa lỗi Excel bị chặn Macro', titleEn: 'Fix blocked Excel macros', desc: 'Mở khóa macro .xlsm bị chặn', descEn: 'Unblock blocked macros' },
+    { slug: 'kiem-tra-dung-luong-usb', title: 'Cách kiểm tra dung lượng thật của USB', titleEn: 'How to check real USB capacity', desc: 'USB giả dung lượng', descEn: 'Fake capacity check' },
+  ]);
   const fetchCalls = [];
   const fetch = async (url) => {
     fetchCalls.push(String(url));
@@ -226,6 +232,15 @@ test('gợi ý sản phẩm hiện khi gõ tìm kiếm', async () => {
   const items = document.body.querySelectorAll('.suggestion-item');
   assert.ok(items.length > 0, 'phải có ít nhất một gợi ý sản phẩm');
   assert.ok(items[0].dataset.id, 'gợi ý phải gắn id sản phẩm');
+});
+
+test('gõ cụm lỗi thì gợi ý cả bài hướng dẫn khớp', async () => {
+  const { nodes, document } = await boot();
+  type(nodes.get('product-search'), 'excel bi chan');
+  const items = Array.from(document.body.querySelectorAll('.suggestion-item'));
+  const guide = items.find((el) => String(el.attrs?.href || el.href || '').includes('/blog/sua-loi-excel-macro'));
+  assert.ok(guide, 'phải có gợi ý hướng dẫn cho cụm lỗi Excel bị chặn');
+  assert.ok(String(guide.innerHTML || '').includes('Cách sửa lỗi Excel'), 'gợi ý hiện tiêu đề hướng dẫn tiếng Việt');
 });
 
 test('không có kết quả thì gợi ý sản phẩm đầu tiên', async () => {

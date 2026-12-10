@@ -617,6 +617,13 @@ body.modal-open{overflow:hidden}#modal-content{display:flex;flex-direction:colum
 .feature-grid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
 .feature-grid li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 17px;font-size:13.5px;line-height:1.62;color:#41544c}
 .feature-grid li::before{content:'✓';color:var(--green);font-weight:700;margin-right:9px}
+.finder-section{padding:90px 0 10px}
+.finder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+.finder-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.finder-card h3{font:600 19px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.03em;margin:0 0 8px}
+.finder-card p{color:var(--muted);font-size:13px;line-height:1.65;margin:0}
+.finder-card p+p{margin-top:10px}
+.finder-card .text-link{font-size:13px}
 .free-products .feature-grid li{padding:12px 14px}
 .free-products .feature-grid li::before{margin-right:6px}
 .free-page h1~*{padding-left:20px}

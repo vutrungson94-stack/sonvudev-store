@@ -193,13 +193,17 @@ const guidePostFor = (slug) => (loadBlogPosts() || [])
   .filter((item) => item && (item.relatedProductSlug === slug || (Array.isArray(item.relatedProductSlugs) && item.relatedProductSlugs.includes(slug))))
   .sort((a, b) => new Date(a.published || a.modified || 0) - new Date(b.published || b.modified || 0))[0];
 
+const guideTitleFor = (post, lang = DEFAULT_LOCALE) => {
+  const titleField = { vi: "titleVi", en: "titleEn", de: "titleDe", es: "titleEs", fr: "titleFr", ja: "titleJa", "zh-CN": "titleZhCN" }[lang] || "titleEn";
+  return String(post?.[titleField] || post?.titleVi || post?.titleEn || "Hướng dẫn sử dụng").trim();
+};
+
 export const renderProductGuideLink = (product, lang = DEFAULT_LOCALE, homePrefix = "") => {
   const post = guidePostFor(product?.slug);
   if (!post) return "";
   const slug = String(post.slug || "").trim();
   if (!slug) return "";
-  const titleField = { vi: "titleVi", en: "titleEn", de: "titleDe", es: "titleEs", fr: "titleFr", ja: "titleJa", "zh-CN": "titleZhCN" }[lang] || "titleEn";
-  const title = String(post[titleField] || post.titleVi || post.titleEn || "Hướng dẫn sử dụng").trim();
+  const title = guideTitleFor(post, lang);
   const json = loadLocaleJson(lang);
   const label = String((json && json["product.seeGuide"]) || "Xem hướng dẫn kèm theo");
   const base = homePrefix ? `${homePrefix}/blog/` : "/blog/";
@@ -2293,6 +2297,111 @@ export const renderIndexFilters = (products, lang = DEFAULT_LOCALE) => {
     .join("");
   return `<button class="filter active" data-filter="all" data-i18n="products.all" data-vi="Tất cả" data-en="All">${esc(allWord)}</button>${buttons}`;
 };
+
+// ---------------------------------------------------------------------------
+// Homepage finder: "start from the job". Seven task phrasings mapped to
+// catalogue slugs; everything rendered (names, hrefs, guide titles) comes
+// from the live catalogue and the shipped posts, so a job whose product was
+// unpublished simply drops out instead of linking nowhere. Free editions go
+// through freeProductHref (the slug is load-bearing there, see
+// freeProductHref); paid ones are discovery links to the product page, never
+// /?buy= (docs/PURCHASE-LINK-RULES.md). Copy resolves locale json -> the
+// en/vi tables below, the same fallback order as the rest of the copy.
+// ---------------------------------------------------------------------------
+const FINDER_VI = {
+  "finder.eyebrow": "Bắt đầu từ việc bạn cần làm",
+  "finder.title": "Bạn cần làm gì hôm nay?",
+  "finder.subtitle": "Chọn việc của bạn — mỗi gợi ý dẫn tới đúng công cụ và bài hướng dẫn đi kèm.",
+  "finder.job.cleanup.title": "Máy đầy rác, chạy chậm",
+  "finder.job.cleanup.desc": "Dọn file tạm, cache trình duyệt và rác hệ thống — bắt đầu bằng bản miễn phí, mở khóa các mục dọn sâu khi cần.",
+  "finder.job.ram.title": "RAM báo đầy sau nhiều giờ làm việc",
+  "finder.job.ram.desc": "Giải phóng vùng nhớ Standby bị giữ lại và nén bộ nhớ sau phiên làm việc dài.",
+  "finder.job.usb.title": "Nghi USB hoặc thẻ nhớ giả dung lượng",
+  "finder.job.usb.desc": "Kiểm tra dung lượng thật của USB, thẻ nhớ và ổ cứng — kết quả PASS/FAIL kèm chứng nhận.",
+  "finder.job.excel.title": "Excel chặn macro trong file .xlsm",
+  "finder.job.excel.desc": "Thêm thư mục vào Trusted Locations để mở khóa macro, không cần quyền Administrator.",
+  "finder.job.vba.title": "Con lăn chuột không cuộn được trong VBA",
+  "finder.job.vba.desc": "Bật cuộn chuột cho ListBox, ComboBox, Frame và UserForm chỉ bằng một file module và hai dòng code.",
+  "finder.job.cad.title": "Xuất hàng loạt STEP, PDF, DWG từ SolidWorks",
+  "finder.job.cad.desc": "Macro tự mở từng tệp, ép nạp đủ assembly lightweight, xuất vào thư mục con và báo cáo lỗi theo từng tệp.",
+  "finder.job.dotnet.title": "Cài .NET SDK mà không có quyền Admin",
+  "finder.job.dotnet.desc": "Cài ở phạm vi người dùng: tự đặt DOTNET_ROOT và PATH, kiểm tra SHA-512, dọn SDK cũ.",
+};
+const FINDER_EN = {
+  "finder.eyebrow": "Start from the job you need done",
+  "finder.title": "What do you need to do today?",
+  "finder.subtitle": "Pick your job — each suggestion leads to the right tool and its matching guide.",
+  "finder.job.cleanup.title": "A cluttered, slow machine",
+  "finder.job.cleanup.desc": "Clean temp files, browser cache and system junk — start with the free edition, unlock the deep-clean tasks when you need them.",
+  "finder.job.ram.title": "RAM nearly full after long sessions",
+  "finder.job.ram.desc": "Free the standby memory Windows holds back and compress memory after long work sessions.",
+  "finder.job.usb.title": "Suspect a fake-capacity USB or card",
+  "finder.job.usb.desc": "Check the real capacity of USB sticks, cards and drives — a PASS/FAIL verdict with a certificate.",
+  "finder.job.excel.title": "Excel blocks macros in .xlsm files",
+  "finder.job.excel.desc": "Add the folder to Trusted Locations to unblock macros — no administrator rights needed.",
+  "finder.job.vba.title": "Mouse wheel does not scroll in VBA",
+  "finder.job.vba.desc": "Enable wheel scrolling for ListBox, ComboBox, Frame and UserForm with one module file and two lines.",
+  "finder.job.cad.title": "Batch-export STEP, PDF, DWG from SolidWorks",
+  "finder.job.cad.desc": "The macro opens each file itself, forces lightweight assemblies to load resolved, exports into subfolders and reports failures per file.",
+  "finder.job.dotnet.title": "Install the .NET SDK without admin rights",
+  "finder.job.dotnet.desc": "User-scope install: sets DOTNET_ROOT and PATH, verifies SHA-512 and prunes old SDKs.",
+};
+const FINDER_JOBS = [
+  { key: "cleanup", slug: "pc-cleanup-free" },
+  { key: "ram", slug: "ramcleaner-personal" },
+  { key: "usb", slug: "spark-capacity-tester-pro" },
+  { key: "excel", slug: "excel-trusted-locations-setup" },
+  { key: "vba", slug: "mousewheel-vba" },
+  { key: "cad", slug: "solidworks-save-as-files" },
+  { key: "dotnet", slug: "dotnet-sdk-portable-updater" },
+];
+
+export function renderFinderSection(products, lang = DEFAULT_LOCALE) {
+  const json = loadLocaleJson(lang);
+  const text = (key) => String(json?.[key] || (lang === "vi" ? FINDER_VI[key] : FINDER_EN[key]) || FINDER_EN[key] || FINDER_VI[key] || "");
+  const bySlug = new Map((products || []).filter(isSellable).map((p) => [p.slug, p]));
+  const prefix = lang === DEFAULT_LOCALE ? "" : `/${lang}`;
+  const cards = FINDER_JOBS.map((job) => {
+    const product = bySlug.get(job.slug);
+    if (!product) return "";
+    const shown = localize(product, lang);
+    const name = esc(String(shown.name || product.name || job.slug));
+    const href = isFreeProduct(product) ? freeProductHref(product.slug, lang) : absolute(productUrl(product.slug, lang));
+    const guide = guidePostFor(product.slug);
+    const guideHtml = guide?.slug
+      ? `<p><a class="text-link" href="${esc(absolute(`${prefix}/blog/${encodeURIComponent(guide.slug)}`))}">${esc(guideTitleFor(guide, lang))} <span>→</span></a></p>`
+      : "";
+    return `<article class="finder-card"><h3>${esc(text(`finder.job.${job.key}.title`))}</h3><p>${esc(text(`finder.job.${job.key}.desc`))}</p><p><a class="text-link" href="${esc(href)}">${name} <span>→</span></a></p>${guideHtml}</article>`;
+  }).filter(Boolean);
+  if (!cards.length) return "";
+  return `<div class="section-heading"><div><p class="eyebrow">${esc(text("finder.eyebrow"))}</p><h2>${esc(text("finder.title"))}</h2></div><p class="section-intro">${esc(text("finder.subtitle"))}</p></div><div class="finder-grid">${cards.join("")}</div>`;
+}
+
+/**
+ * Compact guide index embedded in the homepage for the search dropdown:
+ * slug + localized titles + vi/en descriptions of every shipped post.
+ * JSON inside a script tag, so `<` is escaped — a title can never close
+ * the tag early. The search chunk reads it once; no request is added.
+ */
+export function renderGuideIndexJson(lang = DEFAULT_LOCALE) {
+  // Locale-scoped on purpose: the index rides inside the localized homepage,
+  // so an /en/ page must not ship Vietnamese guide titles (the static-
+  // localized suite holds that line). Each entry carries the page language's
+  // title/description plus English, which is the second language the search
+  // box has always matched against.
+  const descField = { vi: "descriptionVi", en: "descriptionEn", de: "descriptionDe", es: "descriptionEs", fr: "descriptionFr", ja: "descriptionJa", "zh-CN": "descriptionZhCN" }[lang] || "descriptionEn";
+  const clean = (v) => String(v || "").replace(/\s+/g, " ").trim();
+  const entries = (loadBlogPosts() || [])
+    .filter((post) => post && post.slug)
+    .map((post) => ({
+      slug: post.slug,
+      title: guideTitleFor(post, lang),
+      titleEn: clean(post.titleEn || post.titleVi),
+      desc: clean(post[descField] || post.descriptionEn || post.descriptionVi),
+      descEn: clean(post.descriptionEn || post.descriptionVi),
+    }));
+  return JSON.stringify(entries).replace(/</g, "\\u003c");
+}
 
 /**
  * The three numbers under the hero, counted from the catalogue.

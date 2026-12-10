@@ -12,7 +12,7 @@ import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { createStripeCheckoutSession, verifyStripeSignature } from "./stripe.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
@@ -767,6 +767,10 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
       return `${open}<div data-stat="products"><strong><span id="stat-products">${stats.products}</span></strong><small data-i18n="stats.1">Sản phẩm đang bán</small></div><div data-stat="platforms"><strong><span id="stat-platforms">${stats.platforms}</span></strong><small data-i18n="stats.2">Nền tảng được hỗ trợ</small></div><div data-stat="releases"><strong><span id="stat-releases">${stats.releases}</span></strong><small data-i18n="stats.3">Bản phát hành đã xuất bản</small></div><div class="stats-note"><span class="spark">✦</span><p data-i18n="stats.note">Mỗi sản phẩm đều được làm ra để giải quyết một vấn đề thật.</p></div>${close}`;
     })
     .replace(/<!--catalog:start-->[\s\S]*?<!--catalog:end-->/, `<!--catalog:start-->${renderIndexGrid(products, lang)}<!--catalog:end-->`)
+    // Task finder + the guide index the search dropdown reads from the page
+    // itself (no request per keystroke — see public/search.js).
+    .replace(/<!--finder:start-->[\s\S]*?<!--finder:end-->/, `<!--finder:start-->${renderFinderSection(products, lang)}<!--finder:end-->`)
+    .replace(/<!--guide-index:start-->[\s\S]*?<!--guide-index:end-->/, `<!--guide-index:start-->${file === "index.html" ? renderGuideIndexJson(lang) : "[]"}<!--guide-index:end-->`)
     // The homepage blog grid used to be empty until public/app.js fetched
     // /blog.json. A crawler and a reader without JavaScript saw the heading and
     // no guide links, including the USB guide this site wants to rank. Render
