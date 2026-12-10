@@ -127,18 +127,20 @@ export async function fetchGeminiSuggestions({ apiKey, model, prompt, fetchImpl 
       // visible answer; at 64 a thinking model returns empty text (measured).
       generationConfig: { temperature: 0.2, maxOutputTokens: 2400 },
     }),
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(30000),
   };
   // The *-latest alias rides the newest stable Flash, which spikes into 503s
-  // under demand (measured 2026-12-10: flash-latest 503 twice while
-  // gemini-3.5-flash answered in 3.6s). Try the configured model twice with
-  // a pause, then fall back to gemini-3.5-flash; the caller fail-softs the
-  // whole AI section if every attempt fails.
+  // and long queues under demand (measured 2026-12-10: flash-latest 503
+  // twice and once >60s, while gemini-3.5-flash answered in 3.6s). Try the
+  // configured model twice with a pause, then fall back to gemini-3.5-flash
+  // once — short timeouts reach the fallback fast; the caller fail-softs
+  // the whole AI section if every attempt fails.
   const models = [...new Set([model, "gemini-3.5-flash"].filter(Boolean))];
   let lastError = null;
   for (const m of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    const maxAttempts = m === models[0] ? 2 : 1;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       try {
         const res = await fetchImpl(url, init);
         if (res.ok) {
@@ -152,7 +154,7 @@ export async function fetchGeminiSuggestions({ apiKey, model, prompt, fetchImpl 
       } catch (e) {
         lastError = e;
       }
-      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (attempt < maxAttempts - 1) await new Promise((resolve) => setTimeout(resolve, 2000));
     }
   }
   throw lastError || new Error("Gemini request failed");
