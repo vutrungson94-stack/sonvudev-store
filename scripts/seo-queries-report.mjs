@@ -63,7 +63,7 @@ function aggregate(rows) {
 function productTokenSets(products) {
   return (products || []).map((p) => ({
     slug: p.slug,
-    toks: new Set(tokenizeForMatch([p.slug, p.name, p.shortDescription, p.shortDescriptionEn, p.descriptionEn, p.category].filter(Boolean).join(" "))),
+    toks: new Set(tokenizeForMatch([p.slug, p.name, p.seoTitle, p.seoTitleEn, p.seoDescription, p.seoDescriptionEn, p.shortDescription, p.shortDescriptionEn, p.description, p.descriptionEn, p.category].filter(Boolean).join(" "))),
     distinctive: new Set([...tokenizeForMatch(p.slug), ...tokenizeForMatch(p.name)]),
   }));
 }
