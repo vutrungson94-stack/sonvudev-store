@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-09T15:48:52.214Z",
+  "generatedAt": "2026-12-10T17:33:34.404Z",
   "origin": "https://sonvudev.com",
   "samples": 3,
-  "hitRate": 0.917,
-  "hits": 11,
+  "hitRate": 0.667,
+  "hits": 8,
   "total": 12,
   "errors": 0,
   "steadyStateHitRate": 1,
@@ -16,24 +16,24 @@
       "path": "/",
       "readings": [
         {
-          "cache": "HIT",
-          "age": "11481",
+          "cache": "MISS",
+          "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a675280d0b21cd78-SEA",
+          "ray": "a67dfeb67863d245-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "11481",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a675280d9d24cd78-SEA",
+          "ray": "a67dfec02830d245-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "11481",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a675280dde49cd78-SEA",
+          "ray": "a67dfec089d4d245-SEA",
           "status": 200
         }
       ]
@@ -42,24 +42,24 @@
       "path": "/en/",
       "readings": [
         {
-          "cache": "HIT",
-          "age": "11477",
+          "cache": "DYNAMIC",
+          "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a675280e2f65cd78-SEA",
+          "ray": "a67dfec0db3dd245-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "11477",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a675280e88d4cd78-SEA",
+          "ray": "a67dfec46ae7d245-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "11478",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a675280eda1ecd78-SEA",
+          "ray": "a67dfec49c12d245-SEA",
           "status": 200
         }
       ]
@@ -68,24 +68,24 @@
       "path": "/styles.min.css",
       "readings": [
         {
-          "cache": "DYNAMIC",
+          "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=31536000",
-          "ray": "a675280f2b35cd78-SEA",
+          "ray": "a67dfec4fdfdd245-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6752810ea49cd78-SEA",
+          "ray": "a67dfecd4a83d245-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a67528113bdecd78-SEA",
+          "ray": "a67dfecd8bbed245-SEA",
           "status": 200
         }
       ]
@@ -94,24 +94,24 @@
       "path": "/product/pc-cleanup",
       "readings": [
         {
-          "cache": "HIT",
-          "age": "11452",
+          "cache": "DYNAMIC",
+          "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67528118d0ccd78-SEA",
+          "ray": "a67dfecddd0cd245-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "11452",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6752811de7dcd78-SEA",
+          "ray": "a67dfed18c5bd245-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "11452",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67528121fc6cd78-SEA",
+          "ray": "a67dfed1ddb2d245-SEA",
           "status": 200
         }
       ]

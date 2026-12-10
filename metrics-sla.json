@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T15:48:50.624Z",
+  "generatedAt": "2026-12-10T17:33:29.217Z",
   "overall": "degraded",
   "gaps": [
     "availability",
@@ -27,7 +27,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-09T15:48:50.625Z"
+      "measuredAt": "2026-12-10T17:33:29.218Z"
     },
     "errorRate": {
       "id": "errorRate",
@@ -44,7 +44,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-09T15:48:50.625Z"
+      "measuredAt": "2026-12-10T17:33:29.218Z"
     },
     "latencyP95": {
       "id": "latencyP95",
@@ -61,7 +61,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-09T15:48:50.625Z"
+      "measuredAt": "2026-12-10T17:33:29.218Z"
     },
     "testPassRate": {
       "id": "testPassRate",
@@ -78,7 +78,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-09T15:48:50.625Z"
+      "measuredAt": "2026-12-10T17:33:29.218Z"
     },
     "buildSuccessRate": {
       "id": "buildSuccessRate",
@@ -95,7 +95,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-09T15:48:50.625Z"
+      "measuredAt": "2026-12-10T17:33:29.218Z"
     },
     "deploySuccessRate": {
       "id": "deploySuccessRate",
@@ -112,7 +112,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-09T15:48:50.625Z"
+      "measuredAt": "2026-12-10T17:33:29.218Z"
     },
     "escapeRate": {
       "id": "escapeRate",
@@ -129,7 +129,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-09T15:48:50.626Z"
+      "measuredAt": "2026-12-10T17:33:29.219Z"
     }
   }
 }
