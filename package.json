@@ -82,6 +82,8 @@
     "logs:prune": "node scripts/prune-logs.mjs",
     "backup": "node scripts/backup.mjs",
     "backup:drill": "node scripts/backup-drill.mjs",
+    "backup:mongo": "node scripts/backup-to-mongo.mjs",
+    "backup:mongo:dry": "node scripts/backup-to-mongo.mjs --dry-run",
     "rotate:admin-token": "node scripts/rotate-admin-token.mjs",
     "rotate:admin-token:apply": "node scripts/rotate-admin-token.mjs --apply",
     "provenance": "node scripts/provenance.mjs",
@@ -126,7 +128,8 @@
     "@aws-sdk/client-s3": "^3.600.0",
     "@aws-sdk/s3-request-presigner": "^3.600.0",
     "dotenv": "^16.4.5",
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "mongodb": "^7.10.0"
   },
   "devDependencies": {
     "@expo-google-fonts/space-grotesk": "^0.4.1",

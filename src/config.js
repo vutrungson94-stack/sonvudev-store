@@ -174,6 +174,14 @@ export const env = {
     url: value("SUPABASE_URL").replace(/\/$/, ""),
     serviceRoleKey: value("SUPABASE_SERVICE_ROLE_KEY"),
   },
+  // MongoDB Atlas mirror target (scripts/backup-to-mongo.mjs only). The
+  // storefront never reads it; Supabase stays the system of record. The URI
+  // carries credentials, so it is server env only — never serialized into a
+  // page, a feed or a client bundle.
+  mongodb: {
+    uri: value("MONGODB_URI"),
+    dbName: value("MONGODB_DB_NAME", "sonvudev_backup"),
+  },
   geo: {
     // "off" disables the country lookup entirely and the storefront falls back
     // to listing every payment method without a recommendation.
@@ -347,6 +355,7 @@ export const isConfigured = {
   admin: configured("ADMIN_API_TOKEN"),
   r2: configured("R2_ACCOUNT_ID") && configured("R2_ACCESS_KEY_ID") && configured("R2_SECRET_ACCESS_KEY") && configured("R2_BUCKET_NAME"),
   supabase: hasSupabaseProjectUrl() && configured("SUPABASE_SERVICE_ROLE_KEY"),
+  mongodb: configured("MONGODB_URI"),
   // The currency list is PAYPAL_CURRENCIES from src/paypal-environment.js, beside
   // the endpoints, rather than a second list written out here. It used to be one of
   // seven entries against PayPal's twenty-five, so a shop configured with CHF was

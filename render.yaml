@@ -105,6 +105,12 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # MongoDB Atlas mirror backup (scripts/backup-to-mongo.mjs). URI carries
+      # credentials: set it in the dashboard / via the API, never here.
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: sonvudev_backup
       - key: PAYPAL_ENVIRONMENT
         sync: false
       - key: PAYPAL_CLIENT_ID

@@ -1,0 +1,51 @@
+# Mirror Supabase (orders/free_leads/products) into MongoDB Atlas daily.
+#
+# Supabase stays the system of record; Atlas is the off-Supabase copy
+# (scripts/backup-to-mongo.mjs upserts deterministic snapshot documents).
+# Credentials are read from Render at run time — Render is the env source
+# of truth and rotate-admin-token.yml rotates secrets there monthly, so a
+# GitHub secret copy would go stale exactly like the admin token did.
+# A missing MONGODB_URI fails the run loudly (see the script), because a
+# backup that silently does nothing reads as configured.
+
+name: mongo backup mirror
+
+on:
+  schedule:
+    - cron: "30 19 * * *" # 19:30 UTC = 02:30 ICT
+  workflow_dispatch:
+
+concurrency:
+  group: mongo-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: read MONGODB_URI from Render
+        env:
+          KEY: MONGODB_URI
+          OUTPUT_NAME: MONGODB_URI
+        run: node scripts/gha-read-render-secret.mjs --required
+      - name: read Supabase config from Render
+        env:
+          KEY: SUPABASE_URL
+          OUTPUT_NAME: SUPABASE_URL
+        run: node scripts/gha-read-render-secret.mjs --required
+      - name: read Supabase service key from Render
+        env:
+          KEY: SUPABASE_SERVICE_ROLE_KEY
+          OUTPUT_NAME: SUPABASE_SERVICE_ROLE_KEY
+        run: node scripts/gha-read-render-secret.mjs --required
+      - name: install dependencies
+        run: npm ci --include=dev
+      - name: mirror Supabase into MongoDB
+        run: node scripts/backup-to-mongo.mjs
