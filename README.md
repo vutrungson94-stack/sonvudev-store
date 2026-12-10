@@ -95,6 +95,8 @@ Bốn thứ đã làm, theo thứ tự lợi ích trên chi phí:
 
 **4. `/llms.txt` và `/feed.json`.** Mỗi cái một request, tiết kiệm cho trình thu thập việc phải đoán từ hero image. `/feed.json` là toàn bộ danh mục với giá, nền tảng, phiên bản và yêu cầu hệ thống — đúng thứ cần để trả lời "bán những tool Windows nào, giá bao nhiêu".
 
+**5. Nhu cầu tìm kiếm thật được ghi lại có chọn lọc.** Ô tìm kiếm catalogue gửi mỗi cụm từ khác nhau một lần mỗi phiên về `POST /api/search-query`; server chỉ lưu khi cụm đó thuộc từ vựng sản phẩm/bài hướng dẫn hiện có (email/URL bị loại, không lưu IP). Dữ liệu nằm ở Supabase `site_search_queries`, mirror sang MongoDB hằng đêm, và workflow `seo-demand` tổng hợp mỗi tháng (thêm `--gsc <Queries.csv>` để gộp số liệu Google Search Console; nếu có `GEMINI_API_KEY` trên Render, báo cáo kèm mục đề xuất AI cần người duyệt). Tiết lộ đầy đủ và giới hạn nằm ở `docs/CHANGE-PLAN-2026-12-10-SEARCH-DEMAND.md` cùng bản lọc liên quan `docs/CHANGE-PLAN-2026-12-10-SEARCH-DEMAND-FILTER.md`.
+
 Ngoài ra: `/about` nói rõ ai làm ra cửa hàng, `FAQPage` sinh từ dữ liệu thật của từng sản phẩm (câu hỏi về nền tảng sẽ nói đúng tên nền tảng), và `robots.txt` ghi tên từng trình thu thập AI và cho phép — quyết định đó được viết ra thay vì để ngầm.
 
 ### Đánh giá của khách: có, nhưng không có sao
@@ -109,7 +111,7 @@ Cổng chặn cứng: chỉ người **đã thanh toán và đã nhận file** m
 
 ## Chính sách bảo mật nội dung và CSP
 
-Server gửi `script-src 'self'` kèm **một nonce mới cho mỗi response**, không `unsafe-inline`. Điều đó có nghĩa là **không trang nào được tự viết `<script>` inline** — trước đây trang sản phẩm và trang 404 đều viết loader bằng script inline, trình duyệt từ chối âm thầm và phần "Sản phẩm khác" đứng nguyên ở chữ *Đang tải…* vĩnh viễn. `test/ai-discovery.test.js` kiểm tra đúng điều đó, kể cả thân trang 404 vì nó được phục vụ bằng `sendFile` nằm ngoài mọi kiểm tra khác.
+Server gửi `script-src 'self'` kèm **một nonce mới cho mỗi response**, không `unsafe-inline`. Điều đó có nghĩa là **không trang nào được tự viết `<script>` thực thi inline** — trước đây trang sản phẩm và trang 404 đều viết loader bằng script inline, trình duyệt từ chối âm thầm và phần "Sản phẩm khác" đứng nguyên ở chữ *Đang tải…* vĩnh viễn. `test/ai-discovery.test.js` kiểm tra đúng điều đó, kể cả thân trang 404 vì nó được phục vụ bằng `sendFile` nằm ngoài mọi kiểm tra khác. Ngoại lệ duy nhất là khối dữ liệu `application/json` của chỉ mục guide nhúng trong trang chủ: loại script này không bao giờ được thực thi và nằm ngoài `script-src`.
 
 Giờ cả hai dùng `public/related.js`. Nonce trong header tồn tại để Cloudflare tự đóng dấu vào loader JavaScript Detection nếu nó chèn vào HTML (hash của loader đổi theo ray id, không cho phép whitelist được). Trên zone này JSD đã được tắt (`bot_management.enable_js=false`) nên HTML công khai không còn bị chèn loader và vẫn nén được Brotli; nonce được giữ như lớp phòng thủ. Cloudflare đọc nonce từ header CSP — không cần sửa HTML, và không được nới CSP bằng `unsafe-inline`.
 
@@ -725,8 +727,11 @@ Toàn bộ stack hiện tại chạy trên gói miễn phí, không có khoản 
 | Thành phần | Gói | Giới hạn cần biết |
 | :--- | :--- | :--- |
 | Render | Free | Ngủ sau ~15 phút không truy cập, cold start 30–50 giây; Render thu hồi service không hoạt động 90 ngày |
+| Fly.io + GCP | Origin dự phòng | Hai origin còn lại sau balancer; GCP bản Always Free (egress ngoài US có hạn mức), Fly theo machine-hours thực tế |
 | Cloudflare R2 | Free | 10 GB lưu trữ, **không tính phí băng thông tải xuống** |
 | Supabase | Free | 500 MB DB, project bị dừng nếu không hoạt động 1 tuần |
+| MongoDB Atlas | M0 free | 512 MB, mirror backup hằng ngày (không nằm trên đường phục vụ khách) |
+| Google Gemini | Free API tier | Chỉ dùng cho báo cáo SEO tháng một lần gọi; free tier có thể dùng dữ liệu gửi lên để cải thiện dịch vụ — chỉ gửi cụm truy vấn đã ẩn danh |
 | Cloudflare DNS | Free | Không giới hạn |
 | PayPal Business | Free | Chỉ mất phí giao dịch khi có khách, không có phí tháng |
 | Cloudflare Email Routing | Free | Chuyển tiếp `hello@sonvudev.com` về một hộp thư đã có |
@@ -739,8 +744,9 @@ Hai việc cần làm khi vẫn ở gói free:
 2. **Sống sót qua đợt ngủ của Render.** Khách vào đúng lúc service đang ngủ sẽ chờ vài
    chục giây. Nâng lên gói `starter` khi đã có doanh thu; hiện tại chấp nhận để miễn phí.
 
-Chưa làm vì cần chi phí hoặc tài khoản: gửi email tự động (SMTP), code signing cho tệp
-`.exe`, nâng cấp Render. Ba việc này nên để lại cho khi có thu nhập.
+Chưa làm vì cần chi phí hoặc tài khoản: code signing cho tệp `.exe`, nâng cấp
+Render. Hai việc này nên để lại cho khi có thu nhập. (Email giao dịch qua Resend
+API đã cấu hình trên cả ba origin — xem `docs/OWNER-CHECKLIST.md`.)
 
 
 <!-- ai-commit-test -->

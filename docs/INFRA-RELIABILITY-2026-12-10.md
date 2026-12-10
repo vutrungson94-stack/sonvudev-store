@@ -40,3 +40,30 @@ Proposal role vs what actually runs today, per cloud:
 | Supabase | Primary DB (500 MB / 5 GB egress) | System of record: products/orders/leads/rate-limits, no binaries | Matches |
 | MongoDB Atlas M0 | Backup / logs | Daily upsert mirror of orders/leads/products (secrets stripped); never read at runtime | Matches (backup role) |
 | GitHub Releases | Host the free tools | Used only for the >30-day order archive (private repo); free files stay in R2 behind the email form | Differs on purpose (lead gate) |
+
+## Evening update — 2026-12-10
+
+- **Stripe removed entirely** (owner decision): checkout session creation, the
+  signed webhook, the return page, i18n keys, env declarations and tests are
+  deleted; live `/api/checkout/options` returns only `bank_transfer` and
+  `paypal`. Vietnam is not a supported Stripe country, and the shop runs on
+  the free/self-hosted stack. Revisit only via Atlas (US entity) or a
+  Merchant-of-Record integration — both are new projects, not a config flip.
+- **Gemini wired into the monthly SEO report**: owner set `GEMINI_API_KEY` on
+  Render; measured live against the API the same day —
+  `gemini-flash-latest` answered (11s, then 503 under demand),
+  `gemini-3.5-flash` answered in 3.6s, and `gemini-2.5-flash` returned 404
+  ("no longer available to new users"). Model is therefore the
+  `gemini-flash-latest` alias (always the newest stable Flash, free tier)
+  with automatic fallback to `gemini-3.5-flash` on 503/429/timeout, 30s
+  per-attempt timeouts, and fail-soft to the deterministic report.
+  `GEMINI_MODEL` is now set on Render to the alias. Only aggregated,
+  anonymized query terms are sent (free-tier data-use terms apply).
+- **Search-demand storage is selective**: ingest keeps only queries that hit
+  the catalogue/guide vocabulary (stopword-filtered), so free-tier stores
+  hold demand that can actually change copy. The `seo-demand` workflow
+  (monthly, day 1) publishes the report + optional AI suggestions as job
+  summary and artifact for human review; nothing auto-publishes.
+- **Keep-awake**: dashboard secrets `AWAKEN_FROM=5` / `AWAKEN_TO=24` set via
+  wrangler and the worker redeployed at cron `*/10` (verified via the
+  schedules endpoint) — Render stays near 589 of its 750 monthly hours.

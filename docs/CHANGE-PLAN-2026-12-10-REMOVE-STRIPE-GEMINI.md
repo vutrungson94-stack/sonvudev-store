@@ -67,6 +67,16 @@ then dispatch `seo-demand.yml` once to prove the AI section path.
 verified:
   - cmd: "npm test + npm run build on the changed tree"
     result: "PASS — 999 tests, 154 files; lint/audit/case/workflow PASS; build PASS after the intentional metrics-baseline update (localizedPages 13 -> 12)"
+  - cmd: "grep stripe over src/public/scripts; live /api/checkout/options"
+    result: "PASS — no code references remain (historical docs only); live options are exactly bank_transfer,paypal"
+  - cmd: "Gemini live probes with the owner's Render key (models list + generateContent)"
+    result: "key valid; gemini-2.5-flash 404s for new users, gemini-flash-latest intermittently 503s under demand, gemini-3.5-flash answered in 3.6s — hence alias + fallback (commits 32a3b2e1, f36e10f4)"
+  - cmd: "gh workflow run seo-demand.yml (run 48505120718)"
+    result: "PASS — artifact contains a real AI suggestions section"
+
+verified:
+  - cmd: "npm test + npm run build on the changed tree"
+    result: "PASS — 999 tests, 154 files; lint/audit/case/workflow PASS; build PASS after the intentional metrics-baseline update (localizedPages 13 -> 12)"
   - cmd: "grep stripe over src/public/scripts (case-insensitive)"
     result: "PASS — no matches outside historical docs and this plan"
   - cmd: "node scripts/seo-queries-report.mjs --ai (no key configured)"
