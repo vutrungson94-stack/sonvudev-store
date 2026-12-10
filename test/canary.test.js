@@ -49,7 +49,11 @@ const clearCache = () => {
 // noticed until the array was large enough to matter: the shop got slower the
 // longer it stayed up, and a restart "fixed" it.
 test('middleware canary được đăng ký một lần, không lớn dần theo request', async () => {
-  const layers = () => app._router?.stack?.length ?? 0;
+  // Express 4 exposes the router as the private _router; Express 5 removed
+  // that name and exposes the same router through the public lazy `router`
+  // getter (verified in express@5.3.0 lib/application.js). Read whichever
+  // major installed: the property being counted is the same stack.
+  const layers = () => (app._router ?? app.router)?.stack?.length ?? 0;
   const before = layers();
   assert.ok(before > 0, 'ứng dụng phải có router sau khi khởi tạo');
   for (let i = 0; i < 5; i += 1) {
