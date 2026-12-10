@@ -1566,6 +1566,11 @@ async function probe(check, label) {
 app.get("/api/products", async (_req, res) => {
   try {
     const products = (await listProducts()).filter(isSellable).map(publicProduct);
+    // The one cacheable API route: the public catalogue is what the
+    // storefront grid loads, and a sleeping origin must not blank it. The
+    // origin balancer caches this exact GET for 60s (plus its stale
+    // fallback); every other /api/ route keeps the blanket no-store above.
+    res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     res.json({ products: await Promise.all(products.map(withUsdPrice)) });
   } catch (error) { console.error(error); res.status(500).json(refuse("api.err.catalogLoad", "Không thể tải danh mục", 500)); }
 });

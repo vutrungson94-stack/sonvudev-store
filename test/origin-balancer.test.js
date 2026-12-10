@@ -61,9 +61,12 @@ test('all-cooling rotation still probes an origin rather than returning nothing'
   ORIGINS.forEach(markUp);
 });
 
-test('cache policy: GET pages cached, API/admin never', () => {
+test('cache policy: GET pages cached, catalogue API cached, other API/admin never', () => {
   assert.equal(isCacheable('GET', '/'), true);
   assert.equal(isCacheable('GET', '/product/pc-cleanup'), true);
+  assert.equal(isCacheable('GET', '/api/products'), true, 'catalogue JSON is the one cacheable API route (60s edge + stale fallback)');
+  assert.equal(isCacheable('POST', '/api/products'), false);
+  assert.equal(isCacheable('GET', '/api/orders'), false);
   assert.equal(isCacheable('GET', '/api/health'), false);
   assert.equal(isCacheable('GET', '/blog.json'), false, 'locale feed must not serve stale extension fields');
   assert.equal(isCacheable('GET', '/admin'), false);
@@ -101,6 +104,8 @@ test('client address falls back honestly when the edge sent none', () => {
 test('suspension detection covers 5xx and the provider page, not a normal 404', () => {
   assert.equal(isSuspension(503, ''), true);
   assert.equal(isSuspension(200, 'This service has been suspended by its owner'), true);
+  assert.equal(isSuspension(200, 'Our service is spinning up'), true, 'Render spin-up page must fail over, not render');
+  assert.equal(isSuspension(200, 'This service is waking up. Please wait a moment'), true);
   assert.equal(isSuspension(404, 'page not found'), false);
   assert.equal(isSuspension(200, 'Welcome'), false);
 });

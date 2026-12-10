@@ -1,0 +1,20 @@
+# Infrastructure reliability — audit of the 2026-12-10 multi-cloud proposal
+
+Measured against the live estate, not the proposal's assumptions. Verdicts:
+
+| Proposal item | State found | Decision |
+|---|---|---|
+| Downloads on Cloudflare R2, zero egress fee, short-lived presigned links | **Already the design.** All product files live in R2 (`products/…`), links are minted per request (`createDownloadUrl`), Supabase holds no binaries (tables: products, orders, free_leads, sweeper_locks, rate_limit_hits). | Keep. Pruned 10 unreferenced objects (116,840,009 B) on 2026-12-10; bucket ≈229 MB after. |
+| Free tools to GitHub Releases to save R2 space | R2 egress is free and the three free files total ~45.6 MB of 10 GB. A public release link would also bypass the email-consent lead form that is the point of `/free`. | **Rejected** — saves nothing, loses the lead capture. |
+| Render Free sleeps / 750 h cap | `render.yaml` is plan `free`, and the Render API lists **exactly one** service in the workspace — the cap is per workspace, so the current shape already fits. `sonvudev-keep-awake` pings `/api/health` every 5 min (288/day, negligible against the 100k/day Workers quota) inside a shop-hours window design; its dashboard `AWAKEN_FROM/TO` values are secrets the API masks, so verify in the dashboard that they read **5 / 24** (589 of 750 h) rather than 0 / 24 (744 h, 6 h slack). | Keep; owner dashboard check. Code defaults intentionally not changed blind. |
+| GCP e2-micro as second node + balancer failover | Already live: origin-balancer hashes visitors across Render/Fly/GCP, cools down failing origins per isolate, and serves a 30-day stale entry when all fail. Priority stays hash-based — reordering to GCP-first would trade deploy freshness (GCP builds lag, see the stale-container guard) for egress pennies. | Keep; gaps fixed in code (429 failover and spin-up page detection for `/api/products`, edge cache below). |
+| Cache `/api/products` so the shop never shows "could not load products" | Was `no-store` at origin and excluded in the worker. | **Implemented 2026-12-10**: origin `public, max-age=60, stale-while-revalidate=300`, worker caches exactly this GET route plus the stale fallback. |
+| Static frontend on Cloudflare Pages / Vercel | The storefront is server-rendered Node (per-locale pages, checkout, orders) — not a static export. Vercel Hobby/Netlify also prohibit the payment processing this shop does (already recorded in `render.yaml`). The worker's HTML edge cache plus stale fallback already serve pages with every origin down. | **Rejected** for this architecture. |
+| Oracle Cloud Always Free as the 24/7 backend | The repo already anticipated this: `deploy/` (systemd + Caddy) runs unchanged on a VPS, and `render.yaml` documents the trade (card required, free shapes often out of capacity). Provisioning needs the owner's Oracle account/card — not something code here can do. | Deferred owner action; nothing in `src/` blocks it. |
+| MongoDB Atlas backup of Supabase | Orders already archive daily to GitHub Releases (.github/workflows/archive-orders.yml, runs green) — fetch → release → delete, never delete before the backup succeeds. A second dual-write database adds a consistency problem to solve a storage problem Supabase rows do not have. | **Rejected**; archive workflow is the backup. |
+| `svd-echo-probe` daily `SELECT 1` anti-pause | The probe worker exists (deployed, fetch-only, no schedule/binds in repo). Supabase pausing is already prevented by real traffic: keep-awake hits `/api/health` (which checks the database) every 5 minutes, plus orders/leads. A daily SELECT 1 would add nothing. | No change. |
+| Backblaze B2 second file store | R2 egress is already unmetered; a second store doubles publish paths for zero quota benefit. | **Rejected**. |
+
+Residual owner checks (not code): dashboard AWAKEN window 5/24 (above); GMC
+Fetch now + Request review for the SolidWorks item; GSC dismiss the stale
+optional `aggregateRating` notices (ADR-0003).

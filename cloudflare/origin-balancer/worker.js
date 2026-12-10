@@ -188,11 +188,14 @@ export const orderOrigins = (origins, identity, now = Date.now()) => {
 export const isCacheable = (method, pathname) =>
   method === "GET"
   && pathname !== "/blog.json" // locale extension fields must never go stale
-  && !pathname.startsWith("/api/")
-  && !pathname.startsWith("/admin");
+  // /api/products is the one deliberate exception: the public catalogue JSON
+  // the grid loads. 60s at the edge (<-> the origin header) plus the stale
+  // fallback below means a sleeping origin cannot blank the storefront;
+  // every other /api/ route (orders, checkout, health) stays uncached.
+  && (pathname === "/api/products" || (!pathname.startsWith("/api/") && !pathname.startsWith("/admin")));
 
 export const isSuspension = (status, bodyHead) =>
-  status >= 500 || /service has been suspended|application error|origin is unreachable/i.test(String(bodyHead || ""));
+  status >= 500 || /service has been suspended|application error|origin is unreachable|spinning up|is waking|waking up/i.test(String(bodyHead || ""));
 
 export const staleKey = (url) => {
   const parsed = new URL(url);
@@ -289,7 +292,9 @@ export default {
     }
 
     let lastStatus = 502;
-    for (const origin of orderOrigins(origins, identity)) {
+    const ordered = orderOrigins(origins, identity);
+    for (let originIndex = 0; originIndex < ordered.length; originIndex += 1) {
+      const origin = ordered[originIndex];
       try {
         const upstream = new URL(url.pathname + url.search, `${origin}/`);
         const response = await fetch(upstream, {
@@ -308,6 +313,11 @@ export default {
           // browser navigations get a friendly page if every origin is busy.
           markDown(origin, Math.max(10_000, Math.floor(cooldown / 4)));
           lastStatus = 429;
+          // The catalogue read fails over to the next origin on a 429 — a
+          // throttled host must not blank the grid while a healthy one can
+          // answer. The last origin's own JSON 429 still reaches the client
+          // (and the stale catalogue below wins over both when cached).
+          if (url.pathname === "/api/products" && originIndex < ordered.length - 1) continue;
           if (!browserNavigation(request.headers) || url.pathname.startsWith("/api/")) {
             return withHeader(withHeader(response, "Retry-After", "900"), "X-SVD-Origin",
               origin.replace(/^https?:\/\//, ""));

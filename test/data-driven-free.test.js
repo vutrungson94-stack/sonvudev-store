@@ -78,6 +78,14 @@ test('a paid or invented product is refused — no free download by changing a s
   assert.equal(missing.status, 503);
 });
 
+test('GET /api/products carries the short public cache header the edge relies on', async () => {
+  const res = await fetch(`${base}/api/products`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=60, stale-while-revalidate=300',
+    'catalogue JSON is the one cacheable API route (worker edge cache + stale fallback)');
+  await res.json();
+});
+
 test('the legacy no-product request still serves the original tool', async () => {
   const res = await post({ email: 'four@example.com', consent: true, slug: 'free', lang: 'vi' });
   assert.equal(res.status, 200);

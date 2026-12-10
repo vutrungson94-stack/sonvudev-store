@@ -518,7 +518,7 @@ try {
 //    localhost rather than the live site. Compare the live bytes with the
 //    source: close in size means the source is being served.
 // ---------------------------------------------------------------------------
-for (const [name, sourcePath] of [["/app.js", "public/app.js"], ["/i18n.js", "public/i18n.js"]]) {
+for (const [name, sourcePath, bar] of [["/app.js", "public/app.js", 0.95], ["/i18n.js", "public/i18n.js", 0.98]]) {
   let liveBody = "";
   try { liveBody = (await get(`${base}${name}`)).body; } catch { /* reported below */ }
   let sourceBody = "";
@@ -527,11 +527,15 @@ for (const [name, sourcePath] of [["/app.js", "public/app.js"], ["/i18n.js", "pu
   const sourceBytes = sourceBody.length;
   // A minified file is smaller than its source and carries no leading comment
   // (the minifier runs with legalComments: "none"). The source starts with a
-  // "//" header; the minified starts with code. The 0.95 bar is deliberate:
-  // i18n.js is mostly dictionary data, so minifying it only removes ~7% — a
-  // tighter bar failed a correct deploy, while the unminified file is 100%.
+  // "//" header; the minified starts with code. The bars are per file because
+  // the two files minify differently: app.js is code (~49% of source), while
+  // i18n.js is mostly dictionary data whose whitespace share shrinks as the
+  // dictionary grows — it measured 94.9% one day and 95.2% the next (2026-12-09,
+  // after the refund copy landed), so a single 0.95 bar flaked a correct
+  // deploy. 0.98 still separates clearly from serving the source verbatim
+  // (100% plus the leading "//" comment, which also fails on its own).
   const ratio = sourceBytes ? liveBytes / sourceBytes : 0;
-  const looksMinified = liveBytes > 0 && sourceBytes > 0 && ratio < 0.95 && !/^\s*\/\//.test(liveBody);
+  const looksMinified = liveBytes > 0 && sourceBytes > 0 && ratio < bar && !/^\s*\/\//.test(liveBody);
   record(
     `JS ${name} đã minify`,
     looksMinified,
