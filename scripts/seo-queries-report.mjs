@@ -1,14 +1,19 @@
 // Demand report for SEO copy decisions: what visitors actually type into
-// the on-site search (site_search_queries / JSONL fallback), optionally
-// merged with an owner-supplied Google Search Console Performance export
+// the on-site search (site_search_queries / JSONL fallback), each query
+// matched to the catalogue product it most likely intends, plus an
+// optional owner-supplied Google Search Console Performance export
 // (Queries sheet CSV) so Google-side demand sits next to on-site demand.
+// This is the monthly review input (see .github/workflows/seo-demand.yml):
+// deterministic aggregation first, human/AI copy decisions second.
 //
 //   npm run ops:seo-queries
 //   node scripts/seo-queries-report.mjs --gsc <path-to-Queries.csv>
 import { readFile } from "node:fs/promises";
-import { env, isConfigured } from "../src/config.js";
+import { isConfigured } from "../src/config.js";
 import { supabaseRequest } from "../src/supabase-http.js";
-import { searchQueryOutboxPath } from "../src/search-queries.mjs";
+import { listProducts } from "../src/store.js";
+import { loadBlogPosts } from "../src/blog.js";
+import { searchQueryOutboxPath, tokenizeForMatch } from "../src/search-queries.mjs";
 
 async function fetchRows() {
   if (isConfigured.supabase) {
@@ -34,18 +39,45 @@ async function fetchRows() {
   }
 }
 
+const DAY_MS = 86_400_000;
 function aggregate(rows) {
+  const now = Date.now();
   const map = new Map();
   for (const r of rows) {
     if (!r.q) continue;
     const key = `${r.lang}|${r.q}`;
-    const cur = map.get(key) || { q: r.q, lang: r.lang, hits: 0, zero: 0, last: "" };
+    const cur = map.get(key) || { q: r.q, lang: r.lang, hits: 0, zero: 0, last: "", last30: 0, prior30: 0 };
     cur.hits += 1;
     if (r.results === 0) cur.zero += 1;
+    const at = Date.parse(r.at || "");
     if (String(r.at) > cur.last) cur.last = String(r.at);
+    if (Number.isFinite(at)) {
+      if (now - at < 30 * DAY_MS) cur.last30 += 1;
+      else if (now - at < 60 * DAY_MS) cur.prior30 += 1;
+    }
     map.set(key, cur);
   }
   return [...map.values()];
+}
+
+function productTokenSets(products) {
+  return (products || []).map((p) => ({
+    slug: p.slug,
+    toks: new Set(tokenizeForMatch([p.slug, p.name, p.shortDescription, p.shortDescriptionEn, p.descriptionEn, p.category].filter(Boolean).join(" "))),
+    distinctive: new Set([...tokenizeForMatch(p.slug), ...tokenizeForMatch(p.name)]),
+  }));
+}
+
+function bestProduct(q, sets) {
+  const qt = tokenizeForMatch(q);
+  let best = null;
+  for (const s of sets) {
+    const hits = qt.filter((t) => s.toks.has(t));
+    if (!hits.length) continue;
+    const score = hits.length + (hits.some((t) => s.distinctive.has(t)) ? 2 : 0);
+    if (!best || score > best.score) best = { slug: s.slug, score, hits: hits.length };
+  }
+  return best && (best.hits >= 2 || best.score >= 3) ? best.slug : "-";
 }
 
 function parseCsv(text) {
@@ -93,18 +125,20 @@ const { rows, source } = await fetchRows().catch((error) => {
   return { rows: [], source: "error" };
 });
 const agg = aggregate(rows);
+const sets = productTokenSets(await listProducts().catch(() => []));
+try { loadBlogPosts(); } catch { /* product matching does not need posts */ }
 console.log(`== Tìm kiếm tại chỗ (${source}, ${rows.length} lượt ghi) ==`);
 if (!agg.length) {
   console.log("  (chưa có dữ liệu — chờ khách tìm kiếm, hoặc bảng site_search_queries chưa migrate)");
 } else {
-  console.log("-- Top truy vấn theo lượt --");
+  console.log("-- Top truy vấn theo lượt (kèm sản phẩm khớp nhất) --");
   for (const r of [...agg].sort((a, b) => b.hits - a.hits).slice(0, 30)) {
-    console.log(`  hits=${r.hits}\tzero=${r.zero}\tlast=${String(r.last).slice(0, 10)}\t[${r.lang}] ${r.q}`);
+    console.log(`  hits=${r.hits}\tzero=${r.zero}\t30d=${r.last30}/${r.prior30}\t[${r.lang}] ${r.q}  -> ${bestProduct(r.q, sets)}`);
   }
   const zeroTop = agg.filter((r) => r.zero > 0).sort((a, b) => b.zero - a.zero).slice(0, 15);
   if (zeroTop.length) {
     console.log("-- Không ra kết quả (ưu tiên bổ sung nội dung) --");
-    for (const r of zeroTop) console.log(`  zero=${r.zero}\thits=${r.hits}\t[${r.lang}] ${r.q}`);
+    for (const r of zeroTop) console.log(`  zero=${r.zero}\thits=${r.hits}\t[${r.lang}] ${r.q}  -> ${bestProduct(r.q, sets)}`);
   }
 }
 
@@ -112,4 +146,3 @@ const gscIdx = process.argv.indexOf("--gsc");
 if (gscIdx > -1 && process.argv[gscIdx + 1]) {
   await gscSection(process.argv[gscIdx + 1]).catch((e) => console.error(`[seo-queries] Đọc file GSC thất bại: ${e.message}`));
 }
-void env;

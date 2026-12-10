@@ -1,0 +1,60 @@
+# Monthly SEO demand review: aggregate on-site search queries (matched to
+# products) into a job summary + artifact for the next copy pass.
+#
+# This closes the loop started by src/search-queries.mjs: visitors type,
+# the shop records selectively, and once a month the evidence lands in one
+# place for a human/AI review. Nothing here edits copy automatically —
+# the report is the input, the next session's commit is the change.
+# Credentials are read from Render at run time (env source of truth),
+# never stored as GitHub secrets that rotation would stale.
+
+name: seo demand report
+
+on:
+  schedule:
+    - cron: "0 3 1 * *" # 03:00 UTC on the 1st = 10:00 ICT
+  workflow_dispatch:
+
+concurrency:
+  group: seo-demand
+  cancel-in-progress: false
+
+jobs:
+  report:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: read Supabase config from Render
+        env:
+          KEY: SUPABASE_URL
+          OUTPUT_NAME: SUPABASE_URL
+        run: node scripts/gha-read-render-secret.mjs --required
+      - name: read Supabase service key from Render
+        env:
+          KEY: SUPABASE_SERVICE_ROLE_KEY
+          OUTPUT_NAME: SUPABASE_SERVICE_ROLE_KEY
+        run: node scripts/gha-read-render-secret.mjs --required
+      - name: install dependencies
+        run: npm ci --include=dev
+      - name: build the demand report
+        run: |
+          node scripts/seo-queries-report.mjs | tee seo-demand-report.md
+          {
+            echo "# SEO demand report"
+            echo ""
+            echo '```'
+            cat seo-demand-report.md
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-demand-report
+          path: seo-demand-report.md
+          retention-days: 90
