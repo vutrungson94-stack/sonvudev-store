@@ -118,7 +118,6 @@ export function parseGeminiText(payload) {
 }
 
 export async function fetchGeminiSuggestions({ apiKey, model, prompt, fetchImpl = fetch }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const init = {
     method: "POST",
     headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
@@ -130,16 +129,33 @@ export async function fetchGeminiSuggestions({ apiKey, model, prompt, fetchImpl 
     }),
     signal: AbortSignal.timeout(60000),
   };
-  // The *-latest aliases ride the newest stable Flash, which spikes into
-  // 503s under demand (measured 2026-12-10). One retry after a short pause
-  // absorbs most spikes; the caller fail-softs anything beyond that.
-  let res = await fetchImpl(url, init);
-  if (res.status === 503 || res.status === 429) {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    res = await fetchImpl(url, init);
+  // The *-latest alias rides the newest stable Flash, which spikes into 503s
+  // under demand (measured 2026-12-10: flash-latest 503 twice while
+  // gemini-3.5-flash answered in 3.6s). Try the configured model twice with
+  // a pause, then fall back to gemini-3.5-flash; the caller fail-softs the
+  // whole AI section if every attempt fails.
+  const models = [...new Set([model, "gemini-3.5-flash"].filter(Boolean))];
+  let lastError = null;
+  for (const m of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const res = await fetchImpl(url, init);
+        if (res.ok) {
+          const text = parseGeminiText(await res.json());
+          if (text) return text;
+          lastError = new Error(`Gemini ${m} returned empty text`);
+          break;
+        }
+        lastError = new Error(`Gemini HTTP ${res.status}`);
+        if (res.status !== 503 && res.status !== 429) break;
+      } catch (e) {
+        lastError = e;
+      }
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
   }
-  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-  return parseGeminiText(await res.json());
+  throw lastError || new Error("Gemini request failed");
 }
 
 function parseCsv(text) {
