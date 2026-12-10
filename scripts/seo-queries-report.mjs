@@ -118,18 +118,26 @@ export function parseGeminiText(payload) {
 }
 
 export async function fetchGeminiSuggestions({ apiKey, model, prompt, fetchImpl = fetch }) {
-  const res = await fetchImpl(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 1200 },
-      }),
-      signal: AbortSignal.timeout(60000),
-    },
-  );
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const init = {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      // 2400 leaves room for the model's thinking tokens on top of the
+      // visible answer; at 64 a thinking model returns empty text (measured).
+      generationConfig: { temperature: 0.2, maxOutputTokens: 2400 },
+    }),
+    signal: AbortSignal.timeout(60000),
+  };
+  // The *-latest aliases ride the newest stable Flash, which spikes into
+  // 503s under demand (measured 2026-12-10). One retry after a short pause
+  // absorbs most spikes; the caller fail-softs anything beyond that.
+  let res = await fetchImpl(url, init);
+  if (res.status === 503 || res.status === 429) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    res = await fetchImpl(url, init);
+  }
   if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
   return parseGeminiText(await res.json());
 }

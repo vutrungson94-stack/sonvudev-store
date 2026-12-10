@@ -280,7 +280,7 @@ export const env = {
     // Free-tier keys may be used by the provider to improve their models:
     // only aggregated, anonymized query terms are ever sent.
     apiKey: value("GEMINI_API_KEY"),
-    model: value("GEMINI_MODEL", "gemini-2.5-flash"),
+    model: value("GEMINI_MODEL", "gemini-flash-latest"),
   },
   bank: {
     name: value("BANK_NAME"),
