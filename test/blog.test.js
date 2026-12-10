@@ -45,14 +45,18 @@ test.before(async () => {
     slug: 'kiem-tra-dung-luong-usb',
     titleVi: 'Cách kiểm tra dung lượng thật của USB',
     titleEn: 'How to check real USB capacity',
+    titleDe: 'So prüfen Sie die echte USB-Kapazität',
     descriptionVi: 'Hướng dẫn kiểm tra dung lượng thật USB.',
     descriptionEn: 'Guide to checking real USB capacity.',
+    descriptionDe: 'Anleitung zur Prüfung der echten USB-Kapazität.',
     contentVi: '<p>Nội dung tiếng Việt.</p>',
     contentEn: '<p>English content.</p>',
+    contentDe: '<p>Deutscher Inhalt.</p>',
     published: '2025-01-15T00:00:00.000Z',
     modified: '2025-01-15T00:00:00.000Z',
     section: 'Hướng dẫn',
     sectionEn: 'Guides',
+    sectionDe: 'Anleitungen',
     tags: ['USB', 'kiểm tra'],
     relatedProductSlug: 'spark-capacity-tester-pro',
   }));
@@ -94,6 +98,25 @@ test('bài viết blog tiếng Anh trả về 200', async () => {
   const html = await text('/en/blog/kiem-tra-dung-luong-usb');
   assert.ok(html.includes('How to check real USB capacity'), 'tiêu đề tiếng Anh phải có');
   assert.ok(html.includes('English content'), 'nội dung tiếng Anh phải có');
+});
+
+test('bản tiếng Đức có trong cluster hreflang và sitemap khi bài có bản dịch thật', async () => {
+  // The GSC failure this holds: blog hreflang/sitemap used to declare only
+  // vi+en, so Google folded the de/es/fr/ja/zh copies into the vi canonical
+  // ("alternate page with proper canonical"). A locale with a real title
+  // must be declared; one without must not be offered as a translation.
+  const res = await get('/de/blog/kiem-tra-dung-luong-usb');
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.ok(html.includes('Deutscher Inhalt'), 'phải phục vụ nội dung tiếng Đức thật');
+  assert.ok(html.includes('hreflang="de" href="https://blog-fixture.example/de/blog/kiem-tra-dung-luong-usb"'), 'hreflang de tự tham chiếu');
+  assert.ok(html.includes('hreflang="vi"'), 'cluster vẫn có bản vi');
+  assert.ok(!html.includes('hreflang="fr"'), 'không có tiêu đề fr thì không khai fr');
+  assert.ok(html.includes('Anleitungen'), 'nhãn mục tiếng Đức đúng danh từ, không phải động từ');
+
+  const sm = await text('/sitemap.xml');
+  assert.ok(sm.includes('<loc>https://blog-fixture.example/de/blog/kiem-tra-dung-luong-usb</loc>'), 'sitemap phải nộp URL tiếng Đức');
+  assert.ok(sm.includes('hreflang="de" href="https://blog-fixture.example/de/blog/kiem-tra-dung-luong-usb"'), 'sitemap phải khai alternate de');
 });
 
 test('blog index uses the stored publication date and a compact, mobile-safe language combobox layout', async () => {

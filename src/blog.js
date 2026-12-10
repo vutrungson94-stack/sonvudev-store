@@ -174,6 +174,15 @@ const blogField = (post, lang, base) => {
   return '';
 };
 
+// Locales this post is really translated into (a title in that language).
+// Hreflang and the sitemap declare exactly this set: a locale that only
+// serves the English fallback must never be offered as a translation, and
+// a translated locale missing from the cluster is what made Google fold
+// /de/blog/tang-toc-han-ram (and its es/fr/ja/zh siblings) into the vi
+// canonical — GSC “alternate page with proper canonical”, 5 pages.
+export const blogLocaleCodesForPost = (post) =>
+  BLOG_LOCALES.filter((code) => String(post?.[`title${blogSuffix(code)}`] || "").trim());
+
 // UI labels for every supported blog language.
 const BLOG_UI = {
   'vi': {
@@ -391,7 +400,6 @@ export function renderBlogPost(post, lang = "vi") {
     });
   const url = absolute(blogUrl(post.slug, lang));
   const viUrl = absolute(blogUrl(post.slug, "vi"));
-  const enUrl = absolute(blogUrl(post.slug, "en"));
   const tags = Array.isArray(post.tags) ? post.tags : [];
   const published = new Date(post.published || post.modified || Date.now())
     .toISOString();
@@ -435,8 +443,7 @@ export function renderBlogPost(post, lang = "vi") {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(description)}">
-  <link rel="alternate" hreflang="vi" href="${esc(viUrl)}">
-  <link rel="alternate" hreflang="en" href="${esc(enUrl)}">
+  ${blogLocaleCodesForPost(post).map((code) => `<link rel="alternate" hreflang="${code}" href="${esc(absolute(blogUrl(post.slug, code)))}">`).join("\n  ")}
   <link rel="alternate" hreflang="x-default" href="${esc(viUrl)}">
   <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/be-vietnam-pro-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/be-vietnam-pro-vietnamese.woff2')}" crossorigin>
@@ -539,7 +546,6 @@ export function renderBlogIndex(posts, lang = "vi") {
   const description = ui.pageSubtitle(env.brand.name);
   const url = absolute(blogUrl("", lang));
   const viUrl = absolute("/blog");
-  const enUrl = absolute("/en/blog");
 
   const cards = (posts || [])
     .map((post) => blogCard(post, lang, "h2"))
@@ -571,8 +577,7 @@ export function renderBlogIndex(posts, lang = "vi") {
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${esc(title)}">
   <meta name="twitter:description" content="${esc(description)}">
-  <link rel="alternate" hreflang="vi" href="${esc(viUrl)}">
-  <link rel="alternate" hreflang="en" href="${esc(enUrl)}">
+  ${BLOG_LOCALES.map((code) => `<link rel="alternate" hreflang="${code}" href="${esc(absolute(blogUrl("", code)))}">`).join("\n  ")}
   <link rel="alternate" hreflang="x-default" href="${esc(viUrl)}">
   <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/be-vietnam-pro-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/be-vietnam-pro-vietnamese.woff2')}" crossorigin>

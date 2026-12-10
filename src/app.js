@@ -17,7 +17,7 @@ import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
-import { renderBlogPost, renderBlogIndex, renderBlogFeed, renderHomeBlogCards, loadBlogPosts, getBlogPostBySlug, EXTRA_BLOG_LOCALES } from "./blog.js";
+import { renderBlogPost, renderBlogIndex, renderBlogFeed, renderHomeBlogCards, loadBlogPosts, getBlogPostBySlug, EXTRA_BLOG_LOCALES, blogLocaleCodesForPost } from "./blog.js";
 import { hasPayment, isClosed, isUnpaid, markOrderDelivered, markOrderPaid, paymentDeadline, sweeperRunning, voidPayment } from "./orders.js";
 import { notifyOrder, notifyMode, notifyFreeLead } from "./notify.js";
 import { FREE_MAGNET, validFreeRequest, recordFreeLead } from "./freebies.mjs";
@@ -1178,10 +1178,18 @@ app.get("/sitemap.xml", async (_req, res, next) => {
   for (const post of loadBlogPosts()) {
     const updated = post.modified || post.published;
     const lastmod = updated ? `<lastmod>${new Date(updated).toISOString().slice(0, 10)}</lastmod>` : "";
-    const vi = `${base}/blog/${encodeURIComponent(post.slug)}`;
-    const en = `${base}/en/blog/${encodeURIComponent(post.slug)}`;
-    urls.push(`<url><loc>${vi}</loc>${lastmod}<changefreq>monthly</changefreq><priority>0.6</priority><xhtml:link rel="alternate" hreflang="vi" href="${vi}"/><xhtml:link rel="alternate" hreflang="en" href="${en}"/><xhtml:link rel="alternate" hreflang="x-default" href="${vi}"/></url>`);
-    if (post.titleEn || post.contentEn) urls.push(`<url><loc>${en}</loc>${lastmod}<changefreq>monthly</changefreq><priority>0.5</priority><xhtml:link rel="alternate" hreflang="vi" href="${vi}"/><xhtml:link rel="alternate" hreflang="en" href="${en}"/><xhtml:link rel="alternate" hreflang="x-default" href="${vi}"/></url>`);
+    // One <url> per really-translated locale (the same gate as the product
+    // loop above): listing only vi/en told Google the de/es/fr/ja/zh copies
+    // were duplicates to fold into vi — GSC's "alternate page with proper
+    // canonical" for exactly those five URLs of tang-toc-han-ram.
+    const codes = blogLocaleCodesForPost(post);
+    const blogLoc = (code) => `${base}${code === "vi" ? "" : `/${code}`}/blog/${encodeURIComponent(post.slug)}`;
+    const alternates = codes
+      .map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${blogLoc(code)}"/>`)
+      .join("") + `<xhtml:link rel="alternate" hreflang="x-default" href="${blogLoc("vi")}"/>`;
+    for (const code of codes) {
+      urls.push(`<url><loc>${blogLoc(code)}</loc>${lastmod}<changefreq>monthly</changefreq><priority>${code === "vi" ? "0.6" : "0.5"}</priority>${alternates}</url>`);
+    }
   }
   res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>`);
   } catch (error) { next(error); }

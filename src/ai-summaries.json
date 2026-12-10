@@ -19,7 +19,7 @@
   },
   "mousewheel-vba": {
     "vi": "MouseWheel for VBA là module VBA tự nhúng, bật cuộn con lăn cho ListBox, ComboBox, Frame và UserForm. Chỉ cần import một file .bas và thêm hai dòng lệnh; hỗ trợ Office 32/64-bit, không phụ thuộc thư viện MSForms.",
-    "en": "MouseWheel for VBA is a self-contained VBA module that enables mouse-wheel scrolling for ListBox, ComboBox, Frame and UserForm. Import one .bas file and add two lines; it supports 32/64-bit Office with no MSForms dependency.",
+    "en": "MouseWheel for VBA is a self-contained VBA module that makes the mouse scroll wheel scroll ListBox, ComboBox, Frame and UserForm controls. Import one .bas file and add two lines; it supports 32/64-bit Office with no MSForms dependency.",
     "de": "MouseWheel for VBA ist ein eigenständiges VBA-Modul, das das Mausrad-Scrollen für ListBox, ComboBox, Frame und UserForm aktiviert. Eine .bas-Datei importieren und zwei Zeilen hinzufügen; unterstützt Office 32/64-Bit ohne MSForms-Abhängigkeit.",
     "es": "MouseWheel for VBA es un módulo VBA autónomo que activa el desplazamiento con la rueda del ratón en ListBox, ComboBox, Frame y UserForm. Importa un archivo .bas y añade dos líneas; compatible con Office de 32/64 bits sin dependencia de MSForms.",
     "fr": "MouseWheel for VBA est un module VBA autonome qui active le défilement à la molette pour ListBox, ComboBox, Frame et UserForm. Importez un fichier .bas et ajoutez deux lignes ; prend en charge Office 32/64 bits sans dépendance MSForms.",
@@ -82,7 +82,7 @@
   },
   "solidworks-save-as-files": {
     "vi": "Save As Files Auto là phần mềm macro VBA chạy trong SOLIDWORKS trên Windows để chuyển đổi hàng loạt bản vẽ sang PDF/DWG và chi tiết, lắp ráp sang STEP. Macro ép nạp đủ thành phần assembly, kiểm tra tệp xuất trên đĩa và báo cáo lỗi theo từng tệp.",
-    "en": "Save As Files Auto is a VBA macro application running inside SOLIDWORKS on Windows that batch-converts drawings to PDF/DWG and parts and assemblies to STEP. It forces assemblies to load resolved, verifies every output file on disk and reports failures per file.",
+    "en": "Save As Files Auto is a VBA macro application that automates SolidWorks save as file work inside SOLIDWORKS on Windows, batch-converting drawings to PDF/DWG and parts and assemblies to STEP. It forces assemblies to load resolved, verifies every output file on disk and reports failures per file.",
     "de": "Save As Files Auto ist ein SolidWorks-Makro zur Stapelkonvertierung von Zeichnungen in PDF/DWG sowie von Teilen und Baugruppen in STEP. Es erzwingt vollständig geladene Baugruppen, prüft jede Ausgabedatei auf der Festplatte und meldet Fehler pro Datei.",
     "es": "Save As Files Auto es una macro de SolidWorks que convierte por lotes dibujos a PDF/DWG y piezas y ensamblajes a STEP. Fuerza la carga completa de los ensamblajes, verifica cada archivo de salida en disco e informa de los fallos por archivo.",
     "fr": "Save As Files Auto est une macro SolidWorks qui convertit en lot les dessins en PDF/DWG et les pièces et assemblages en STEP. Elle force le chargement complet des assemblages, vérifie chaque fichier de sortie sur le disque et signale les échecs fichier par fichier.",
