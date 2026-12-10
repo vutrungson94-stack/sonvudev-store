@@ -14,7 +14,7 @@ import {
   clientAddress, apexRedirect,
   localeOf, maintenanceUntil, retryAfterSeconds, formatReturnDate,
   maintenancePage, rateLimitPage, isRateLimited, browserNavigation,
-  languagePathRedirect, isBotUserAgent,
+  languagePathRedirect, isBotUserAgent, upstreamTimeoutMs,
 } from '../cloudflare/origin-balancer/worker.js';
 import worker from '../cloudflare/origin-balancer/worker.js';
 
@@ -99,6 +99,14 @@ test('the routing identity uses the edge header, never a forged forwarded chain'
 test('client address falls back honestly when the edge sent none', () => {
   assert.equal(clientAddress(new Headers()), 'anon');
   assert.equal(clientAddress(new Headers({ 'x-forwarded-for': '198.51.100.7, 10.0.0.1' })), '198.51.100.7');
+});
+
+test('origin timeout applies to reads only, never to mutations', () => {
+  assert.equal(upstreamTimeoutMs('GET'), 5000, 'a hung origin must not stall a read past 5s');
+  assert.equal(upstreamTimeoutMs('HEAD'), 5000);
+  assert.equal(upstreamTimeoutMs('POST'), 0, 'checkout/webhook POSTs are never timed out into a blind retry');
+  assert.equal(upstreamTimeoutMs('PUT'), 0);
+  assert.equal(upstreamTimeoutMs('DELETE'), 0);
 });
 
 test('suspension detection covers 5xx and the provider page, not a normal 404', () => {

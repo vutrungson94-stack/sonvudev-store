@@ -108,6 +108,16 @@ export const rateLimitPage = ({ locale = 'vi', retryAfter = 900 }) => {
 };
 
 export const isRateLimited = (status) => status === 429;
+
+/**
+ * How long a read may wait on one origin before the balancer moves to the
+ * next. Reads (GET/HEAD) fail over after 5s — a hung or cold origin should
+ * cost one wasted attempt, not the visitor's whole timeout budget. Mutations
+ * get no signal: retrying a checkout or webhook POST on another origin is
+ * how duplicate side effects happen, so they keep the client's own timeout.
+ */
+export const upstreamTimeoutMs = (method) =>
+  method === "GET" || method === "HEAD" ? 5000 : 0;
 export const browserNavigation = (headers) =>
   String(headers.get('accept') || '').includes('text/html')
   && String(headers.get('sec-fetch-mode') || '') === 'navigate';
@@ -306,11 +316,13 @@ export default {
       const origin = ordered[originIndex];
       try {
         const upstream = new URL(url.pathname + url.search, `${origin}/`);
+        const timeoutMs = upstreamTimeoutMs(request.method);
         const response = await fetch(upstream, {
           method: request.method,
           headers: request.headers,
           body: ["GET", "HEAD"].includes(request.method) ? undefined : request.body,
           redirect: "manual",
+          signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined,
         });
         const looksHtml = (response.headers.get("content-type") || "").includes("text/html");
         const bodyHead = response.status >= 500 || looksHtml

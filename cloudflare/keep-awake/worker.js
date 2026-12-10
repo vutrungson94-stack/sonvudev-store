@@ -128,7 +128,7 @@ export async function ping(shopUrl, timeoutMs = 10_000) {
 
 export default {
   /**
-   * Runs every five minutes. Returns the outcome so it appears in Workers Logs
+   * Runs every ten minutes. Returns the outcome so it appears in Workers Logs
    * without needing console.log — a log nobody reads is the same as no log.
    *
    * `event.scheduledTime` is used rather than Date.now() because it is the time
@@ -147,12 +147,12 @@ export default {
       return { skipped: 'no-shop-url' };
     }
 
-    // Default to 24/7 so a sleeping instance is woken on the very next minute
-    // instead of waiting for the next day's window. Render free gives 750
-    // instance-hours a month; a 24/7 service uses ~744, leaving ~6 hours of
-    // margin. If that margin is too tight, raise AWAKEN_FROM / AWAKEN_TO in the
-    // Worker env vars to a narrower window (e.g. 5 to 24).
-    const fromHour = Number(env.AWAKEN_FROM ?? 0);
+    // Default to the documented shop-hours window (05:00-24:00 ICT, see the
+    // header): 589 of Render's 750 instance-hours in a 31-day month, leaving
+    // 161 hours of margin for deploys and crash loops. The dashboard secrets
+    // override these defaults; nights are covered by the balancer failing
+    // over from Render's spin-up page to Fly/GCP.
+    const fromHour = Number(env.AWAKEN_FROM ?? 5);
     const toHour = Number(env.AWAKEN_TO ?? 24);
     const at = event?.scheduledTime ?? Date.now();
     if (!withinWindow(at, fromHour, toHour)) {
@@ -160,7 +160,7 @@ export default {
     }
 
     const result = await ping(shopUrl);
-    // One line per five minutes is 228 a day: small enough to keep, and the only
+    // One line per ten minutes is 144 a day: small enough to keep, and the only
     // evidence that the trigger fires and the origin answered. Without it a keeper
     // that silently stopped pinging looks exactly like one that works.
     if (!result.ok) {

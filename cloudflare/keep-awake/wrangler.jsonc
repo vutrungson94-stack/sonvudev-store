@@ -32,15 +32,15 @@
 //   closed. Registering the subdomain does not require publishing to it.
 "workers_dev": false,
 
-  // Five minutes, not one: Render sleeps a free service after 15 minutes, so
-  // 5 still keeps it awake but cuts origin requests (and the bandwidth they
-  // consume on the Hobby workspace) by 80% — from 43,200 to 8,640 pings/month.
-  // Anything slower than 15 minutes lets it fall asleep between pings. The
-  // alternative — GitHub Actions on a 10-minute cron — needs 4,320 runs a month
-  // against a 2,000-minute quota and stops around the fourteenth. There is no
-  // Actions interval that fits the quota, which is why this Worker exists.
+  // Ten minutes, not one: Render sleeps a free service after 15 minutes, so
+  // 10 still keeps it awake (5 minutes of margin) while halving origin health
+  // requests versus the previous 5-minute cadence — 4,320 pings/month. Anything
+  // slower than 15 minutes lets it fall asleep between pings. The alternative —
+  // GitHub Actions on a 10-minute cron — needs 4,320 runs a month against a
+  // 2,000-minute quota and stops around the fourteenth. There is no Actions
+  // interval that fits the quota, which is why this Worker exists.
   "triggers": {
-    "crons": ["*/5 * * * *"]
+    "crons": ["*/10 * * * *"]
   }
 
   // Set in the dashboard, not here, so a fork does not inherit a URL it should not
