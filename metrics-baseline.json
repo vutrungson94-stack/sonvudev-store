@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-10T02:12:24.159Z",
+  "generatedAt": "2026-12-10T07:41:45.343Z",
   "measurements": {
     "tests": {
-      "value": 964,
+      "value": 974,
       "direction": "up"
     },
     "testFiles": {
-      "value": 152,
+      "value": 154,
       "direction": "up"
     },
     "routes": {
@@ -34,7 +34,7 @@
       "direction": "down"
     },
     "i18nKeys": {
-      "value": 1022,
+      "value": 1050,
       "direction": "up"
     },
     "indexablePages": {
@@ -46,7 +46,7 @@
       "direction": "up"
     },
     "localizedPages": {
-      "value": 13,
+      "value": 12,
       "direction": "up"
     },
     "productPageRenderers": {

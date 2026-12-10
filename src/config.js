@@ -273,12 +273,14 @@ export const env = {
     webhookId: value("PAYPAL_WEBHOOK_ID"),
     accountEmail: value("PAYPAL_ACCOUNT_EMAIL"),
   },
-  stripe: {
-    // Card checkout via Stripe Checkout (hosted page, no card data touches
-    // this server). Secret + webhook secret are server-only credentials;
-    // empty = the option does not exist anywhere in the checkout form.
-    secretKey: value("STRIPE_SECRET_KEY"),
-    webhookSecret: value("STRIPE_WEBHOOK_SECRET"),
+  gemini: {
+    // Optional LLM summarizer for the monthly SEO demand report
+    // (scripts/seo-queries-report.mjs --ai). Server-only key; empty = the
+    // AI section is skipped and the deterministic report still prints.
+    // Free-tier keys may be used by the provider to improve their models:
+    // only aggregated, anonymized query terms are ever sent.
+    apiKey: value("GEMINI_API_KEY"),
+    model: value("GEMINI_MODEL", "gemini-2.5-flash"),
   },
   bank: {
     name: value("BANK_NAME"),
@@ -363,7 +365,7 @@ export const isConfigured = {
   // by the module that actually calls PayPal. They are the same question.
   paypal: paypalEnv.isSet && configured("PAYPAL_CLIENT_ID") && configured("PAYPAL_CLIENT_SECRET") && PAYPAL_CURRENCIES.has(env.paypal.currency),
   paypalWebhook: configured("PAYPAL_WEBHOOK_ID"),
-  stripe: /^sk_(test|live)_/.test(env.stripe.secretKey || "") && configured("STRIPE_WEBHOOK_SECRET"),
+  gemini: configured("GEMINI_API_KEY"),
   // Without a key the mailer falls back to writing each message to
   // data/outbox, so the flow is testable end to end before an account exists.
   email: configured("RESEND_API_KEY"),

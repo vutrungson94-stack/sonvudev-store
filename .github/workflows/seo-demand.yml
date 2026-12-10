@@ -40,11 +40,26 @@ jobs:
           KEY: SUPABASE_SERVICE_ROLE_KEY
           OUTPUT_NAME: SUPABASE_SERVICE_ROLE_KEY
         run: node scripts/gha-read-render-secret.mjs --required
+      - name: read Gemini key from Render if configured
+        env:
+          KEY: GEMINI_API_KEY
+          OUTPUT_NAME: GEMINI_API_KEY
+        run: node scripts/gha-read-render-secret.mjs
+      - name: read Gemini model from Render if configured
+        env:
+          KEY: GEMINI_MODEL
+          OUTPUT_NAME: GEMINI_MODEL
+        run: node scripts/gha-read-render-secret.mjs
       - name: install dependencies
         run: npm ci --include=dev
       - name: build the demand report
         run: |
-          node scripts/seo-queries-report.mjs | tee seo-demand-report.md
+          set -o pipefail
+          if [ -n "${GEMINI_API_KEY:-}" ]; then
+            node scripts/seo-queries-report.mjs --ai | tee seo-demand-report.md
+          else
+            node scripts/seo-queries-report.mjs | tee seo-demand-report.md
+          fi
           {
             echo "# SEO demand report"
             echo ""

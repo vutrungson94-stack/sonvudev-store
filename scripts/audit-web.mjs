@@ -77,14 +77,14 @@ const categoriesSource = await read(path.join("src", "lib", "categories.mjs"));
 // build, not a silently accepted 404. /llms.txt, /feed.json and the English
 // product path were all missing here when they were first written, and each one
 // was caught by the same check that has been catching bad links all along.
-const dynamicRoute = /^(?:\/$|\/en(?:\/product\/[^/]+)?$|\/product\/[^/]+$|\/order\/[^/]+$|\/og\/[^/]+$|\/robots\.txt$|\/sitemap\.xml$|\/llms\.txt$|\/feed\.json$|\/blog\.json$|\/api\/|\/admin(?:\.js|\.html)?$|\/paypal-return(?:\.html)?$|\/stripe-return(?:\.html)?$|\/lookup(?:\.html)?$|\/google[0-9a-z]+\.html$|\/ms[0-9a-z]+\.txt$|\/[0-9a-z-]{8,128}\.txt$|\/blog(?:\/[^/]+)?$|\/en\/blog(?:\/[^/]+)?$)/;
+const dynamicRoute = /^(?:\/$|\/en(?:\/product\/[^/]+)?$|\/product\/[^/]+$|\/order\/[^/]+$|\/og\/[^/]+$|\/robots\.txt$|\/sitemap\.xml$|\/llms\.txt$|\/feed\.json$|\/blog\.json$|\/api\/|\/admin(?:\.js|\.html)?$|\/paypal-return(?:\.html)?$$|\/lookup(?:\.html)?$|\/google[0-9a-z]+\.html$|\/ms[0-9a-z]+\.txt$|\/[0-9a-z-]{8,128}\.txt$|\/blog(?:\/[^/]+)?$|\/en\/blog(?:\/[^/]+)?$)/;
 // Pages that are entry points rather than link targets: the buyer reaches them
 // from an email or a PayPal redirect, and robots.txt deliberately keeps crawlers
 // away from all three.
 // Pages that intentionally have no public link. status.html is the operational
 // page kept for the owner (probe + committed SLO evidence); customers never see
 // it, and it is deliberately unlinked + noindex + absent from the sitemap.
-const entryPages = new Set(["order.html", "paypal-return.html", "stripe-return.html", "admin.html", "lookup.html", "404.html", "status.html"]);
+const entryPages = new Set(["order.html", "paypal-return.html", "admin.html", "lookup.html", "404.html", "status.html"]);
 
 const isRealTarget = (href) => {
   const clean = href.split("#")[0].split("?")[0];

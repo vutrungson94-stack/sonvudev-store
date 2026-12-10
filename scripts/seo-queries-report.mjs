@@ -9,7 +9,9 @@
 //   npm run ops:seo-queries
 //   node scripts/seo-queries-report.mjs --gsc <path-to-Queries.csv>
 import { readFile } from "node:fs/promises";
-import { isConfigured } from "../src/config.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { env, isConfigured } from "../src/config.js";
 import { supabaseRequest } from "../src/supabase-http.js";
 import { listProducts } from "../src/store.js";
 import { loadBlogPosts } from "../src/blog.js";
@@ -80,6 +82,58 @@ function bestProduct(q, sets) {
   return best && (best.hits >= 2 || best.score >= 3) ? best.slug : "-";
 }
 
+/**
+ * Prompt for the optional Gemini pass (--ai). Only aggregated, anonymized
+ * query terms and product names leave the machine — and only when a key
+ * is configured. The output is suggestions for a human to approve, never
+ * auto-applied copy.
+ */
+export function buildSeoAiPrompt(aggRows, products) {
+  const safe = (aggRows || []).filter((r) => r && r.q && !String(r.q).includes("@"));
+  const lines = [...safe].sort((a, b) => b.hits - a.hits).slice(0, 50)
+    .map((r) => `- [${r.lang}] hits=${r.hits} zero=${r.zero} ${r.q}`);
+  const zero = safe.filter((r) => r.zero > 0).sort((a, b) => b.zero - a.zero).slice(0, 15)
+    .map((r) => `- [${r.lang}] zero=${r.zero} ${r.q}`);
+  const cats = (products || []).map((p) => `${p.slug}: ${(p.nameEn || p.name || "").trim()}`).filter((s) => !s.endsWith(":")).join("; ");
+  return [
+    "Bạn là trợ lý SEO cho SonVuDev, một shop phần mềm tải về cho Windows, macOS và Linux.",
+    "Dưới đây là các truy vấn tìm kiếm thật của khách trên site (đã ẩn danh: chỉ gồm cụm từ truy vấn, ngôn ngữ, số lượt và số lượt không ra kết quả) và danh mục sản phẩm hiện có.",
+    "Hãy đề xuất tối đa 8 thay đổi cụ thể cho SEO: mỗi đề xuất gồm (1) truy vấn liên quan, (2) trang đích cần sửa (dùng slug sản phẩm hoặc bài viết có sẵn), (3) thay đổi chính xác (title/meta/FAQ/mục chọn công cụ).",
+    "Ràng buộc bắt buộc: chỉ dựa trên dữ liệu dưới đây; không bịa tính năng, giá, giảm giá hay cam kết nào; không đề xuất nhồi nhét từ khóa; nếu dữ kiện chưa đủ, ghi rõ \"chưa đủ dữ kiện\". Viết tiếng Việt, ngắn gọn, dạng danh sách.",
+    "",
+    `Danh mục sản phẩm (slug: tên): ${cats}`,
+    "",
+    "Truy vấn phổ biến nhất:",
+    ...(lines.length ? lines : ["- (chưa có dữ liệu)"]),
+    "",
+    "Truy vấn không ra kết quả:",
+    ...(zero.length ? zero : ["- (không có)"]),
+  ].join("\n");
+}
+
+export function parseGeminiText(payload) {
+  const parts = payload?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts.map((p) => String(p?.text || "")).join("").trim();
+}
+
+export async function fetchGeminiSuggestions({ apiKey, model, prompt, fetchImpl = fetch }) {
+  const res = await fetchImpl(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 1200 },
+      }),
+      signal: AbortSignal.timeout(60000),
+    },
+  );
+  if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+  return parseGeminiText(await res.json());
+}
+
 function parseCsv(text) {
   const rows = [];
   let row = []; let field = ""; let quoted = false;
@@ -120,6 +174,7 @@ async function gscSection(gscPath) {
   for (const r of parsed) console.log(`  imp=${r.impressions}\tclk=${r.clicks}\tpos=${r.position || "?"}\t${r.q}`);
 }
 
+async function main() {
 const { rows, source } = await fetchRows().catch((error) => {
   console.error(`[seo-queries] Không đọc được nguồn dữ liệu: ${error.message}`);
   return { rows: [], source: "error" };
@@ -145,4 +200,28 @@ if (!agg.length) {
 const gscIdx = process.argv.indexOf("--gsc");
 if (gscIdx > -1 && process.argv[gscIdx + 1]) {
   await gscSection(process.argv[gscIdx + 1]).catch((e) => console.error(`[seo-queries] Đọc file GSC thất bại: ${e.message}`));
+}
+
+if (process.argv.includes("--ai")) {
+  console.log("\n== Đề xuất AI (cần người duyệt, không tự áp dụng) ==");
+  if (!isConfigured.gemini) {
+    console.log("  Bỏ qua: chưa cấu hình GEMINI_API_KEY trên Render.");
+  } else {
+    try {
+      const prompt = buildSeoAiPrompt(agg, await listProducts().catch(() => []));
+      const text = await fetchGeminiSuggestions({ apiKey: env.gemini.apiKey, model: env.gemini.model, prompt });
+      console.log(text || "  (mô hình trả về rỗng)");
+    } catch (e) {
+      console.log(`  Bỏ qua phần AI: ${e.message}`);
+    }
+  }
+}
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main().catch((error) => {
+    console.error(`[seo-queries] LỖI: ${error.message}`);
+    process.exit(1);
+  });
 }

@@ -10,7 +10,6 @@ import { slugify, truncateAtWord } from "./format.js";
 import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
-import { createStripeCheckoutSession, verifyStripeSignature } from "./stripe.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
 import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
@@ -392,7 +391,7 @@ const canonicalHost = (() => {
 // localhost and IP hosts have no meaningful www twin, so nothing is redirected.
 const wwwHost = canonicalHost && !/^(localhost|127\.|0\.0\.0\.0|\[?::1|.*\.local)$/i.test(canonicalHost) ? `www.${canonicalHost}` : "";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
-const AUTH_EXEMPT_ORIGIN_PATHS = new Set(["/api/paypal/webhook", "/api/stripe/webhook"]);
+const AUTH_EXEMPT_ORIGIN_PATHS = new Set(["/api/paypal/webhook"]);
 // Defence in depth: a cross-origin page must not be able to drive a mutation,
 // even if it somehow obtains a token. PayPal's server does not send an Origin
 // header and the webhook is authenticated by signature, so it is exempt.
@@ -675,7 +674,7 @@ const indexablePages = {
 // config: the same value is in the outgoing email, in the terms, and on three
 // static pages, and a change made in one place used to leave the others pointing
 // at an address nobody reads.
-const supportPages = ["order.html", "paypal-return.html", "stripe-return.html", "status.html"];
+const supportPages = ["order.html", "paypal-return.html", "status.html"];
 // Rendered but reached by their own route rather than by a bare filename.
 //
 // lookup.html carries {{support}} and 404.html carries {{year}}. Neither was in
@@ -1653,7 +1652,6 @@ app.get("/api/checkout/options", async (req, res) => {
         momo: Boolean(env.bank.momo),
         zalopay: Boolean(env.bank.zalopay),
         paypal: isConfigured.paypal,
-        stripe: isConfigured.stripe,
       }),
     });
   } catch (error) { console.error(error); res.status(500).json(refuse("api.err.methodsLoad", "Không tải được phương thức thanh toán", 500)); }
@@ -1710,24 +1708,6 @@ async function resumeOrder(order) {
   const now = new Date().toISOString();
   let current = await updateOrder(order.id, { accessTokenHash: hashToken(accessToken), updatedAt: now });
   const item = (current.items || [])[0];
-  if (current.paymentProvider === "stripe" && current.status !== "paid" && isConfigured.stripe) {
-    const product = item ? await getProduct(item.productId) : null;
-    if (product) {
-      // A fresh hosted session per resume: Checkout Sessions expire, and the
-      // webhook keys on the order id in metadata, not on the session, so a
-      // new session can never double-mark the order (markOrderPaid is the
-      // single, idempotent place that records money).
-      const session = await createStripeCheckoutSession({
-        orderId: current.id,
-        product: { ...product, price: item.price, currency: item.currency },
-        customerEmail: current.customerEmail,
-        successUrl: `${env.appUrl}/stripe-return.html`,
-        cancelUrl: `${env.appUrl}/?buy=${encodeURIComponent(item.productId)}#products`,
-      });
-      const saved = await updateOrder(current.id, { providerOrderId: session.id, updatedAt: now });
-      return { order: publicOrder(saved), accessToken, checkoutUrl: session.url, ...deadlinePayload(saved) };
-    }
-  }
   if (current.paymentProvider === "paypal" && current.status !== "paid" && item?.paypalAmount) {
     const product = await getProduct(item.productId);
     if (product) {
@@ -1760,7 +1740,7 @@ app.post("/api/checkout", json, async (req, res) => {
   try {
     const email = text(req.body.email, 160).toLowerCase();
     const productId = text(req.body.productId, 80);
-    const method = req.body.paymentMethod === "paypal" ? "paypal" : req.body.paymentMethod === "stripe" ? "stripe" : "bank_transfer";
+    const method = req.body.paymentMethod === "paypal" ? "paypal" : "bank_transfer";
     const idempotencyKey = text(req.body.idempotencyKey, 64);
     if (!isEmail(email)) return res.status(400).json(refuse("api.err.invalidEmail", "Email không hợp lệ", 400));
     // A buyer whose connection dropped mid-request may already have an order.
@@ -1781,7 +1761,6 @@ app.post("/api/checkout", json, async (req, res) => {
     if (!product.fileKey || !isConfigured.r2) return res.status(503).json(refuse("api.err.productNotSellable", "Sản phẩm chưa sẵn sàng để nhận thanh toán", 503));
     if (method === "bank_transfer" && !isConfigured.bank) return res.status(503).json(refuse("api.err.transferUnconfigured", "Phương thức chuyển khoản chưa được cấu hình", 503));
     if (method === "paypal" && !isConfigured.paypal) return res.status(503).json(refuse("api.err.paypalUnconfigured", "PayPal chưa được cấu hình. Hãy chọn chuyển khoản hoặc cấu hình PayPal trên server.", 503));
-    if (method === "stripe" && !isConfigured.stripe) return res.status(503).json(refuse("api.err.stripeUnconfigured", "Thanh toán bằng thẻ chưa được cấu hình. Hãy chọn PayPal hoặc chuyển khoản ngân hàng.", 503));
     // Placed here, after everything above has already proved this request is a
     // genuinely new order. See checkoutThrottled for why the position matters.
     if (await checkoutThrottled(req, email)) return res.status(429).json(refuse("api.err.rateLimitedCreate", "Bạn đã tạo quá nhiều đơn hàng. Vui lòng thử lại sau 15 phút.", 429));
@@ -1813,18 +1792,6 @@ app.post("/api/checkout", json, async (req, res) => {
     if (method === "bank_transfer") {
       const saved = await updateOrder(order.id, { status: "pending_transfer", updatedAt: now });
       return res.json({ order: publicOrder(saved), accessToken, payment: paymentInstructions(saved), ...deadlinePayload(saved) });
-    }
-    if (method === "stripe") {
-      // Hosted Checkout: the buyer leaves for Stripe's page and comes back to
-      // stripe-return.html, which only POLLS the order — the webhook below is
-      // the sole thing that may mark it paid, exactly as with PayPal capture.
-      const session = await createStripeCheckoutSession({
-        orderId: order.id, product, customerEmail: email,
-        successUrl: `${env.appUrl}/stripe-return.html`,
-        cancelUrl: `${env.appUrl}/?buy=${encodeURIComponent(product.id)}#products`,
-      });
-      const saved = await updateOrder(order.id, { providerOrderId: session.id, updatedAt: now });
-      return res.json({ order: publicOrder(saved), accessToken, checkoutUrl: session.url, ...deadlinePayload(saved) });
     }
     const paypal = await createPayPalOrder({ orderId: order.id, product, customerEmail: email, returnUrl: `${env.appUrl}/paypal-return.html`, cancelUrl: `${env.appUrl}/?paypal=cancelled`, amount: paypalCharge.amount, currency: paypalCharge.currency });
     const approvalUrl = (paypal.links || []).find((link) => link.rel === "payer-action" || link.rel === "approve")?.href;
@@ -1953,39 +1920,6 @@ app.post("/api/paypal/webhook", express.raw({ type: "application/json" }), async
     res.json({ received: true });
   } catch (error) { console.error(error); res.status(400).json(refuse("api.err.webhookRejected", "Webhook bị từ chối", 400)); }
 });
-// Stripe webhook: the ONLY path that marks a Stripe order paid (the success
-// redirect is decoration; a buyer can forge it, they cannot forge the HMAC).
-// Amount and currency must match the order row before anything is recorded,
-// and markOrderPaid itself dedupes replays, so Stripe's at-least-once
-// delivery cannot double-count revenue.
-app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
-  try {
-    if (!verifyStripeSignature(req.body, req.headers["stripe-signature"], env.stripe.webhookSecret)) {
-      return res.status(400).json(refuse("api.err.webhookSignature", "Chữ ký webhook không hợp lệ", 400));
-    }
-    const event = JSON.parse(req.body.toString("utf8"));
-    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
-      const session = event.data?.object || {};
-      const orderId = session.metadata?.order_id || session.client_reference_id;
-      if (orderId && session.payment_status === "paid") {
-        const order = await getOrder(orderId);
-        if (order) {
-          const matches = Number(session.amount_total) === Number(order.amount)
-            && String(session.currency || "").toLowerCase() === String(order.currency || "vnd").toLowerCase();
-          if (matches) {
-            await markOrderPaid(order, { source: "stripe-webhook", providerAmount: Number(session.amount_total || 0), providerCurrency: String(session.currency || "").toUpperCase() || null });
-          } else {
-            console.warn(`[stripe] webhook amount mismatch for ${orderId}: session ${session.amount_total} ${session.currency} vs order ${order.amount} ${order.currency}`);
-          }
-        } else {
-          console.warn(`[stripe] webhook for unknown order ${orderId}`);
-        }
-      }
-    }
-    res.json({ received: true });
-  } catch (error) { console.error(error); res.status(400).json(refuse("api.err.webhookRejected", "Webhook bị từ chối", 400)); }
-});
-
 app.post("/api/paypal/capture", json, async (req, res) => {
   try {
     const order = await requireOrder(req, res);

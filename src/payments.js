@@ -94,7 +94,7 @@ function paymentChannels(order) {
  * the checkout form, which is the one page a buyer in another country is certain
  * to reach, and it used to answer in Vietnamese whatever language the page was in.
  */
-export function paymentOptions(country, { bank, momo, zalopay, paypal, stripe } = {}) {
+export function paymentOptions(country, { bank, momo, zalopay, paypal } = {}) {
   // An unknown country must stay permissive, so the domestic hint is used and
   // every rail stays selectable: not knowing must never cost someone a way to
   // pay. This also drives which rail is listed first.
@@ -123,19 +123,9 @@ export function paymentOptions(country, { bank, momo, zalopay, paypal, stripe } 
     });
   }
 
-  if (stripe) {
-    options.push({
-      id: "stripe",
-      labelKey: "pay.option.stripe",
-      hintKey: domestic ? "pay.option.stripe.vi" : "pay.option.stripe.intl",
-      available: true,
-    });
-  }
-
   // Put the recommended rail first without removing anything. An unknown country
   // keeps the domestic default, since that is what the majority of visitors are.
-  // Overseas, the hosted card checkout beats the PayPal redirect when it exists.
-  const preferred = domestic ? "bank_transfer" : (stripe ? "stripe" : "paypal");
+  const preferred = domestic ? "bank_transfer" : "paypal";
   return options.sort((a, b) => (a.id === preferred ? -1 : b.id === preferred ? 1 : 0));
 }
 
