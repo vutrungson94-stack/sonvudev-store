@@ -288,7 +288,16 @@ export default {
 
     if (cacheable) {
       const cached = await caches.default.match(request);
-      if (cached) return withHeader(cached, "X-SVD-Origin", "edge-cache");
+      if (cached) {
+        const hit = withHeader(cached, "X-SVD-Origin", "edge-cache");
+        // Cache API hits come back with Cloudflare's own presented max-age
+        // (measured 14400 on 2026-12-10 although the entry itself expires at
+        // the origin's 60s). Re-assert the origin header for the catalogue
+        // route so browsers apply the same 60s the entry actually lives.
+        return url.pathname === "/api/products"
+          ? withHeader(hit, "Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+          : hit;
+      }
     }
 
     let lastStatus = 502;
