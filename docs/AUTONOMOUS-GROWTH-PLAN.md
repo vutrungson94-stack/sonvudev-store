@@ -179,7 +179,7 @@ kế hoạch thay đổi, hoặc chạy thủ công — thư ghi rõ việc `[C�
 | `_Tests` hygiene crash + secret-scan chặn oan | **[xong]** | `_Tests` commit `9e52246`; `gtest -Project` SonVuDev exit 0 |
 | `gtest.config.json` cục bộ ở SonVuDev | **[xong]** | ignore fixture credential giả; `.env` gitignored tự được scanner bỏ qua |
 | Mail báo tiến độ qua Resend | **[xong]** (cơ chế) | bước mail trong `growth-operator.yml`; gửi khi P0/đổi kế hoạch/chạy tay |
-| AdSense | **[đang chạy — chủ shop quyết định GIỮ, 2026-12-11]** | Cả `ADSENSE_CLIENT` lẫn slot đã có giá trị thật trên Render và đang serve; `ads.txt` khớp publisher, privacy đã có mục AdSense (v7). Còn lại thuộc dashboard của chủ shop: nộp duyệt site nếu chưa nộp, cân nhắc bật Auto Ads (anchor/vignette, đặt tần suất) trong AdSense console. Code đã chặn loader trên trang trả phí (2026-12-11). |
+| AdSense | **[đang chạy — chủ shop quyết định GIỮ, 2026-12-11]** | Cả `ADSENSE_CLIENT` lẫn slot đã có giá trị thật trên Render và đang serve; `ads.txt` khớp publisher, privacy đã có mục AdSense (v7). Còn lại thuộc dashboard của chủ shop: nộp duyệt site nếu chưa nộp; **Auto Ads bật có chọn lọc** (chủ shop chọn 2026-12-11: Anchor + Vignette với trần tần suất, In-page tắt đợt đầu — hướng dẫn từng bước theo trang trợ giúp chính thức của Google đã gửi trong phiên 2026-12-11). Code đã chặn loader trên trang trả phí (2026-12-11). |
 | Tách PC Cleanup theo nền tảng | **[chưa]** P1 | Việc `oversize-file:pc-cleanup` còn trên issue #16 |
 | Truy vết SLO < 99,5% | **[chưa]** P1 | Việc `slo-below-target` còn trên issue; đây cũng là cửa lên L4 thật |
 | Đo đủ SLO 30 ngày / SPC ≥25 / defect tracker có dữ liệu | **[đang]** tích lũy | `slo-partial-window`, `spc-measuring`, `defect-unknown` tự giữ trên kế hoạch tới khi đạt |
