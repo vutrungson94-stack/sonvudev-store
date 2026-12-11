@@ -495,7 +495,7 @@
   "product.copy.pc-cleanup-free.name": "Limpieza de PC gratuita",
   "product.copy.pc-cleanup-free.requirements": "Ventanas 10/11 (x64). ZIP autónomo, sin instalación. Es posible que algunas carpetas del sistema necesiten derechos elevados para limpiarse.",
   "product.copy.pc-cleanup-free.shortDescription": "La edición gratuita de PC Cleanup para Windows: archivos temporales, caché del navegador y tareas básicas de limpieza. Las filas de limpieza profunda muestran su tamaño y se desbloquean en la edición Pro.",
-  "product.copy.pc-cleanup.description": "PC Cleanup es una aplicación de escritorio multiplataforma (Windows, macOS, Linux) con tareas de limpieza profunda seleccionables.",
+  "product.copy.pc-cleanup.description": "PC Cleanup es una aplicación de escritorio multiplataforma (Windows, macOS, Linux) con tareas de limpieza profunda seleccionables: archivos temporales, caché del navegador, caché npm/NuGet, caché de actualizaciones del sistema, almacén de componentes y papelera. Portable, sin instalación y sin necesidad de instalar .NET: el runtime va dentro del ZIP.\n\nCómo ejecutarlo: descomprima el ZIP, abra la carpeta de su sistema (win-x64, osx-x64 o linux-x64) y ejecute el programa — Windows: PC-Cleanup.exe (sin firmar; si SmartScreen avisa, Más información → Ejecutar de todos modos), macOS: PC-Cleanup (sin firmar; clic derecho → Abrir para Gatekeeper, o chmod +x), Linux: en la terminal, chmod +x PC-Cleanup y ./PC-Cleanup.",
   "product.copy.pc-cleanup.features": [
     "limpieza temporal",
     "Limpieza de caché del navegador",
@@ -505,7 +505,7 @@
     "Multiplataforma"
   ],
   "product.copy.pc-cleanup.name": "Limpieza de PC",
-  "product.copy.pc-cleanup.requirements": "Windows 10+, macOS 11+ o Linux con tiempo de ejecución .NET 10 (compilaciones independientes incluidas).",
+  "product.copy.pc-cleanup.requirements": "Windows 10/11 (x64), macOS (Intel x64) o Linux (x64). Un ZIP con tres carpetas (win-x64/osx-x64/linux-x64), runtime incluido, sin instalación y sin instalar .NET. Uso: descomprima, abra la carpeta de su sistema y ejecute PC-Cleanup (en macOS/Linux, chmod +x si hace falta). La tarea del almacén de componentes en Windows requiere permisos elevados.",
   "product.copy.pc-cleanup.shortDescription": "Limpiador de escritorio multiplataforma para temperatura, caché y basura del sistema.",
   "product.copy.ramcleaner-business.description": "RAMCleaner Business para empresas que gestionan memoria en varias máquinas. Incluye licencia para 10 dispositivos, archivo de configuración centralizado (RamCleaner.config.ini), scripts de implementación masiva (PowerShell/Bash/Ansible), temporizador systemd (Linux) y launchd plist (macOS) para programación automatizada. Soporte prioritario por correo electrónico durante 1 año. Multiplataforma: Windows, Linux (Ubuntu/Debian/Fedora/Arch), macOS (Intel y Apple Silicon).",
   "product.copy.ramcleaner-business.features": [

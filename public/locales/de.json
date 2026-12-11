@@ -495,7 +495,7 @@
   "product.copy.pc-cleanup-free.name": "Kostenlose PC-Bereinigung",
   "product.copy.pc-cleanup-free.requirements": "Windows 10/11 (x64). Eigenständiges ZIP, keine Installation. Für die Bereinigung einiger Systemordner sind möglicherweise erhöhte Rechte erforderlich.",
   "product.copy.pc-cleanup-free.shortDescription": "Die kostenlose Edition von PC Cleanup für Windows: temporäre Dateien, Browser-Cache und die grundlegenden Bereinigungsaufgaben. Tiefenreine Reihen zeigen ihre Größe und werden in der Pro-Edition freigeschaltet.",
-  "product.copy.pc-cleanup.description": "PC Cleanup ist eine plattformübergreifende Desktop-Anwendung (Windows, macOS, Linux) mit auswählbaren Tiefenbereinigungsaufgaben.",
+  "product.copy.pc-cleanup.description": "PC Cleanup ist eine plattformübergreifende Desktop-Anwendung (Windows, macOS, Linux) mit auswählbaren Tiefenreinigungsaufgaben: Temp-Dateien, Browser-Cache, npm/NuGet-Cache, OS-Update-Cache, Komponentenspeicher und Papierkorb. Portable, keine Installation, keine .NET-Installation nötig – die Runtime ist in der ZIP enthalten.\n\nSo starten Sie: ZIP entpacken, den Ordner Ihres Systems öffnen (win-x64, osx-x64 oder linux-x64) und das Programm ausführen – Windows: PC-Cleanup.exe (unsigniert; bei SmartScreen-Warnung „Weitere Informationen → Trotzdem ausführen“), macOS: PC-Cleanup (unsigniert; Rechtsklick → Öffnen gegen Gatekeeper, ggf. chmod +x), Linux: im Terminal chmod +x PC-Cleanup und ./PC-Cleanup.",
   "product.copy.pc-cleanup.features": [
     "Temp-Bereinigung",
     "Bereinigen des Browser-Cache",
@@ -505,7 +505,7 @@
     "Plattformübergreifend"
   ],
   "product.copy.pc-cleanup.name": "PC-Bereinigung",
-  "product.copy.pc-cleanup.requirements": "Windows 10+, macOS 11+ oder Linux mit .NET 10-Laufzeit (inklusive eigenständiger Builds).",
+  "product.copy.pc-cleanup.requirements": "Windows 10/11 (x64), macOS (Intel x64) oder Linux (x64). Eine ZIP mit drei Ordnern (win-x64/osx-x64/linux-x64), Runtime eingebettet, keine Installation und keine .NET-Installation. Aufruf: entpacken, Systemordner öffnen, PC-Cleanup starten (macOS/Linux ggf. chmod +x). Die Komponentenspeicher-Aufgabe unter Windows braucht erhöhte Rechte.",
   "product.copy.pc-cleanup.shortDescription": "Plattformübergreifender Desktop-Reiniger für Temp, Cache und Systemmüll.",
   "product.copy.ramcleaner-business.description": "RAMCleaner Business für Unternehmen, die Speicher auf mehreren Computern verwalten. Beinhaltet eine Lizenz für 10 Geräte, eine zentralisierte Konfigurationsdatei (RamCleaner.config.ini), Massenbereitstellungsskripte (PowerShell/Bash/Ansible), Systemd-Timer (Linux) und Launchd-Plist (MacOS) für automatisierte Planung. Bevorzugter E-Mail-Support für 1 Jahr. Plattformübergreifend: Windows, Linux (Ubuntu/Debian/Fedora/Arch), macOS (Intel & Apple Silicon).",
   "product.copy.ramcleaner-business.features": [

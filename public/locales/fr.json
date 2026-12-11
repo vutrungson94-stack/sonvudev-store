@@ -495,7 +495,7 @@
   "product.copy.pc-cleanup-free.name": "Nettoyage PC gratuit",
   "product.copy.pc-cleanup-free.requirements": "Windows 10/11 (x64). ZIP autonome, aucune installation. Certains dossiers système peuvent nécessiter des droits élevés pour être nettoyés.",
   "product.copy.pc-cleanup-free.shortDescription": "L'édition gratuite de PC Cleanup pour Windows : fichiers temporaires, cache du navigateur et tâches de nettoyage de base. Les lignes nettoyées en profondeur affichent leur taille et se déverrouillent dans l'édition Pro.",
-  "product.copy.pc-cleanup.description": "PC Cleanup est une application de bureau multiplateforme (Windows, macOS, Linux) avec des tâches de nettoyage en profondeur sélectionnables.",
+  "product.copy.pc-cleanup.description": "PC Cleanup est une application de bureau multiplateforme (Windows, macOS, Linux) avec des tâches de nettoyage en profondeur sélectionnables : fichiers temporaires, cache du navigateur, cache npm/NuGet, cache de mise à jour du système, magasin de composants et corbeille. Portable, aucune installation, aucun runtime .NET à installer : il est intégré au ZIP.\n\nComment l'exécuter : décompressez le ZIP, ouvrez le dossier de votre système (win-x64, osx-x64 ou linux-x64) et lancez le programme — Windows : PC-Cleanup.exe (non signé ; si SmartScreen avertit, Informations supplémentaires → Exécuter quand même), macOS : PC-Cleanup (non signé ; clic droit → Ouvrir contre Gatekeeper, ou chmod +x), Linux : dans un terminal, chmod +x PC-Cleanup puis ./PC-Cleanup.",
   "product.copy.pc-cleanup.features": [
     "Nettoyage temporaire",
     "Nettoyage du cache du navigateur",
@@ -505,7 +505,7 @@
     "Multiplateforme"
   ],
   "product.copy.pc-cleanup.name": "Nettoyage du PC",
-  "product.copy.pc-cleanup.requirements": "Windows 10+, macOS 11+ ou Linux avec le runtime .NET 10 (versions autonomes incluses).",
+  "product.copy.pc-cleanup.requirements": "Windows 10/11 (x64), macOS (Intel x64) ou Linux (x64). Un ZIP avec trois dossiers (win-x64/osx-x64/linux-x64), runtime intégré, aucune installation et aucun .NET à installer. Usage : décompressez, ouvrez le dossier de votre système et lancez PC-Cleanup (sous macOS/Linux, chmod +x si besoin). La tâche du magasin de composants sous Windows demande des droits élevés.",
   "product.copy.pc-cleanup.shortDescription": "Nettoyeur de bureau multiplateforme pour les fichiers temporaires, le cache et les fichiers indésirables du système.",
   "product.copy.ramcleaner-business.description": "RAMCleaner Business pour les entreprises gérant la mémoire sur plusieurs machines. Comprend une licence pour 10 appareils, un fichier de configuration centralisé (RamCleaner.config.ini), des scripts de déploiement de masse (PowerShell/Bash/Ansible), un minuteur systemd (Linux) et un plist launchd (macOS) pour une planification automatisée. Assistance prioritaire par e-mail pendant 1 an. Multiplateforme : Windows, Linux (Ubuntu/Debian/Fedora/Arch), macOS (Intel et Apple Silicon).",
   "product.copy.ramcleaner-business.features": [

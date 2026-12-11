@@ -495,7 +495,7 @@
   "product.copy.pc-cleanup-free.name": "PCクリーンアップ無料",
   "product.copy.pc-cleanup-free.requirements": "Windows 10/11 (x64)。自己完結型の ZIP 形式で、インストールは不要です。一部のシステム フォルダーをクリーンアップするには昇格された権限が必要な場合があります。",
   "product.copy.pc-cleanup-free.shortDescription": "Windows 用 PC クリーンアップの無料版: 一時ファイル、ブラウザー キャッシュ、および基本的なクリーンアップ タスク。徹底的にクリーン化された行にはそのサイズが表示され、Pro エディションではロックが解除されます。",
-  "product.copy.pc-cleanup.description": "PCクリーンアップは、選択可能なディープクリーンアップタスクを備えたクロスプラットフォームデスクトップアプリケーション（ Windows、macOS、Linux ）です。",
+  "product.copy.pc-cleanup.description": "PCクリーンアップは、選択可能なディープクリーンタスク（一時ファイル、ブラウザーキャッシュ、npm/NuGetキャッシュ、OSアップデートキャッシュ、コンポーネントストア、ごみ箱）を備えたクロスプラットフォームデスクトップアプリケーション（Windows、macOS、Linux）です。ポータブルで、インストール不要、.NETランタイムもZIPに同梱済みです。\n\n起動方法：ZIPを解凍し、ご利用のOSフォルダー（win-x64、osx-x64、linux-x64）を開いてプログラムを実行します。Windows：PC-Cleanup.exe（未署名のためSmartScreen警告時は「詳細情報→実行」）、macOS：PC-Cleanup（未署名のためGatekeeper対策として右クリック→「開く」、またはchmod +x）、Linux：ターミナルでchmod +x PC-Cleanupを実行して./PC-Cleanup。",
   "product.copy.pc-cleanup.features": [
     "一時ファイルの削除",
     "ブラウザーキャッシュの削除",
@@ -505,7 +505,7 @@
     "Windows・macOS・Linux 対応"
   ],
   "product.copy.pc-cleanup.name": "PC Cleanup",
-  "product.copy.pc-cleanup.requirements": "Windows 10以降、macOS 11以降、または.NET 10ランタイムを備えたLinux （自己完結型ビルドが含まれています）。",
+  "product.copy.pc-cleanup.requirements": "Windows 10/11（x64）、macOS（Intel x64）、またはLinux（x64）。win-x64/osx-x64/linux-x64の3フォルダーを含むZIP、ランタイム同梱、インストール不要。.NETのインストールも不要です。使い方：解凍してOSフォルダーを開き、PC-Cleanupを起動（macOS/Linuxでは必要に応じてchmod +x）。Windowsのコンポーネントストアタスクには管理者権限が必要です。",
   "product.copy.pc-cleanup.shortDescription": "一時ファイル、キャッシュ、システムの不要データをまとめて掃除するクロスプラットフォームのクリーナー。",
   "product.copy.ramcleaner-business.description": "複数のマシンにわたってメモリを管理する企業向けのRAMCleaner Business。10デバイスライセンス、一元化された構成ファイル（ RamCleaner.config.ini ）、一括デプロイスクリプト（ PowerShell/Bash/Ansible ）、systemdタイマー（ Linux ）、および自動スケジューリングのためのlaunchd plist （ macOS ）が含まれています。1年間の優先メールサポート。クロスプラットフォーム： Windows、Linux （ Ubuntu/Debian/Fedora/Arch ）、macOS （ Intel ＆ Apple Silicon ）。",
   "product.copy.ramcleaner-business.features": [

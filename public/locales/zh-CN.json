@@ -495,7 +495,7 @@
   "product.copy.pc-cleanup-free.name": "免费电脑清理",
   "product.copy.pc-cleanup-free.requirements": "Windows 10/11 (x64)。独立的 ZIP，无需安装。某些系统文件夹可能需要提升权限才能清理。",
   "product.copy.pc-cleanup-free.shortDescription": "适用于 Windows 的 PC Cleanup 免费版：临时文件、浏览器缓存和基本清理任务。深度清洁行显示其大小并在专业版中解锁。",
-  "product.copy.pc-cleanup.description": "PC Cleanup 是一款跨平台桌面应用程序（Windows、macOS、Linux），具有可选的深度清理任务。",
+  "product.copy.pc-cleanup.description": "PC Cleanup 是一款跨平台桌面应用程序（Windows、macOS、Linux），具有可选的深度清理任务：临时文件、浏览器缓存、npm/NuGet 缓存、系统更新缓存、组件存储和回收站。便携运行，无需安装，.NET 运行时已包含在 ZIP 内。\n\n运行方法：解压 ZIP，打开您系统对应的文件夹（win-x64、osx-x64 或 linux-x64）并运行其中的程序——Windows：PC-Cleanup.exe（未签名；若 SmartScreen 警告，请选择更多信息→仍要运行），macOS：PC-Cleanup（未签名；右键→打开可绕过 Gatekeeper，或使用 chmod +x），Linux：在终端中执行 chmod +x PC-Cleanup 后运行 ./PC-Cleanup。",
   "product.copy.pc-cleanup.features": [
     "清理临时文件",
     "清理浏览器缓存",
@@ -505,7 +505,7 @@
     "支持 Windows、macOS、Linux"
   ],
   "product.copy.pc-cleanup.name": "PC Cleanup",
-  "product.copy.pc-cleanup.requirements": "Windows 10+、macOS 11+ 或带有 .NET 10 运行时的 Linux（包括独立版本）。",
+  "product.copy.pc-cleanup.requirements": "Windows 10/11 (x64)、macOS (Intel x64) 或 Linux (x64)。包含 win-x64/osx-x64/linux-x64 三个文件夹的 ZIP，运行时已内置，无需安装，也无需另行安装 .NET。用法：解压后打开系统对应文件夹并运行 PC-Cleanup（macOS/Linux 必要时 chmod +x）。Windows 上的组件存储清理任务需要更高权限。",
   "product.copy.pc-cleanup.shortDescription": "跨平台清理工具，一键清理临时文件、缓存和系统垃圾。",
   "product.copy.ramcleaner-business.description": "RAMCleaner 面向企业管理多台机器内存的业务。包括 10 台设备许可证、集中配置文件 (RamCleaner.config.ini)、大规模部署脚本 (PowerShell/Bash/Ansible)、systemd 计时器 (Linux) 和用于自动调度的 launchd plist (macOS)。 1 年优先电子邮件支持。跨平台：Windows、Linux（Ubuntu/Debian/Fedora/Arch）、macOS（Intel 和 Apple Silicon）。",
   "product.copy.ramcleaner-business.features": [
