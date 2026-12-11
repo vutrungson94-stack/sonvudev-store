@@ -1,0 +1,160 @@
+# AUTONOMOUS-GROWTH-PLAN — đánh giá L5, mở rộng, và hệ thống AI tự vận hành kiếm tiền
+
+> Tài liệu này là **bản kế hoạch gốc** mà mọi phiên AI (bất kỳ model/agent nào) đọc đầu tiên
+> khi được đánh thức. Nó trả lời 4 câu hỏi của chủ shop (2026-12-11):
+> mức L5 thật, khả năng mở rộng, tối ưu lưu trữ/tốc độ (mở max tốc độ tải file),
+> và làm sao AI "tự thức dậy" kiếm tiền + tự thêm/bớt kế hoạch.
+
+## 0. Sự thật về "tự đánh thức" (đọc trước, không vòng vo)
+
+AI không tự chạy khi không có tiến trình nào gọi nó — kể cả tôi. Thứ chạy 24/7
+thay cho "cái đồng hồ báo thức" là **GitHub Actions cron**, và nó đã có sẵn trong
+repo: `env-sync` (15 phút), `auto-heal` (30 phút), `keep-awake`, `metrics-trends`
+(hằng ngày), `slo-monitor`, `seo-demand` (hằng tháng), `mongo-backup`,
+`archive-orders`. Đợt này thêm mảnh còn thiếu: **`growth-operator`** (hằng ngày
+01:00 ICT) tính lại kế hoạch từ số đo thật và cập nhật một issue theo dõi duy nhất.
+Phiên AI nào mở ra cũng đọc issue đó + `docs/growth-state.json` trước khi làm việc.
+
+Giới hạn cứng, không thương lượng:
+
+- AI **không tự đặt giá, không tự phát hành sản phẩm, không tự bật quảng cáo,
+  không tự bán phần mềm của bên thứ ba**. Việc nào dính tiền/pháp lý đều có cờ
+  `approvalRequired` và dừng ở chủ shop (xem §4).
+- AI chỉ kiếm được tiền qua các kênh đã có thật (mục 3). Không có kênh nào trong
+  repo này "tự tạo khách" — lưu lượng vẫn đến từ Google/GMC/IndexNow như cũ.
+
+## 1. Đánh giá mức độ L5 (CMMI) — đo bằng chứng, không bằng lời tự nhận
+
+Số liệu dưới đây chạy lại ngày 2026-12-11 trên cây hiện tại (không copy từ MD cũ):
+
+| Bằng chứng | Kết quả đo |
+|---|---|
+| Test suite | **1006/1006 PASS**, 155 file test (`npm test`) |
+| Lint / audit / case / workflow | PASS (324 file JS, 36 nhóm audit, 516 tham chiếu case) |
+| Build đóng gói artifact | PASS (`packaged into publish-output/node`, minify JS −48 KB) |
+| Metrics ratchet | PASS — không chỉ số nào lùi (test 974→981, deps 9, escape copies giữ nguyên 2) |
+| Coverage gate | lines 70 / branches 60 / functions 70 (đo lịch sử 89,3/73,2/81,5) |
+| SLO | **Chưa đạt**: availability đo được **94,49%** < mục tiêu 99,5%; cửa sổ chưa đủ 30 ngày (`metrics-slo.json` gaps còn `availability`) |
+| Defect escape | `escapeRate = null` (unknown) — chưa có defect tracker thật |
+| SPC | `sampleSufficient=false` (n<25) — chưa đủ điểm để kết luận in/out of control |
+| Repo ↔ live parity | 10/10 sản phẩm khớp repo↔live; `/api/health` ok, commit live `535b81c` (cũ hơn HEAD `e3014e98` — sẽ khớp lại sau lần deploy của đợt này) |
+
+**Verdict (trung thực, khớp `docs/CMMI-L5-ROADMAP.md`):**
+
+- **L2 đạt, L3 đạt vững** (quy trình chuẩn hoá bằng gate, có bằng chứng máy chạy).
+- **L4: có hình thức + đo lường thật một phần** — DORA/SLO/SPC/coverage đều có script
+  và dữ liệu đang tích lũy, nhưng SLO chưa đủ cửa sổ 30 ngày và < mục tiêu,
+  defect-escape còn `null`. Chưa được gọi là L4 đạt.
+- **L5: nền đã dựng** (ADR, RCA, postmortem GMC thật, tối ưu dựa trên số đo như đợt
+  này), **chưa có chu kỳ tối ưu đo được ở cấp tổ chức** — và CMMI L5 vốn đòi bằng
+  chứng tổ chức (nhiều người/quy trình), không chỉ một repo một người + AI.
+
+Nói thẳng: ai bảo "đã L5 rồi" là sai. Việc cần làm để lên L4 thật nằm ngay trong
+kế hoạch ở §5 (SLO đủ 30 ngày, defect tracker có dữ liệu, SPC ≥25 điểm) — và
+`growth-operator` tự giữ các việc đó trên kế hoạch cho tới khi số liệu đạt.
+
+## 2. Mở rộng quy mô, lưu trữ, tốc độ
+
+### Kiến trúc mở rộng (đã có, đo thật)
+
+- App Node **stateless** (đơn hàng ở Supabase, file ở R2) đứng sau Cloudflare Worker
+  `origin-balancer`: 3 origin miễn phí **Fly + Render + GCP**, chọn origin bằng hash
+  IP+path, failover khi 5xx/429/suspend, cache stale 30 ngày khi cả 3 chết.
+  Muốn mở rộng = thêm origin vào `ORIGINS`, không cần máy to hơn.
+- Số đo live 2026-12-11: trang chủ **HIT 92–120 ms** (edge, Brotli, 137 KB),
+  `/api/products` **HIT 117 ms** so với MISS 765–1674 ms ở origin, `/free` HIT 88 ms.
+- Trần thật hiện nay không phải CPU mà là **quota free**: Fly 256 MB suspend khi
+  hết credit, Render 750 h/tháng rồi suspend, GCP e2-micro đĩa 10 GB phải prune
+  (`gcp-prune` 6 giờ/lần). Khi doanh thu thật xuất hiện, nâng 1 origin lên bản trả
+  tiền nhỏ là đủ — không phải tái kiến trúc.
+
+### Lưu trữ
+
+- Catalog trên R2 tổng **217,7 MB** (10 sản phẩm) — chi phí không đáng kể, R2 miễn
+  phí egress. Lãng phí lớn nhất: **PC Cleanup Pro 134.698.270 byte (≈128 MB) chứa
+  runtime cả 3 nền tảng** — khách Windows tải cả bản macOS/Linux. Việc
+  `oversize-file:pc-cleanup` (P1) trong kế hoạch là tách từng nền tảng.
+- DB: Supabase giữ đơn; `archive-orders` chuyển đơn đã giao xuống GitHub Release
+  rồi mới xoá khỏi DB. Lead `/free` được prune sau 90 ngày (`src/nurture.mjs`).
+
+### Tốc độ tải file — đã mở max (đợt này)
+
+File **không đi qua máy chủ 256 MB**: trình duyệt tải thẳng từ Cloudflare R2 bằng
+URL ký riêng (range/resume được, R2 không tính phí egress). Tốc độ byte đã tối đa
+về kiến trúc từ trước; nút thắt còn lại là **thời hạn link và trần phát hành link**:
+
+| Hạn chế cũ | Mới | File |
+|---|---|---|
+| `R2_DOWNLOAD_URL_TTL_SECONDS` mặc định 600 s (file 128 MB trên mạng chậm đứt giữa chừng, resume hết hạn) | **3600 s** | `src/config.js`, `.env.example`, `deploy/sonvudev-store.env.example` |
+| Free download: 5/IP + 3/email /15 phút (cả văn phòng/NAT dùng chung bị chặn nhầm) | **20/IP + 10/email** | `src/config.js` |
+| Phát hành link tải trả phí: 20/IP/15 phút | **60/IP** | `src/rate-limit.js` |
+
+**Việc chủ shop phải làm để production nhận giá trị mới (2 phút):** code mặc định
+chỉ áp cho host chưa đặt biến. Production đang ghim 600/5/3 trên Render (nguồn env).
+Vào Render → service `sonvudev-store` → Environment, sửa 3 biến trên thành
+3600/20/10 rồi lưu (service restart). `env-sync` (15 phút/lần) sẽ tự mang sang Fly/GCP.
+Không dùng `render:sync:apply` lúc này: dry-run 2026-12-11 cho thấy nó còn đẩy kèm
+18 biến khác (GEO/ORDER/OTEL + `MOMO_DEEP_LINK`) chưa từng được sync — ngoài phạm vi đợt này.
+
+## 3. Các kênh kiếm tiền đã có thật trong repo (không phải hứa hẹn)
+
+1. **Bán phần mềm**: 6 sản phẩm trả phí (99k–499k VND), PayPal + chuyển khoản/VietQR
+   (đang `true` ở `/api/health`), giao file R2 tự động.
+2. **Phễu free → Pro**: 4 sản phẩm 0đ (`/free`) lấy email → nurture 3 thư (+2/+5/+7
+   ngày, `src/nurture.mjs`, dừng khi mua) → upsell bản trả phí. Đây là cỗ máy lead
+   duy nhất chạy không cần người.
+3. **Google Merchant Center**: danh sách mua sắm miễn phí từ `/merchant-feed.tsv`
+   (hồ sơ giá/phí vận chuyển 0đ/đổi trả đã đúng quy cách GMC) → lưu lượng mua hàng.
+4. **Slot sponsor bán trực tiếp**: code sẵn sàng (`SPONSORS_JSON`), đăng nhãn
+   "Quảng cáo" đúng luật; tiền chỉ chảy khi chủ shop tự đàm phán được khách thuê slot.
+5. **AdSense**: đã gắn sẵn sau biến env `ADSENSE_CLIENT`/`ADSENSE_SLOT` (**đang trống**
+   = không tải script nào). Muốn bật: tạo tài khoản AdSense, điền 2 biến trên Render,
+   xác minh trang `legal.privacy` đã có sẵn — không sửa code.
+
+## 4. Luật vận hành cho mọi AI phiên sau (quy trình đánh thức)
+
+1. Đọc file này + issue `Growth operator — autonomous plan (auto)` + `docs/growth-state.json`.
+2. Làm việc **P0 trước**, theo loop bắt buộc trong `AGENTS.md` (baseline → change-plan → implement → fix-until-green → verify). Không hạ ngưỡng gate.
+3. Việc `approvalRequired` (đặt giá, phát hành, bật AdSense, bán slot, xử lý phần mềm bên thứ ba): **dừng ở chủ shop**, trình bằng chứng + phương án, không tự làm.
+4. Mỗi lần fix lỗi thật: tạo issue `caught-defect`/`escaped-defect` theo template — đây là cách duy nhất lấp số `escapeRate=null` (§1).
+5. Kế hoạch tự điều chỉnh: `scripts/growth-operator.mjs` chạy hằng ngày; việc nào hết
+   tín hiệu sẽ tự rụng khỏi issue (ghi ở mục "Đã rụng"). Thêm việc mới = thêm luật
+   vào script + test cho luật đó, không thêm việc bằng tay vào issue.
+6. Ứng viên mở rộng (`expansion:*`) chỉ rụng khi chủ shop ghi
+   `GROWTH_REVIEWED=expansion:baos,...` (biến env của workflow) sau khi đã xác minh
+   bản quyền/phạm vi — đặc biệt File Copy Accelerator và USB Format Utility (chứa
+   Rufus của bên thứ ba): **không bao giờ bán binary không phải của mình**.
+
+## 5. Kế hoạch hiện tại (sinh tự động — xem `docs/growth-state.json`)
+
+Chạy lần đầu 2026-12-11: **0 × P0, 2 × P1, 6 × P2**:
+
+- P1 `oversize-file:pc-cleanup` — tách PC Cleanup Pro theo nền tảng (≈128 MB → ~45 MB/bản).
+- P1 `slo-below-target` — availability 94,49% < 99,5%: truy cửa sổ lỗi trong Cloudflare GraphQL (đây cũng là điều kiện để lên L4 thật).
+- P2 `slo-partial-window`, `spc-measuring`, `defect-unknown` — tiếp tục đo, không claim.
+- P2 `expansion:baos`, `expansion:file-copy-accelerator`, `expansion:usb-format-utility` — chờ xác minh bản quyền/phạm vi.
+
+Ứng viên ứng dụng hữu ích tiếp theo (sau khi qua được cửa xác minh ở trên):
+BAOS/BCTC (kế toán — thị trường doanh nghiệp nhỏ, giá trị cao nếu đúng quyền),
+FireList/đóng gói lại Spark cho macOS/Linux (tiền thân đã có, thị trường rộng hơn Windows).
+
+## 6. Change-plan của chính đợt thay đổi này (theo WORKFLOW.md)
+
+- **task**: Mở max tải file (TTL/giới hạn) + dựng hệ thống growth-operator tự điều chỉnh kế hoạch.
+- **scope**: `src/config.js`, `src/rate-limit.js`, `.env.example`,
+  `deploy/sonvudev-store.env.example`, `scripts/growth-operator.mjs` (mới),
+  `test/growth-operator.test.js` (mới), `.github/workflows/growth-operator.yml` (mới),
+  `docs/growth-state.json` (mới, sinh tự động), `.gitignore`, file này.
+- **why**: Link 600 s đứt giữa chừng file lớn; trần 5/IP chặn NAT hợp lệ; chưa có
+  cơ chế kế hoạch tự thêm/bớt việc cho phiên AI sau.
+- **invariants_checked**: không đụng route/i18n/buy-flow/catalog; không đổi URL nào;
+  số đo không đạt thì báo `null`/chưa đo, không báo 0 (script growth tuân theo);
+  workflow không ghi tên miền tay (audit FAIL nếu có — đã sửa sang secret `SHOP_URL`).
+- **tests**: baseline trước sửa 1000/1000 PASS; thêm 6 test growth-operator
+  (mỗi luật có test bắn + test rụng). Gate parity env bắt được file mẫu thứ hai
+  (`deploy/…env.example`) — đã đồng bộ, không nới gate.
+- **risk**: TTL dài hơn làm link bị chia sẻ sống lâu hơn 1 giờ — chấp nhận được vì
+  vẫn cần đơn đã trả tiền mới phát hành link; trần free cao hơn vẫn chặn scrape.
+  Phát hiện: `npm test` trên production-equivalent sau push.
+- **verified**: lint/audit/case/workflow PASS; `npm test` 1006/1006; `npm run build`
+  PASS; `npm run metrics` PASS; growth run thật: 8 việc (0 P0/2 P1/6 P2) như §5.

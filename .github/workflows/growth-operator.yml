@@ -1,0 +1,68 @@
+# Growth operator: the shop's alarm clock.
+#
+# An AI session only exists while it runs; this schedule is what wakes the
+# plan up when the owner is offline. Daily it recomputes the work plan from
+# measured signals (live parity, catalog, SLO/SPC/defect files, download TTL)
+# via scripts/growth-operator.mjs and upserts ONE tracking issue. Tasks whose
+# signal clears disappear from the issue by themselves.
+#
+# Guardrails: the script never changes a price, publishes a product or spends
+# money — tasks that need that carry approvalRequired and wait for the owner.
+# It also never commits to main (a daily bot commit would trigger a daily
+# deploy); the state of record is the issue body + the run artifact.
+# Contract: docs/AUTONOMOUS-GROWTH-PLAN.md
+
+name: growth operator
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # 18:00 UTC = 01:00 ICT next day
+  workflow_dispatch:
+
+concurrency:
+  group: growth-operator
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Same secret keep-awake.yml uses; the audit forbids a typed domain.
+      # If it is ever unset the script falls back to repo-only signals.
+      APP_URL: ${{ secrets.SHOP_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: install dependencies
+        run: npm ci
+      - name: evaluate growth plan
+        run: |
+          set -o pipefail
+          node scripts/growth-operator.mjs | tee growth-operator.log
+          {
+            echo "# Growth operator"
+            echo ""
+            cat growth-plan.md
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: upsert tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="Growth operator — autonomous plan (auto)"
+          NUM=$(gh issue list --search "$TITLE in:title" --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$NUM" ]; then
+            gh issue edit "$NUM" --title "$TITLE" --body-file growth-plan.md
+          else
+            gh issue create --title "$TITLE" --body-file growth-plan.md
+          fi
+      - name: upload plan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: growth-plan
+          path: |
+            growth-plan.md
+            docs/growth-state.json
+          retention-days: 90

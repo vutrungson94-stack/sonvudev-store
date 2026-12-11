@@ -1,0 +1,91 @@
+import './helpers/env.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { evaluateGrowthPlan, buildPlan, renderPlanMarkdown } from '../scripts/growth-operator.mjs';
+
+// A signal set with nothing wrong: paid + free products, small files, long
+// download TTL, SLO measured, defect tracker has data, SPC sufficient and in
+// control, every expansion candidate already reviewed by the owner.
+const clean = () => ({
+  headSha: 'abc1234',
+  healthCommit: 'abc1234',
+  products: [
+    { slug: 'paid-tool', price: 99000, fileSize: 2048 },
+    { slug: 'free-tool', price: 0, fileSize: 1024 },
+  ],
+  downloadTtlSeconds: 3600,
+  slo: { availability: 99.9, gaps: [] },
+  defectEscapeRate: 0.02,
+  spc: { sufficient: true, outOfControl: [] },
+  expansionReviewed: ['expansion:baos', 'expansion:file-copy-accelerator', 'expansion:usb-format-utility'],
+});
+
+const ids = (tasks) => tasks.map((t) => t.id);
+
+test('growth: tín hiệu sạch thì kế hoạch trống (không việc P0/P1 giả)', () => {
+  assert.deepEqual(evaluateGrowthPlan(clean()), []);
+});
+
+test('growth: live lệch HEAD thì thêm việc deploy-parity P0, khớp HEAD thì việc rụng', () => {
+  const drifted = { ...clean(), healthCommit: 'def5678' };
+  const tasks = evaluateGrowthPlan(drifted);
+  assert.ok(ids(tasks).includes('deploy-parity'));
+  assert.equal(tasks.find((t) => t.id === 'deploy-parity').priority, 'P0');
+
+  const plan = buildPlan(clean(), ['deploy-parity']);
+  assert.deepEqual(plan.dropped.map((d) => d.id), ['deploy-parity']);
+  assert.equal(plan.summary.dropped, 1);
+});
+
+test('growth: file quá lớn sinh việc tách bản theo nền tảng; catalog không có hàng trả phí là P0', () => {
+  const signals = {
+    ...clean(),
+    products: [
+      { slug: 'big-all-platforms', price: 0, fileSize: 135 * 1048576 },
+      { slug: 'also-free', price: 0, fileSize: 10 },
+    ],
+  };
+  const tasks = evaluateGrowthPlan(signals);
+  assert.ok(ids(tasks).includes('oversize-file:big-all-platforms'));
+  const noPaid = tasks.find((t) => t.id === 'no-paid-product');
+  assert.ok(noPaid && noPaid.priority === 'P0' && noPaid.approvalRequired);
+});
+
+test('growth: link tải ngắn hạn và SLO chưa đủ cửa sổ đều sinh việc (không biếm thành "đã đo")', () => {
+  const signals = {
+    ...clean(),
+    downloadTtlSeconds: 600,
+    slo: { availability: null, gaps: ['availability', 'latencyP95'] },
+    defectEscapeRate: null,
+    spc: { sufficient: false, outOfControl: ['tests'] },
+  };
+  const got = ids(evaluateGrowthPlan(signals));
+  assert.ok(got.includes('download-ttl-short'));
+  assert.ok(got.includes('slo-partial-window'));
+  assert.ok(got.includes('defect-unknown'));
+  assert.ok(got.includes('spc-measuring'));
+  assert.ok(!got.includes('spc-out-of-control'), 'thiếu mẫu thì không được kết luận out-of-control');
+});
+
+test('growth: SPC đủ mẫu và out-of-control thì leo P1; ứng viên mở rộng chưa duyệt quyền thì ở lại kế hoạch', () => {
+  const signals = {
+    ...clean(),
+    spc: { sufficient: true, outOfControl: ['tests', 'sizeCopies'] },
+    expansionReviewed: [],
+  };
+  const tasks = evaluateGrowthPlan(signals);
+  const spc = tasks.find((t) => t.id === 'spc-out-of-control');
+  assert.ok(spc && spc.priority === 'P1');
+  assert.ok(ids(tasks).includes('expansion:file-copy-accelerator'));
+  assert.ok(tasks.find((t) => t.id === 'expansion:file-copy-accelerator').approvalRequired);
+});
+
+test('growth: markdown chứa P0 trước, việc đã rụng và dấu cần chủ shop duyệt tiền', () => {
+  const plan = buildPlan({ ...clean(), products: [{ slug: 'x', price: 0, fileSize: 1 }] }, ['deploy-parity']);
+  const md = renderPlanMarkdown(plan);
+  assert.match(md, /P0/);
+  assert.match(md, /no-paid-product/);
+  assert.match(md, /Cần chủ shop duyệt/);
+  assert.match(md, /Đã rụng/);
+  assert.match(md, /deploy-parity/);
+});

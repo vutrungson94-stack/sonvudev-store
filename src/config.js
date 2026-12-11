@@ -168,7 +168,12 @@ export const env = {
     secretAccessKey: value("R2_SECRET_ACCESS_KEY"),
     bucket: value("R2_BUCKET_NAME"),
     uploadTtl: numberValue("R2_UPLOAD_URL_TTL_SECONDS", 900),
-    downloadTtl: numberValue("R2_DOWNLOAD_URL_TTL_SECONDS", 600),
+    // 3600s (owner decision 2026-12-11, "mở max tốc độ tải file"): the bytes
+    // always stream browser<->R2 directly, so this TTL is the only expiry a
+    // slow link can hit — at 600s a 135 MB download on a weak connection (or
+    // a resumed Range request) died mid-transfer. An hour covers the largest
+    // catalogue file at ~300 KB/s while the URL stays signed and private.
+    downloadTtl: numberValue("R2_DOWNLOAD_URL_TTL_SECONDS", 3600),
   },
   supabase: {
     url: value("SUPABASE_URL").replace(/\/$/, ""),
@@ -232,8 +237,12 @@ export const env = {
   // Limits are per 15-minute window and reuse the existing rate-limit store.
   freeDownload: {
     enabled: !/^(0|false|no|off)$/i.test(value("FREE_DOWNLOAD_ENABLED", "on")),
-    ipLimit: Math.max(1, numberValue("FREE_DOWNLOAD_IP_LIMIT", 5)),
-    emailLimit: Math.max(1, numberValue("FREE_DOWNLOAD_EMAIL_LIMIT", 3)),
+    // Raised 5/3 -> 20/10 (owner decision 2026-12-11): the old defaults
+    // blocked whole NATs (office/family/shared-IP households) after a few
+    // legitimate downloads, which read as "slow download" to the buyer. The
+    // budget is still bounded per 15 minutes — it stops scraping, not people.
+    ipLimit: Math.max(1, numberValue("FREE_DOWNLOAD_IP_LIMIT", 20)),
+    emailLimit: Math.max(1, numberValue("FREE_DOWNLOAD_EMAIL_LIMIT", 10)),
     leadTable: "free_leads",
     // Marketing leads are not financial records: keep only what a refund
     // conversation could still need. Floored at the 30-day refund window so a

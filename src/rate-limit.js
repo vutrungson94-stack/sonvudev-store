@@ -113,7 +113,11 @@ export function createRateLimiter({ windowMs = WINDOW_MS, maxKeys = MAX_KEYS, st
 const limiter = createRateLimiter();
 const tooMany = (key, limit) => limiter.tooMany(key, limit);
 const ipOf = (req) => clientIp(req) || 'unknown';
-export const downloadThrottled = (req) => tooMany(`download-ip:${ipOf(req)}`, 20);
+// Issuing a paid download link, not the bytes (they stream from R2). 60 per
+// 15 min/IP (was 20, owner decision 2026-12-11) so a buyer behind a shared
+// NAT or re-downloading on several devices is never throttled mid-purchase;
+// a valid paid order token is still required for every issuance.
+export const downloadThrottled = (req) => tooMany(`download-ip:${ipOf(req)}`, 60);
 export const tooManyAttempts = (req) => tooMany(`ip:${ipOf(req)}`, 10);
 export const adminThrottled = (req) => tooMany(`admin:${ipOf(req)}`, 30);
 export const healthThrottled = (req) => tooMany(`health:${ipOf(req)}`, 10000);
