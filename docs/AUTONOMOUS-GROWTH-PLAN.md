@@ -29,29 +29,32 @@ Số liệu dưới đây chạy lại ngày 2026-12-11 trên cây hiện tại 
 
 | Bằng chứng | Kết quả đo |
 |---|---|
-| Test suite | **1006/1006 PASS**, 155 file test (`npm test`) |
+| Test suite | **1009/1009 PASS**, 155 file test (`npm test`, gồm test mới cho cơ chế oversize-reviewed) |
 | Lint / audit / case / workflow | PASS (324 file JS, 36 nhóm audit, 516 tham chiếu case) |
 | Build đóng gói artifact | PASS (`packaged into publish-output/node`, minify JS −48 KB) |
 | Metrics ratchet | PASS — không chỉ số nào lùi (test 974→981, deps 9, escape copies giữ nguyên 2) |
 | Coverage gate | lines 70 / branches 60 / functions 70 (đo lịch sử 89,3/73,2/81,5) |
-| SLO | **Chưa đạt**: availability đo được **94,49%** < mục tiêu 99,5%; cửa sổ chưa đủ 30 ngày (`metrics-slo.json` gaps còn `availability`) |
-| Defect escape | `escapeRate = null` (unknown) — chưa có defect tracker thật |
+| SLO | **Chưa đạt**: availability **94,69%** (128.010 request, coverage 23,8/30 ngày, ingest tươi 11/12) < 99,5%; cửa sổ 7 ngày gần nhất chỉ 2 lỗi/57.062 request — lỗi thuộc cửa sổ cũ trước 04/12, chờ cửa sổ trôi |
+| Defect escape | **Đang tracking thật**: 1 escaped (#17) / 1 caught (#18) = **50%** (mẫu n=2, trên ngưỡng 5%) kèm CAR-20261211-01 tới 25/12 — số đầu tiên là xấu, ghi nguyên trạng |
 | SPC | `sampleSufficient=false` (n<25) — chưa đủ điểm để kết luận in/out of control |
-| Repo ↔ live parity | 10/10 sản phẩm khớp repo↔live; `/api/health` ok, commit live `535b81c` (cũ hơn HEAD `e3014e98` — sẽ khớp lại sau lần deploy của đợt này) |
+| Repo ↔ live parity | 10/10 sản phẩm khớp repo↔live (đã chạy `ops:catalog:apply` 11/12 cho copy PC Cleanup); `/api/health` ok đúng HEAD, checks run 48765244578 hoàn toàn xanh kể cả deployed-site |
 
 **Verdict (trung thực, khớp `docs/CMMI-L5-ROADMAP.md`):**
 
 - **L2 đạt, L3 đạt vững** (quy trình chuẩn hoá bằng gate, có bằng chứng máy chạy).
 - **L4: có hình thức + đo lường thật một phần** — DORA/SLO/SPC/coverage đều có script
-  và dữ liệu đang tích lũy, nhưng SLO chưa đủ cửa sổ 30 ngày và < mục tiêu,
-  defect-escape còn `null`. Chưa được gọi là L4 đạt.
+  và dữ liệu đang tích lũy; defect-escape đã có dữ liệu thật (50%, n=2, kèm CAR)
+  nhưng SLO chưa đủ cửa sổ 30 ngày và < mục tiêu, escape rate trên ngưỡng.
+  Chưa được gọi là L4 đạt.
 - **L5: nền đã dựng** (ADR, RCA, postmortem GMC thật, tối ưu dựa trên số đo như đợt
   này), **chưa có chu kỳ tối ưu đo được ở cấp tổ chức** — và CMMI L5 vốn đòi bằng
   chứng tổ chức (nhiều người/quy trình), không chỉ một repo một người + AI.
 
 Nói thẳng: ai bảo "đã L5 rồi" là sai. Việc cần làm để lên L4 thật nằm ngay trong
-kế hoạch ở §5 (SLO đủ 30 ngày, defect tracker có dữ liệu, SPC ≥25 điểm) — và
-`growth-operator` tự giữ các việc đó trên kế hoạch cho tới khi số liệu đạt.
+kế hoạch ở §5 (SLO đủ 30 ngày và ≥99,5%, escape rate về ≤5% khi mẫu đủ lớn,
+SPC ≥25 điểm) — và `growth-operator` tự giữ các việc đó trên kế hoạch cho tới khi
+số liệu đạt. Cập nhật tối 11/12: defect tracker đã có dữ liệu (xem bảng trên);
+hai việc còn treo là cửa sổ SLO và mẫu SPC.
 
 ## 2. Mở rộng quy mô, lưu trữ, tốc độ
 
@@ -131,7 +134,7 @@ Không dùng `render:sync:apply` lúc này: dry-run 2026-12-11 cho thấy nó c�
 
 ## 5. Kế hoạch hiện tại (sinh tự động — xem `docs/growth-state.json`)
 
-Chạy lần đầu 2026-12-11: **0 × P0, 2 × P1, 6 × P2**:
+Chạy lần đầu 2026-12-11: **0 × P0, 2 × P1, 6 × P2** — đến tối cùng ngày kế hoạch đã thu gọn còn **0 × P0, 1 × P1, 5 × P2** (xem `docs/growth-state.json` là nguồn sự thật hiện hành; phần dưới giữ lịch sử các việc đã rụng):
 
 - P1 `oversize-file:pc-cleanup` — tách PC Cleanup Pro theo nền tảng (≈128 MB → ~45 MB/bản). Cập nhật 2026-12-11 (rev 2): chủ shop quyết **không chia slug** — giữ một sản phẩm `pc-cleanup` với file all-platforms, thay vào đó bổ sung nội dung hỗ trợ Windows/macOS/Linux + cách chạy từng nền tảng lên mọi trang liên quan (products.json VI/EN, overlay 5 locale, blog trụ `lam-sach-pc`). Zip từng nền tảng đã đóng local (SHA-256 trong `docs/CHANGE-PLAN-2026-12-11-PC-CLEANUP-SPLIT.md`) chỉ còn là phương án dự phòng nếu sau này đổi quyết định. Tín hiệu oversize được ghi nhận chấp nhận bằng `GROWTH_REVIEWED=oversize-file:pc-cleanup` trong workflow growth-operator để việc rụng khỏi kế hoạch (cơ chế reviewed theo slug ở `scripts/growth-operator.mjs`, có test) — fileSize giữ nguyên, không hạ ngưỡng MB.
 - P1 `slo-below-target` — availability 94,49% < 99,5%: truy cửa sổ lỗi trong Cloudflare GraphQL (đây cũng là điều kiện để lên L4 thật).
@@ -180,10 +183,11 @@ kế hoạch thay đổi, hoặc chạy thủ công — thư ghi rõ việc `[C�
 | `gtest.config.json` cục bộ ở SonVuDev | **[xong]** | ignore fixture credential giả; `.env` gitignored tự được scanner bỏ qua |
 | Mail báo tiến độ qua Resend | **[xong]** (cơ chế) | bước mail trong `growth-operator.yml`; gửi khi P0/đổi kế hoạch/chạy tay |
 | AdSense | **[đang chạy — chủ shop quyết định GIỮ, 2026-12-11]** | Cả `ADSENSE_CLIENT` lẫn slot đã có giá trị thật trên Render và đang serve; `ads.txt` khớp publisher, privacy đã có mục AdSense (v7). Còn lại thuộc dashboard của chủ shop: nộp duyệt site nếu chưa nộp; **Auto Ads bật có chọn lọc** (chủ shop chọn 2026-12-11: Anchor + Vignette với trần tần suất, In-page tắt đợt đầu — hướng dẫn từng bước theo trang trợ giúp chính thức của Google đã gửi trong phiên 2026-12-11). Code đã chặn loader trên trang trả phí (2026-12-11). |
-| Tách PC Cleanup theo nền tảng | **[chưa]** P1 | Việc `oversize-file:pc-cleanup` còn trên issue #16 |
+| PC Cleanup một slug + hướng dẫn nền tảng | **[xong]** theo rev 2 | Giữ một sản phẩm `pc-cleanup` (không chia slug), đã bổ sung hỗ trợ Windows/macOS/Linux + cách chạy từng nền tảng lên description/requirements VI+EN, overlay 5 locale và blog trụ `lam-sach-pc`, đồng bộ live qua `ops:catalog:apply` và đối chiếu trực tiếp từng trang (commit `0723a144`). Việc `oversize-file:pc-cleanup` đã rụng bằng cơ chế reviewed (xem §5). |
 | Truy vết SLO < 99,5% | **[chưa]** P1 | Việc `slo-below-target` còn trên issue; đây cũng là cửa lên L4 thật. Cập nhật 2026-12-11: ingest Cloudflare 30 ngày tươi cho availability 94,69% (128.010 request, 6.800 lỗi 5xx, coverage 23,8 ngày) nhưng cửa sổ **7 ngày gần nhất chỉ 2 lỗi/57.062 request (~100%)** — toàn bộ lỗi nằm trong cửa sổ cũ trước 04/12 (outage hết credit Fly/Render suspend tháng 11, nay đã có failover 3 origin). Việc tự rụng khi cửa sổ 30 ngày trôi qua vùng lỗi và đo lại ≥99,5% — không claim đạt trước khi số đo đạt. |
-| Đo đủ SLO 30 ngày / SPC ≥25 / defect tracker có dữ liệu | **[đang]** tích lũy | `slo-partial-window`, `spc-measuring`, `defect-unknown` tự giữ trên kế hoạch tới khi đạt |
-| Thương mại hoá _Tests/_Build/_Sync | **[chưa]** parked | `docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md`; làm lúc rảnh sau việc hiện tại |
+| Đo đủ SLO 30 ngày / SPC ≥25 | **[đang]** tích lũy | `slo-partial-window`, `spc-measuring` tự giữ trên kế hoạch tới khi đạt (SLO đủ 30 ngày ~17/12 nếu không phát sinh lỗi mới) |
+| Defect tracker có dữ liệu | **[xong — đã đo]** | escapeRate tracking từ 11/12: 1 escaped (#17) / 1 caught (#18) = 50% (n=2), kèm CAR-20261211-01 hạn 25/12 trong `metrics-slo-corrective.json`; việc `defect-unknown` đã rụng khỏi kế hoạch. Hạ tỉ lệ cần tích lũy caught-defect thật khi sửa defect trong tương lai — không tạo issue khống để pha loãng số. |
+| Thương mại hoá _Tests/_Build/_Sync | **[chưa]** parked (giai đoạn 0 đã xong phần nhỏ) | `docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md`; đã xong: LICENSE+CHANGELOG cả ba, version 1.0.0 cho _Tests, CI macOS cho _Tests gates, standalone smoke cho _Build (bundle OK toàn phần) và _Sync (copy-alone PASSED), sửa chuỗi defect đường pipeline trần của _Build. Còn: bật standalone chính thức + installer/ký số (chi phí chủ shop quyết), đóng băng CLI rồi mới sang giao diện (giai đoạn 2) |
 
 Quy tắc: mục **[xong]** được phép quay lại **[chưa]** bất cứ khi nào tín hiệu đo
 được xấu đi (ví dụ SLO tụt, gate đỏ lại) — growth-operator tự thêm lại việc
