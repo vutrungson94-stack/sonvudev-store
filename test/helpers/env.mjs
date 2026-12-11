@@ -40,6 +40,20 @@ export const TEST_ENV = {
   SPONSOR_NAME: '',
   SPONSOR_TAGLINE: '',
   SPONSOR_URL: '',
+  // Env-gated extras a developer .env may carry (mirrored from Render):
+  // each one switches a feature ON that specific tests assert stays OFF
+  // when unset — the AdSense script (sponsor-ad / sponsor-rotation), the
+  // Search Console tag (seo), the amount-specific MoMo QR that would
+  // outrank the test QR (api), and a live Mongo mirror target
+  // (mongo-backup). Same trap as SPONSORS_JSON above: blank them here or
+  // a full production .env turns those tests red locally while CI, which
+  // has no .env, stays green.
+  ADSENSE_CLIENT: '',
+  ADSENSE_SLOT: '',
+  GOOGLE_SITE_VERIFICATION: '',
+  MOMO_QR_AMOUNT_IMAGE: '',
+  MONGODB_URI: '',
+  MONGODB_DB_NAME: '',
   // A product with no release file cannot be sold, so without these every checkout
   // answers 503 and the tests fail in ways that look like a product bug.
   R2_ACCOUNT_ID: 'test-account',
