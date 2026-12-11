@@ -124,6 +124,34 @@ test('trang /free đặt khối AdSense khi đã cấu hình và phát /ads.txt 
   }
 });
 
+test('trang trả phí không nạp script AdSense dù đã cấu hình (loader cũng cấm, không chỉ unit)', async () => {
+  // Regression (live audit 2026-12-11): the library tag rode into paid product
+  // pages because the product renderer included adsenseMeta() unconditionally;
+  // with Auto Ads enabled in the dashboard that can place ads beside the buy
+  // card. Paid pages must carry neither the unit nor the loader script.
+  const originalClient = env.site.adsenseClient;
+  const originalSlot = env.site.adsenseSlot;
+  try {
+    env.site.adsenseClient = 'ca-pub-1234567890123456';
+    env.site.adsenseSlot = '1234567890';
+    await createProduct({
+      slug: 'paid-adsense-probe', name: 'Paid Adsense Probe', status: 'active',
+      price: 99000, currency: 'VND', version: '1.0.0',
+      shortDescription: 'Paid fixture for the AdSense loader gate',
+      features: ['Fixture only'],
+      fileKey: 'products/paid-adsense-probe/1.0.0/test.zip',
+    });
+    const paid = await get('/product/paid-adsense-probe');
+    assert.ok(!paid.includes('pagead2.googlesyndication.com'),
+      'trang trả phí không được nạp thư viện AdSense');
+    assert.equal((paid.match(/<ins class="adsbygoogle/g) || []).length, 0,
+      'trang trả phí không có ad unit');
+  } finally {
+    env.site.adsenseClient = originalClient;
+    env.site.adsenseSlot = originalSlot;
+  }
+});
+
 test('/go chỉ redirect tới URL sponsor đã cấu hình, URL lạ bị 404 và click được ghi log', async () => {
   const original = env.sponsors;
   try {

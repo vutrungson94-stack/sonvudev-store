@@ -1331,7 +1331,10 @@ try{gtag('event','page_view',{page_location:location.href,page_title:document.ti
  * unset or malformed nothing third-party loads and the strict CSP stays.
  * The unit itself is renderAdSenseUnit below; this only adds the library
  * script to <head>. Auto Ads (if the owner enables them in the dashboard)
- * ride on this same script tag.
+ * ride on this same script tag — which is why the product renderer gates
+ * this to free products: a paid product page must not load the library at
+ * all, or Auto Ads can place ads next to the buy card (owner invariant,
+ * WORKFLOW.md sponsor bullet). The manual unit additionally needs a slot.
  */
 export const adsenseMeta = () => {
   const client = String(env.site.adsenseClient || "").trim();
@@ -3152,7 +3155,7 @@ ${tokenMeta()}
 ${meta({ title, description, url, type: "product", lang, image: productImage(product), alternates: Object.fromEntries(LOCALE_CODES.map((code) => [code, absolute(productUrl(product.slug, code))])) })}
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
 ${brandMeta()}
-${analyticsMeta()}${adsenseMeta()}
+${analyticsMeta()}${isFreeProduct(product) ? adsenseMeta() : ""}
 ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, lang), merchantProductSchema(product, lang), techArticleSchema(product, lang), breadcrumbSchema(product, lang), faq] })}
 </head>
 <body class="product-page">

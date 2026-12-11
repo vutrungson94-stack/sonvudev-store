@@ -179,7 +179,7 @@ kế hoạch thay đổi, hoặc chạy thủ công — thư ghi rõ việc `[C�
 | `_Tests` hygiene crash + secret-scan chặn oan | **[xong]** | `_Tests` commit `9e52246`; `gtest -Project` SonVuDev exit 0 |
 | `gtest.config.json` cục bộ ở SonVuDev | **[xong]** | ignore fixture credential giả; `.env` gitignored tự được scanner bỏ qua |
 | Mail báo tiến độ qua Resend | **[xong]** (cơ chế) | bước mail trong `growth-operator.yml`; gửi khi P0/đổi kế hoạch/chạy tay |
-| AdSense | **[chưa]** — để trống là **đúng thiết kế**, không phải lỗi | Biến trống trên Render = không tải script quảng cáo; Google chưa duyệt thì cứ trống, điền giá trị thật khi được duyệt là quảng cáo tự bật, không sửa code |
+| AdSense | **[đang chạy thật trên production — cần chủ shop xác nhận]** | Kiểm tra live 2026-12-11: cả `ADSENSE_CLIENT` (`ca-pub-…999`) lẫn slot (`…477`) **đều đã có giá trị** trên Render và đang serve (unit trên /free + guide, loader từng vào cả trang trả phí — đã vá ở đợt này). Chủ shop cho biết Google chưa duyệt: cân nhắc gỡ 2 biến trên Render cho tới khi duyệt, hoặc giữ nguyên nếu đã chủ đích chạy. Quyết định này thuộc chủ shop, AI không tự gỡ env. |
 | Tách PC Cleanup theo nền tảng | **[chưa]** P1 | Việc `oversize-file:pc-cleanup` còn trên issue #16 |
 | Truy vết SLO < 99,5% | **[chưa]** P1 | Việc `slo-below-target` còn trên issue; đây cũng là cửa lên L4 thật |
 | Đo đủ SLO 30 ngày / SPC ≥25 / defect tracker có dữ liệu | **[đang]** tích lũy | `slo-partial-window`, `spc-measuring`, `defect-unknown` tự giữ trên kế hoạch tới khi đạt |
