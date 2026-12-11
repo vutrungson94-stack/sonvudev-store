@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-11T06:17:49.802Z",
+  "generatedAt": "2026-12-11T06:21:33.432Z",
   "summary": {
     "total": 10,
     "P0": 0,
     "P1": 2,
     "P2": 8,
-    "dropped": 1
+    "dropped": 0
   },
   "tasks": [
     {
@@ -19,8 +19,8 @@
     {
       "id": "slo-below-target",
       "priority": "P1",
-      "title": "Availability đo được 94.4921% dưới mục tiêu 99,5%",
-      "evidence": "availability=94.4921",
+      "title": "Availability đo được 94.6879% dưới mục tiêu 99,5%",
+      "evidence": "availability=94.6879",
       "nextStep": "Đọc docs/SLO.md + postmortem gần nhất, tìm cửa sổ lỗi trong Cloudflare GraphQL rồi xử lý nguyên nhân gốc.",
       "approvalRequired": false
     },
@@ -76,7 +76,7 @@
       "id": "slo-partial-window",
       "priority": "P2",
       "title": "SLO availability chưa đo đủ cửa sổ 30 ngày — giữ nguyên trạng \"chưa đo được\", không công bố 100%",
-      "evidence": "gaps=availability,errorRate,latencyP95,testPassRate,buildSuccessRate,deploySuccessRate,escapeRate",
+      "evidence": "gaps=availability,errorRate,latencyP95,testPassRate,deploySuccessRate,escapeRate",
       "nextStep": "Chạy npm run slo:ingest:cloudflare:30d và để metrics-trends tích lũy điểm; chỉ claim SLO khi coverage đủ 30 ngày.",
       "approvalRequired": false
     },
@@ -89,10 +89,5 @@
       "approvalRequired": false
     }
   ],
-  "dropped": [
-    {
-      "id": "expansion:baos",
-      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
-    }
-  ]
+  "dropped": []
 }

@@ -1,12 +1,11 @@
 {
-  "generatedAt": "2026-12-10T17:33:36.804Z",
+  "generatedAt": "2026-12-11T06:21:23.912Z",
   "overall": "degraded",
   "gaps": [
     "availability",
     "errorRate",
     "latencyP95",
     "testPassRate",
-    "buildSuccessRate",
     "deploySuccessRate",
     "escapeRate"
   ],
@@ -26,16 +25,16 @@
       "source": "logs/last-availability.json — edge request window from the configured source (windowDays/coverageDays recorded in the file)",
       "owner": "platform-team",
       "remediation": "Check the deploy history and the incident log; runbook at docs/RUNBOOK.md",
-      "value": 94.4921,
+      "value": 94.6879,
       "status": "unknown",
       "breached": false,
-      "sampleSize": 123460,
-      "coverageDays": 23.29513888888889,
+      "sampleSize": 128010,
+      "coverageDays": 23.8125,
       "windowDays": 30,
       "observedFrom": "2026-11-17T10:25:00.000Z",
-      "observedTo": "2026-12-10T17:30:00.000Z",
+      "observedTo": "2026-12-11T05:55:00.000Z",
       "partialWindow": true,
-      "measuredAt": "2026-12-10T17:33:36.805Z"
+      "measuredAt": "2026-12-11T06:21:23.916Z"
     },
     "errorRate": {
       "id": "errorRate",
@@ -48,16 +47,16 @@
       "source": "logs/last-error-report.json",
       "owner": "backend-team",
       "remediation": "Check /api/health failures; roll back if the rate holds for 15 minutes",
-      "value": 5.5079,
+      "value": 5.3121,
       "status": "unknown",
       "breached": false,
-      "sampleSize": 123460,
-      "coverageDays": 23.29513888888889,
+      "sampleSize": 128010,
+      "coverageDays": 23.8125,
       "windowDays": 30,
       "observedFrom": "2026-11-17T10:25:00.000Z",
-      "observedTo": "2026-12-10T17:30:00.000Z",
+      "observedTo": "2026-12-11T05:55:00.000Z",
       "partialWindow": true,
-      "measuredAt": "2026-12-10T17:33:36.805Z"
+      "measuredAt": "2026-12-11T06:21:23.917Z"
     },
     "latencyP95": {
       "id": "latencyP95",
@@ -74,7 +73,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:36.806Z"
+      "measuredAt": "2026-12-11T06:21:23.919Z"
     },
     "testPassRate": {
       "id": "testPassRate",
@@ -91,7 +90,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:36.806Z"
+      "measuredAt": "2026-12-11T06:21:23.919Z"
     },
     "buildSuccessRate": {
       "id": "buildSuccessRate",
@@ -104,11 +103,11 @@
       "source": "build-reports/web-build.json — the outcome of the last build, not a rate",
       "owner": "platform-team",
       "remediation": "A failed build blocks the deploy; read the CI log",
-      "value": null,
-      "status": "unknown",
+      "value": 100,
+      "status": "ok",
       "breached": false,
-      "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:36.806Z"
+      "sampleSize": 1,
+      "measuredAt": "2026-12-11T06:21:23.919Z"
     },
     "deploySuccessRate": {
       "id": "deploySuccessRate",
@@ -125,7 +124,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:36.806Z"
+      "measuredAt": "2026-12-11T06:21:23.919Z"
     },
     "escapeRate": {
       "id": "escapeRate",
@@ -142,7 +141,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:36.806Z"
+      "measuredAt": "2026-12-11T06:21:23.919Z"
     }
   },
   "unresolvedBreachCount": 0
