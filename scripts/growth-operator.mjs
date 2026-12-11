@@ -87,6 +87,10 @@ export function evaluateGrowthPlan(signals = {}) {
   const products = Array.isArray(signals.products) ? signals.products : [];
   const paid = products.filter((p) => Number(p.price) > 0);
   const free = products.filter((p) => !(Number(p.price) > 0));
+  // Owner-reviewed task ids (GROWTH_REVIEWED env): expansions AND accepted
+  // oversize files (e.g. oversize-file:pc-cleanup after the owner chose to
+  // keep one all-platforms product). Reviewed = recorded decision, task drops.
+  const reviewed = new Set(Array.isArray(signals.expansionReviewed) ? signals.expansionReviewed : []);
 
   if (signals.headSha && signals.healthCommit && signals.headSha !== signals.healthCommit
     && !signals.healthCommit.startsWith(signals.headSha) && !signals.headSha.startsWith(signals.healthCommit)) {
@@ -114,7 +118,7 @@ export function evaluateGrowthPlan(signals = {}) {
 
   for (const p of products) {
     const mb = (Number(p.fileSize) || 0) / MB;
-    if (mb > OVERSIZE_FILE_MB) {
+    if (mb > OVERSIZE_FILE_MB && !reviewed.has(`oversize-file:${p.slug}`)) {
       tasks.push(task(`oversize-file:${p.slug}`, 'P1',
         `${p.slug} nặng ${mb.toFixed(0)} MB — tách theo nền tảng để mỗi khách chỉ tải đúng bản của mình`,
         `fileSize=${p.fileSize} (${mb.toFixed(1)} MB)`,
@@ -175,7 +179,6 @@ export function evaluateGrowthPlan(signals = {}) {
       'Để metrics-trends.yml chạy hằng ngày; xem lại khi sampleSufficient=true.'));
   }
 
-  const reviewed = new Set(Array.isArray(signals.expansionReviewed) ? signals.expansionReviewed : []);
   for (const c of EXPANSION_CANDIDATES) {
     if (!reviewed.has(c.id)) {
       tasks.push(task(c.id, 'P2', c.title, 'Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop', c.nextStep, true));

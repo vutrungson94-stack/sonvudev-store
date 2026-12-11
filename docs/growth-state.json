@@ -1,35 +1,19 @@
 {
-  "generatedAt": "2026-12-11T08:10:56.475Z",
+  "generatedAt": "2026-12-11T10:14:57.657Z",
   "summary": {
-    "total": 8,
+    "total": 6,
     "P0": 0,
-    "P1": 2,
-    "P2": 6,
-    "dropped": 3
+    "P1": 1,
+    "P2": 5,
+    "dropped": 4
   },
   "tasks": [
-    {
-      "id": "oversize-file:pc-cleanup",
-      "priority": "P1",
-      "title": "pc-cleanup nặng 128 MB — tách theo nền tảng để mỗi khách chỉ tải đúng bản của mình",
-      "evidence": "fileSize=134698270 (128.5 MB)",
-      "nextStep": "Build riêng từng nền tảng (vd win-x64), publish từng file, ghi chú SHA-256 từng bản. Khách Windows không phải tải runtime macOS/Linux.",
-      "approvalRequired": false
-    },
     {
       "id": "slo-below-target",
       "priority": "P1",
       "title": "Availability đo được 94.6879% dưới mục tiêu 99,5%",
       "evidence": "availability=94.6879",
       "nextStep": "Đọc docs/SLO.md + postmortem gần nhất, tìm cửa sổ lỗi trong Cloudflare GraphQL rồi xử lý nguyên nhân gốc.",
-      "approvalRequired": false
-    },
-    {
-      "id": "defect-unknown",
-      "priority": "P2",
-      "title": "Chưa có defect tracker thật (escapeRate=null) — việc gắn nhãn caught-defect khi fix lỗi là cách lấp dữ liệu này",
-      "evidence": "metrics-defect-escape.json: escapeRate=null",
-      "nextStep": "Mỗi lần fix một lỗi thật, tạo issue caught-defect/escaped-defect theo template; không tự suy ra từ commit subject.",
       "approvalRequired": false
     },
     {
@@ -74,6 +58,10 @@
     }
   ],
   "dropped": [
+    {
+      "id": "oversize-file:pc-cleanup",
+      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
+    },
     {
       "id": "expansion:baos",
       "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."

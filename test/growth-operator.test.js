@@ -83,6 +83,19 @@ test('growth: SPC đủ mẫu và out-of-control thì leo P1; ứng viên mở r
   assert.ok(tasks.find((t) => t.id === 'expansion:file-copy-accelerator').approvalRequired);
 });
 
+test('growth: file quá lớn đã được chủ shop chấp nhận qua GROWTH_REVIEWED thì việc oversize rụng, chưa chấp nhận thì vẫn bắn', () => {
+  const base = {
+    ...clean(),
+    products: [
+      { slug: 'big-all-platforms', price: 99000, fileSize: 135 * 1048576 },
+      { slug: 'free-tool', price: 0, fileSize: 1024 },
+    ],
+  };
+  assert.ok(ids(evaluateGrowthPlan(base)).includes('oversize-file:big-all-platforms'));
+  const accepted = { ...base, expansionReviewed: [...base.expansionReviewed, 'oversize-file:big-all-platforms'] };
+  assert.ok(!ids(evaluateGrowthPlan(accepted)).includes('oversize-file:big-all-platforms'));
+});
+
 test('growth: markdown chứa P0 trước, việc đã rụng và dấu cần chủ shop duyệt tiền', () => {
   const plan = buildPlan({ ...clean(), products: [{ slug: 'x', price: 0, fileSize: 1 }] }, ['deploy-parity']);
   const md = renderPlanMarkdown(plan);

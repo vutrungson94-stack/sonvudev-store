@@ -1,0 +1,10 @@
+{
+  "escapeRate": {
+    "owner": "platform-team",
+    "car": "CAR-20261211-01",
+    "issue": "https://github.com/vutrungson94-stack/sonvudev-store/issues/17",
+    "action": "Ghi nhãn defect thật trong 24h khi phát hiện (escaped khi đã ra đầu ra người dùng, caught khi bắt trước khi deploy); mọi nguồn dữ liệu mới phải probe + đối chiếu đơn vị/scale trên dữ liệu thật trước khi tính chỉ báo; rà soát tỉ lệ hằng tháng, mục tiêu <=5% khi mẫu đủ lớn.",
+    "dueDate": "2026-12-25",
+    "openedAt": "2026-12-11"
+  }
+}

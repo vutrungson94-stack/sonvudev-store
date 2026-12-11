@@ -69,6 +69,10 @@ jobs:
           # The origin host is configuration, never typed into source; the
           # checkout has no .env, so the cache probe reads the repo secret.
           APP_URL: ${{ secrets.APP_URL }}
+          # defect:check counts labelled issues via gh; without a token it
+          # reports unknown and the snapshot commit below would clobber the
+          # measured escape rate back to unknown. The built-in token is enough.
+          GH_TOKEN: ${{ github.token }}
         run: |
           npm run spc:check
           npm run defect:check

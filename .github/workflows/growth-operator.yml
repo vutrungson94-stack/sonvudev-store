@@ -39,7 +39,9 @@ jobs:
       # non-commercial only) and USB Format Utility bundles Rufus — neither
       # is the owner's product, so none may be sold/listed. Recording the
       # reviews drops all three candidates from the plan (§4.6).
-      GROWTH_REVIEWED: expansion:baos,expansion:file-copy-accelerator,expansion:usb-format-utility
+      # oversize-file:pc-cleanup — owner rev 2 keeps ONE all-platforms product,
+      # so the oversize signal is accepted as-is (no per-platform slugs).
+      GROWTH_REVIEWED: expansion:baos,expansion:file-copy-accelerator,expansion:usb-format-utility,oversize-file:pc-cleanup
     steps:
       - uses: actions/checkout@v5
       - name: install dependencies
