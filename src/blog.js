@@ -381,11 +381,19 @@ export function renderBlogPost(post, lang = "vi") {
   // the FAQ — the last section in every locale — where the official slot
   // used to sit. Non-guide posts get the same single unit after the
   // article instead (see the article footer below).
+  // Revenue optimization (owner decision 2026-12-11): long guides (4+
+  // sections) carry a second manual unit mid-article, before the second
+  // section; short guides keep exactly one unit. Both render only when
+  // ADSENSE_CLIENT + ADSENSE_SLOT are configured.
   const guideSlug = String(post.relatedProductSlug || "");
   const hasGuidePlacements = Boolean(guideSlug);
-  const guidedContent = hasGuidePlacements
+  const h2Count = (contentHtml.match(/<h2\b/gi) || []).length;
+  let guidedContent = hasGuidePlacements
     ? insertBeforeH2(contentHtml, renderAdSenseUnit(), -1)
     : contentHtml;
+  if (hasGuidePlacements && h2Count >= 4) {
+    guidedContent = insertBeforeH2(guidedContent, renderAdSenseUnit(), 1);
+  }
   const section = blogField(post, lang, "section");
   // The document title keeps the section and the brand, and caps the headline so
   // the whole string stays inside 70 characters. The brand used to be appended

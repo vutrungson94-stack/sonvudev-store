@@ -119,6 +119,34 @@ test('trang sản phẩm free đặt một khối AdSense ở vị trí official
   const paid = renderProductPage(paidProduct, 'vi', [], []);
   assert.ok(!paid.includes('sponsored'), 'paid product pages get no sponsor placements');
   assert.ok(!paid.includes('<ins class="adsbygoogle'), 'paid product pages get no ad unit');
+  assert.ok(!paid.includes('pagead2.googlesyndication.com'),
+    'paid product pages do not even load the AdSense library (Auto Ads must not reach the buy card)');
+});
+
+test('guide dài từ 4 mục mang hai ad unit (giữa bài + trước FAQ), guide ngắn giữ một', async () => {
+  // Owner decision 2026-12-11 (revenue optimization): long guides carry a
+  // second mid-article unit; short guides keep the single pre-FAQ unit.
+  const base = {
+    slug: 'adsense-long-guide-fixture',
+    relatedProductSlug: 'spark-capacity-tester-pro',
+    published: '2026-12-01',
+    tags: [],
+  };
+  const sections = (n) => Array.from({ length: n }, (_, i) => `<h2>Section ${i + 1}</h2><p>Body ${i + 1}</p>`).join('');
+  const longPost = {
+    ...base,
+    title: 'Long guide', titleEn: 'Long guide',
+    description: 'Long guide description', descriptionEn: 'Long guide description',
+    section: 'Guide', sectionEn: 'Guide',
+    content: sections(5), contentEn: sections(5),
+  };
+  const longHtml = renderBlogPost(longPost, 'vi');
+  assert.equal((longHtml.match(/<ins class="adsbygoogle/g) || []).length, 2,
+    'guide 5 mục: một unit giữa bài + một trước FAQ');
+  const shortPost = { ...longPost, slug: 'adsense-short-guide-fixture', content: sections(2), contentEn: sections(2) };
+  const shortHtml = renderBlogPost(shortPost, 'vi');
+  assert.equal((shortHtml.match(/<ins class="adsbygoogle/g) || []).length, 1,
+    'guide 2 mục: chỉ một unit như trước');
 });
 
 test('sponsorSlot() không bao giờ trả slot scoped cho bề mặt khác sản phẩm đó', () => {
@@ -164,7 +192,7 @@ test('bài hướng dẫn USB đặt một khối AdSense trước FAQ, không c
   assert.ok(post, 'phải đọc được bài hướng dẫn thật');
   const html = renderBlogPost(post, 'vi');
   assert.equal((html.match(/rel="sponsored nofollow noopener"/g) || []).length, 0, 'không còn link affiliate');
-  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 1, 'đúng một ad unit trên bài guide');
+  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 2, 'guide dài mang hai ad unit — giữa bài + trước FAQ (quyết định chủ shop 2026-12-11)');
   const at = (needle) => html.indexOf(needle);
   assert.ok(at('blog-product-cta') < at('adsbygoogle'), 'promo miễn phí trước, quảng cáo sau');
   assert.ok(at('adsbygoogle') < at('Câu hỏi thường gặp'), 'quảng cáo nằm trước FAQ như vị trí official cũ');

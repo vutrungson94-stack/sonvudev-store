@@ -66,7 +66,7 @@ test('trang MouseWheel (miễn phí) đặt một khối AdSense, không còn li
 test('bài hướng dẫn MouseWheel đặt khối AdSense trước mục Kết luận, không dính link affiliate', () => {
   const html = renderBlogPost(readPost('con-lan-chuot-vba'), 'vi');
   assert.equal(sponsoredCount(html), 0, 'không còn link affiliate trong bài guide');
-  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 1, 'đúng một ad unit trong bài guide');
+  assert.equal((html.match(/<ins class="adsbygoogle/g) || []).length, 2, 'guide dài mang hai ad unit — giữa bài + trước Kết luận (quyết định chủ shop 2026-12-11)');
   assert.ok(!html.includes('usb-reader.example') && !html.includes('mouse.example'),
     'link affiliate của cả hai sản phẩm đều không xuất hiện trong bài');
   const at = (needle) => html.indexOf(needle);
