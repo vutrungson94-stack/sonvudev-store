@@ -1,0 +1,66 @@
+# TOOLCHAIN-PRODUCTIZATION-PLAN — bán _Tests / _Build / _Sync (để sẵn, làm lúc rảnh)
+
+> Kế hoạch đỗ (parked) theo quyết định chủ shop 2026-12-11. Việc hiện tại vẫn là
+> các kế hoạch trong `docs/AUTONOMOUS-GROWTH-PLAN.md`; kế hoạch này chỉ được
+> kéo việc xuống khi rảnh. Trạng thái từng mục được đánh dấu **[xong]** /
+> **[chưa]** / **[đang]** và có thể quay lại **[chưa]** khi thực tế xấu đi —
+> việc nào có tín hiệu đo được thì `scripts/growth-operator.mjs` tự thêm/bớt.
+
+## Quyết định gốc (không đổi nếu không có quyết định mới của chủ shop)
+
+1. Ba hệ thống **độc lập hoàn toàn**: repo riêng, chạy riêng, không phụ thuộc
+   cứng vào nhau. Bundle chỉ là installer đóng gói cả ba + ví dụ chuỗi
+   `_Tests → _Build → _Sync`, không gộp code.
+2. Bán **từng bản riêng lẻ** và **một bản kết hợp cả ba**.
+3. Sản phẩm bán cho khách có **giao diện người dùng** để không lộ source;
+   chạy **đa nền tảng** (Windows / macOS / Linux).
+4. Trình tự bắt buộc: **ổn định bản CLI hiện có trước** → khi ổn định và không
+   còn khả năng mở rộng hợp lý nữa mới **chuyển code sang project UI tương
+   đương** → đóng gói → bán trên SonVuDev (`npm run product:publish`).
+
+## Giai đoạn 0 — Ổn định bản CLI (làm trước, đan xen việc hiện tại)
+
+- [x] `_Tests` hygiene đo được trên consumer JS thật (fix crash hàm tên `Count`, 2026-12-11, commit `9e52246`).
+- [x] `_Tests` secret-scan tôn trọng `.gitignore` + hợp nhất ignore cục bộ của project (2026-12-11).
+- [x] `_Tests` sửa Node adapter parser: 3 test đỏ baseline có sẵn đã xanh — nguyên nhân là encoding (ký tự `ℹ` UTF-8 của Node bị codepage CP437 decode sai thành mojibake, parser không khớp), vá ở parser tolerant + capture ép UTF-8; SelfTest 7/7 PASS, suite 178 pass/0 fail (2026-12-11).
+- [ ] Cả 3 repo: gate tự kiểm xanh trên **máy sạch** và có CI Linux/macOS thật (không chỉ Windows) — tiêu chí "đa nền tảng" đo bằng CI, không bằng lời nói.
+- [ ] Cả 3 repo: LICENSE rõ ràng + version (semver) + CHANGELOG + README bán hàng (tính năng, không lộ nội bộ vận hành).
+- [ ] Dọn TODO/FIXME trong code shipped của từng repo (ghi nhận danh sách theo từng repo khi đánh giá).
+- [ ] `_Build`: xử lý nhiễu đã ghi nhận (OTLP push fail, drift cảnh báo thời gian bước, ký artifact khi không có signtool) — việc `expansion:toolchain-build`. Đánh giá 2026-12-11: trưởng thành nhất trong ba tool — LICENSE MIT sẵn, version 12.0.0, CI thật trên Linux/macOS/ARM + PS 5.1, 127 test scope/1.778 test, coverage floor 57% đo thật, gần như không nợ TODO. Còn thiếu để bán: CHANGELOG đứng ở 0.1.4 (lệch version), README badge còn `your-org/your-repo`, standalone bundle generator có sẵn nhưng đang tắt (chưa phát hành bundle nào), chưa có installer/ký CA (chỉ self-signed fallback).
+- [ ] `_Sync`: đánh giá mức sẵn sàng đóng gói standalone/installer — việc `expansion:toolchain-sync`. Đánh giá 2026-12-11: CLI trưởng thành (68 file test, CI Linux/macOS/PS5.1/container, ~21,6k LOC shipped, cây sạch 187 commit) nhưng **chưa có file LICENSE** (chỉ khai MIT trong manifest), version lệch nhau (module 6.0.0 / config 2.1.0), chưa có đóng gói/ký số, và còn mặc định cứng tên sibling ở 2 step báo cáo + config (ghi đè được). Đây là danh sách việc giai đoạn 0 của riêng _Sync.
+
+**Tiêu chí qua giai đoạn 0 (đo được):** ba repo đều có selftest xanh trên Windows
+và CI Linux/macOS; không còn test đỏ baseline; chạy thử trên máy sạch (chỉ cài
+đúng một tool) thành công.
+
+## Giai đoạn 1 — Đóng băng tính năng & chứng minh độc lập
+
+- [ ] Mỗi tool chạy độc lập hoàn toàn (kiểm chứng bằng máy sạch không có hai tool kia).
+- [ ] Đóng băng tính năng engine: từ đây chỉ sửa lỗi, không thêm tính năng — tín hiệu "khả năng mở rộng đã hết" để mở giai đoạn UI.
+- [ ] Bảng giá đề xuất từng bản + bundle (chủ shop duyệt mới niêm yết).
+
+## Giai đoạn 2 — Project UI tương đương (quyết định UI-1 lúc bắt đầu)
+
+- [ ] Chọn khung UI: ứng viên mặc định **Avalonia (.NET)** vì `_Build` đã có plugin Avalonia và engine giữ nguyên được; phương án thay thế Tauri/web-local chỉ xét khi có lý do đo được (kích thước đóng gói, ký số).
+- [ ] UI là **vỏ mỏng** gọi engine CLI hiện tại — không viết lại logic vào UI. Project UI là repo con mới, engine không bị sửa vì UI.
+- [ ] Source engine không shipped kèm bản bán; bản bán là binary đã đóng gói (và, khi có ký số, đã ký).
+
+## Giai đoạn 3 — Đóng gói & ký
+
+- [ ] Đóng gói một file chạy ngay (self-contained) cho từng nền tảng; bundle = cả ba + ví dụ + tài liệu.
+- [ ] Code-signing: quyết định mua chứng chỉ thuộc chủ shop (chi phí) — ghi vào bảng giá.
+
+## Giai đoạn 4 — Niêm yết trên SonVuDev
+
+- [ ] Từng sản phẩm qua `npm run product:publish` (file + SHA-256 + Supabase parity như quy trình hiện hành).
+- [ ] Trang sản phẩm đủ VI/EN + ảnh 1200×1200 (tự sinh bằng `scripts/make-product-images.mjs`) + merchant feed đúng quy cách GMC.
+- [ ] Bundle niêm yết như sản phẩm riêng; trang bán lẻ từng tool trỏ sang bundle để upsell.
+
+## Nhịp làm việc
+
+Theo lịch chủ shop (múi giờ ICT): làm ở công ty thứ 7→thứ 6 (thứ 7 có lúc nghỉ),
+ở nhà bằng máy nhà lúc mở máy. Hệ thống cron của growth-operator chạy 01:00 ICT
+hằng ngày trên GitHub Actions — **không phụ thuộc máy nhà bật hay tắt**; mail báo
+tiến độ chỉ gửi khi có P0, khi kế hoạch thay đổi, hoặc khi chạy thủ công.
+Việc của kế hoạch này nằm ở `expansion:toolchain-tests/build/sync` trong issue
+growth-operator, làm lúc rảnh theo thứ tự tests → build → sync.

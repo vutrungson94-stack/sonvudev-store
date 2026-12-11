@@ -124,6 +124,10 @@ Không dùng `render:sync:apply` lúc này: dry-run 2026-12-11 cho thấy nó c�
    `GROWTH_REVIEWED=expansion:baos,...` (biến env của workflow) sau khi đã xác minh
    bản quyền/phạm vi — đặc biệt File Copy Accelerator và USB Format Utility (chứa
    Rufus của bên thứ ba): **không bao giờ bán binary không phải của mình**.
+7. Chạy theo **chuẩn tiết kiệm token** trong `WORKFLOW.md` §4: đọc chọn lọc theo
+   owner, giao việc dò rộng cho subagent free mạnh nhất rồi tự xác minh, test mục
+   tiêu trước và full suite một lần cuối trước commit. Không cắt bước kiểm chứng
+   (baseline, negative-control, live smoke) để tiết kiệm token.
 
 ## 5. Kế hoạch hiện tại (sinh tự động — xem `docs/growth-state.json`)
 
@@ -133,6 +137,8 @@ Chạy lần đầu 2026-12-11: **0 × P0, 2 × P1, 6 × P2**:
 - P1 `slo-below-target` — availability 94,49% < 99,5%: truy cửa sổ lỗi trong Cloudflare GraphQL (đây cũng là điều kiện để lên L4 thật).
 - P2 `slo-partial-window`, `spc-measuring`, `defect-unknown` — tiếp tục đo, không claim.
 - P2 `expansion:baos`, `expansion:file-copy-accelerator`, `expansion:usb-format-utility` — chờ xác minh bản quyền/phạm vi.
+- P2 `expansion:toolchain-tests/build/sync` — kế hoạch thương mại hoá 3 hệ thống
+  (`docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md`), làm lúc rảnh, không chen việc hiện tại.
 
 Ứng viên ứng dụng hữu ích tiếp theo (sau khi qua được cửa xác minh ở trên):
 BAOS/BCTC (kế toán — thị trường doanh nghiệp nhỏ, giá trị cao nếu đúng quyền),
@@ -158,3 +164,27 @@ FireList/đóng gói lại Spark cho macOS/Linux (tiền thân đã có, thị t
   Phát hiện: `npm test` trên production-equivalent sau push.
 - **verified**: lint/audit/case/workflow PASS; `npm test` 1006/1006; `npm run build`
   PASS; `npm run metrics` PASS; growth run thật: 8 việc (0 P0/2 P1/6 P2) như §5.
+
+## 7. Cập nhật 2026-12-11 (đợt 2) — trạng thái xong/chưa xong theo thực tế
+
+Nhịp chủ shop: công ty thứ 7→thứ 6 (thứ 7 có lúc nghỉ), ở nhà lúc mở máy nhà —
+mọi cron chạy trên GitHub Actions lúc **01:00 ICT**, không phụ thuộc máy nhà.
+Mail tiến độ gửi qua Resend (khóa đọc từ Render lúc chạy) **chỉ khi** có P0,
+kế hoạch thay đổi, hoặc chạy thủ công — thư ghi rõ việc `[CẦN BẠN XÁC NHẬN]`.
+
+| Hạng mục | Trạng thái | Bằng chứng |
+|---|---|---|
+| 3 biến tải file trên Render (3600/20/10) | **[xong]** chủ shop đã đặt 2026-12-11 | `env:check` thấy Render đã có giá trị mới, đứng chờ env-sync lan sang Fly |
+| Mở max tốc độ tải (code + file mẫu env) | **[xong]** | commit `d15d0d28`, live đã serve commit này |
+| `_Tests` hygiene crash + secret-scan chặn oan | **[xong]** | `_Tests` commit `9e52246`; `gtest -Project` SonVuDev exit 0 |
+| `gtest.config.json` cục bộ ở SonVuDev | **[xong]** | ignore fixture credential giả; `.env` gitignored tự được scanner bỏ qua |
+| Mail báo tiến độ qua Resend | **[xong]** (cơ chế) | bước mail trong `growth-operator.yml`; gửi khi P0/đổi kế hoạch/chạy tay |
+| AdSense | **[chưa]** — để trống là **đúng thiết kế**, không phải lỗi | Biến trống trên Render = không tải script quảng cáo; Google chưa duyệt thì cứ trống, điền giá trị thật khi được duyệt là quảng cáo tự bật, không sửa code |
+| Tách PC Cleanup theo nền tảng | **[chưa]** P1 | Việc `oversize-file:pc-cleanup` còn trên issue #16 |
+| Truy vết SLO < 99,5% | **[chưa]** P1 | Việc `slo-below-target` còn trên issue; đây cũng là cửa lên L4 thật |
+| Đo đủ SLO 30 ngày / SPC ≥25 / defect tracker có dữ liệu | **[đang]** tích lũy | `slo-partial-window`, `spc-measuring`, `defect-unknown` tự giữ trên kế hoạch tới khi đạt |
+| Thương mại hoá _Tests/_Build/_Sync | **[chưa]** parked | `docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md`; làm lúc rảnh sau việc hiện tại |
+
+Quy tắc: mục **[xong]** được phép quay lại **[chưa]** bất cứ khi nào tín hiệu đo
+được xấu đi (ví dụ SLO tụt, gate đỏ lại) — growth-operator tự thêm lại việc
+mà không cần sửa tay.

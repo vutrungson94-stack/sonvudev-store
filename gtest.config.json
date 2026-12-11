@@ -1,0 +1,8 @@
+{
+  "description": "Project-local gtest scan ignores. The harness config (in _Tests) owns patterns and blocking; this file only adds ignores for dummy credentials inside test fixtures. A gitignored local .env is skipped by the scanner itself.",
+  "security": {
+    "ignoreFiles": [
+      "^test[/\\\\]mongo-backup\\.test\\.js$"
+    ]
+  }
+}

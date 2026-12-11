@@ -48,6 +48,7 @@ jobs:
             cat growth-plan.md
           } >> "$GITHUB_STEP_SUMMARY"
       - name: upsert tracking issue
+        id: issue
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -56,8 +57,46 @@ jobs:
           if [ -n "$NUM" ]; then
             gh issue edit "$NUM" --title "$TITLE" --body-file growth-plan.md
           else
-            gh issue create --title "$TITLE" --body-file growth-plan.md
+            NUM=$(gh issue create --title "$TITLE" --body-file growth-plan.md --json number --jq '.number')
           fi
+          echo "number=$NUM" >> "$GITHUB_OUTPUT"
+      - name: read Resend key from Render if configured
+        env:
+          KEY: RESEND_API_KEY
+          OUTPUT_NAME: RESEND_API_KEY
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: node scripts/gha-read-render-secret.mjs
+      - name: mail progress digest to the owner
+        env:
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          ISSUE_NUMBER: ${{ steps.issue.outputs.number }}
+        run: |
+          # Mail is for decisions, not noise: send only when the plan needs
+          # the owner (a P0 exists, tasks dropped/changed) or a human asked
+          # for a run. Cron fires 01:00 ICT, so the mail waits in the inbox
+          # for the morning — no dependence on the owner's home machine.
+          SUMMARY=$(node -e "const s=require('./docs/growth-state.json');console.log(s.summary.P0+' '+s.summary.dropped)")
+          set -- $SUMMARY
+          SEND=false
+          if [ "$1" -gt 0 ] || [ "$2" -gt 0 ]; then SEND=true; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then SEND=true; fi
+          if [ "$SEND" != "true" ]; then echo "mail: plan unchanged (P0=$1 dropped=$2), skipping"; exit 0; fi
+          if [ -z "${RESEND_API_KEY:-}" ] || [ -z "${SUPPORT_EMAIL:-}" ] || [ -z "${EMAIL_FROM:-}" ]; then
+            echo "mail: RESEND_API_KEY/SUPPORT_EMAIL/EMAIL_FROM not all configured, skipping"; exit 0
+          fi
+          node -e "
+          (async () => {
+          const s = require('./docs/growth-state.json');
+          const issue = process.env.ISSUE_NUMBER ? 'https://github.com/${{ github.repository }}/issues/' + process.env.ISSUE_NUMBER : '(see GitHub issues)';
+          const lines = s.tasks.slice(0, 12).map(t => '- [' + t.priority + '] ' + t.title + (t.approvalRequired ? ' [CẦN BẠN XÁC NHẬN]' : ''));
+          const dropped = s.dropped.map(d => '- dropped: ' + d.id);
+          const body = ['SonVuDev growth plan cập nhật ' + s.generatedAt.slice(0,10) + ' (giờ VN: cron 01:00 ICT).', '', 'Issue: ' + issue, '', 'Việc hiện tại (P0=' + s.summary.P0 + ' P1=' + s.summary.P1 + ' P2=' + s.summary.P2 + '):', ...lines, '', ...dropped, '', 'Mục [CẦN BẠN XÁC NHẬN] cần bạn duyệt/giá/phát hành. Chi tiết: docs/AUTONOMOUS-GROWTH-PLAN.md'].join('\n');
+          const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [process.env.SUPPORT_EMAIL], subject: 'SonVuDev growth: P0=' + s.summary.P0 + ' P1=' + s.summary.P1 + ' P2=' + s.summary.P2, text: body }) });
+          console.log('mail: resend status ' + r.status);
+          })().catch(e => { console.error('mail failed:', e.message); process.exit(1); });
+          "
       - name: upload plan artifact
         uses: actions/upload-artifact@v4
         with:

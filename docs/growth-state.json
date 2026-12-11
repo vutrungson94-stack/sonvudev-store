@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-11T02:15:08.027Z",
+  "generatedAt": "2026-12-11T03:06:50.022Z",
   "summary": {
-    "total": 8,
+    "total": 11,
     "P0": 0,
     "P1": 2,
-    "P2": 6,
+    "P2": 9,
     "dropped": 0
   },
   "tasks": [
@@ -46,6 +46,30 @@
       "title": "File Copy Accelerator: XÁC MINH BẢN QUYỀN trước mọi việc bán hàng (thư mục có dấu hiệu đóng gói ứng dụng bên thứ ba)",
       "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
       "nextStep": "Chỉ khi chứng minh được quyền phân phối mới được đưa vào catalog; nếu là bản repack của hãng khác thì bỏ khỏi kế hoạch (GROWTH_REVIEWED).",
+      "approvalRequired": true
+    },
+    {
+      "id": "expansion:toolchain-build",
+      "priority": "P2",
+      "title": "_Build (gbuild): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng",
+      "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
+      "nextStep": "Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: xử lý nhiễu OTLP/signing đã ghi nhận, kiểm chứng launcher Linux/macOS trên CI thật.",
+      "approvalRequired": true
+    },
+    {
+      "id": "expansion:toolchain-sync",
+      "priority": "P2",
+      "title": "_Sync (gsync): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng",
+      "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
+      "nextStep": "Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: đánh giá mức sẵn sàng đóng gói (standalone/installer) trước khi niêm yết.",
+      "approvalRequired": true
+    },
+    {
+      "id": "expansion:toolchain-tests",
+      "priority": "P2",
+      "title": "_Tests (gtest): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng",
+      "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
+      "nextStep": "Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: sửa Node adapter, chạy SelfTest xanh trên Windows + Linux/macOS CI, thêm LICENSE.",
       "approvalRequired": true
     },
     {

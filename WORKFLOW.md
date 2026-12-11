@@ -50,6 +50,12 @@ No plan = no edit.
 - **Short but complete:** prefer the smallest function that does the whole job over a long one that does it twice, and over a "clever" one that needs a comment to explain itself. No new file when an existing module fits; no new dependency when `node:` or the current dependencies cover it.
 - **Leave no orphan:** if the change stops using an export, file or branch, remove it here or record why it stays.
 - Formatting is `npm run css:minify` for the stylesheet (there is no `npm run format`; the source of truth for CSS is `public/styles.css` and the browser loads `public/styles.min.css`).
+- **Token-economy standard (owner decision 2026-12-11) — accuracy first, spend second.** This is how every session works, so the method does not depend on who is awake:
+  1. **Read targeted.** Grep for the owner/function first, then read only the relevant range (offset/limit). Never dump a whole large file or a full log into context — filter output (`Select-Object -Last N`, `Select-String` on the verdict lines); the full log stays in its file, retrievable on demand.
+  2. **Delegate wide exploration** to a subagent (strongest free model available at the time — `opencode/deepseek-v4.1-flash-free#high` when this rule was written) and keep only its summary in the main context. The main session verifies the summary against code before editing; a subagent summary is a lead, not evidence.
+  3. **Targeted tests first** (the test file(s) of the module touched), **full suite once** after implementation and before commit. The §2 baseline is recorded once and reused — re-measuring an unchanged baseline to "be safe" is waste, not rigour.
+  4. **Reproduce small.** A 20-line repro script that crashes on the exact line beats re-reading the module. Keep the repro until the fix is proven, then delete it.
+  5. **Smallest diff at the single owner** (§4.2 reuse) → fewest files touched → fewest gates to re-run. Never cut a safety step to save tokens: baseline (§2), negative-control test for every new/changed gate, fix-until-green (§5), live smoke for routing/payment/security, and the full gate set before push (§7) all stay mandatory. Tokens are saved on *reading and observing*, never on *verifying*.
 
 ## 5. Fix-until-green — the rule that is never relaxed
 

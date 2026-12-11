@@ -17,7 +17,10 @@ const clean = () => ({
   slo: { availability: 99.9, gaps: [] },
   defectEscapeRate: 0.02,
   spc: { sufficient: true, outOfControl: [] },
-  expansionReviewed: ['expansion:baos', 'expansion:file-copy-accelerator', 'expansion:usb-format-utility'],
+  expansionReviewed: [
+    'expansion:baos', 'expansion:file-copy-accelerator', 'expansion:usb-format-utility',
+    'expansion:toolchain-tests', 'expansion:toolchain-build', 'expansion:toolchain-sync',
+  ],
 });
 
 const ids = (tasks) => tasks.map((t) => t.id);
