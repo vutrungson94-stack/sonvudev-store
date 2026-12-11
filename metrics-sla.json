@@ -1,16 +1,18 @@
 {
-  "generatedAt": "2026-12-10T17:33:29.217Z",
+  "generatedAt": "2026-12-11T10:28:04.390Z",
   "overall": "degraded",
   "gaps": [
     "availability",
     "errorRate",
     "latencyP95",
     "testPassRate",
-    "buildSuccessRate",
-    "deploySuccessRate",
+    "deploySuccessRate"
+  ],
+  "observedMisses": [
+    "availability",
+    "errorRate",
     "escapeRate"
   ],
-  "observedMisses": [],
   "measurements": {
     "availability": {
       "id": "availability",
@@ -23,11 +25,16 @@
       "source": "logs/last-availability.json — edge request window from the configured source (windowDays/coverageDays recorded in the file)",
       "owner": "platform-team",
       "remediation": "Check the deploy history and the incident log; runbook at docs/RUNBOOK.md",
-      "value": null,
+      "value": 94.6879,
       "status": "unknown",
       "breached": false,
-      "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:29.218Z"
+      "sampleSize": 128010,
+      "coverageDays": 23.8125,
+      "windowDays": 30,
+      "observedFrom": "2026-11-17T10:25:00.000Z",
+      "observedTo": "2026-12-11T05:55:00.000Z",
+      "partialWindow": true,
+      "measuredAt": "2026-12-11T10:28:04.391Z"
     },
     "errorRate": {
       "id": "errorRate",
@@ -40,11 +47,16 @@
       "source": "logs/last-error-report.json",
       "owner": "backend-team",
       "remediation": "Check /api/health failures; roll back if the rate holds for 15 minutes",
-      "value": null,
+      "value": 5.3121,
       "status": "unknown",
       "breached": false,
-      "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:29.218Z"
+      "sampleSize": 128010,
+      "coverageDays": 23.8125,
+      "windowDays": 30,
+      "observedFrom": "2026-11-17T10:25:00.000Z",
+      "observedTo": "2026-12-11T05:55:00.000Z",
+      "partialWindow": true,
+      "measuredAt": "2026-12-11T10:28:04.391Z"
     },
     "latencyP95": {
       "id": "latencyP95",
@@ -61,7 +73,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:29.218Z"
+      "measuredAt": "2026-12-11T10:28:04.391Z"
     },
     "testPassRate": {
       "id": "testPassRate",
@@ -78,7 +90,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:29.218Z"
+      "measuredAt": "2026-12-11T10:28:04.391Z"
     },
     "buildSuccessRate": {
       "id": "buildSuccessRate",
@@ -91,11 +103,11 @@
       "source": "build-reports/web-build.json — the outcome of the last build, not a rate",
       "owner": "platform-team",
       "remediation": "A failed build blocks the deploy; read the CI log",
-      "value": null,
-      "status": "unknown",
+      "value": 100,
+      "status": "ok",
       "breached": false,
-      "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:29.218Z"
+      "sampleSize": 1,
+      "measuredAt": "2026-12-11T10:28:04.391Z"
     },
     "deploySuccessRate": {
       "id": "deploySuccessRate",
@@ -112,7 +124,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:29.218Z"
+      "measuredAt": "2026-12-11T10:28:04.391Z"
     },
     "escapeRate": {
       "id": "escapeRate",
@@ -125,11 +137,11 @@
       "source": "metrics-defect-escape.json",
       "owner": "engineering-team",
       "remediation": "Every escaped defect gets a root cause; see docs/CMMI-L5-ROADMAP.md",
-      "value": null,
-      "status": "unknown",
-      "breached": false,
-      "sampleSize": 0,
-      "measuredAt": "2026-12-10T17:33:29.219Z"
+      "value": 50,
+      "status": "breach",
+      "breached": true,
+      "sampleSize": 2,
+      "measuredAt": "2026-12-11T10:28:04.391Z"
     }
   }
 }
