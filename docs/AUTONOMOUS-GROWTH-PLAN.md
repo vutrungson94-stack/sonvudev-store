@@ -133,7 +133,7 @@ Không dùng `render:sync:apply` lúc này: dry-run 2026-12-11 cho thấy nó c�
 
 Chạy lần đầu 2026-12-11: **0 × P0, 2 × P1, 6 × P2**:
 
-- P1 `oversize-file:pc-cleanup` — tách PC Cleanup Pro theo nền tảng (≈128 MB → ~45 MB/bản).
+- P1 `oversize-file:pc-cleanup` — tách PC Cleanup Pro theo nền tảng (≈128 MB → ~45 MB/bản). Cập nhật 2026-12-11: zip từng nền tảng đã đóng gói local và đo xong (win-x64 45.303.434 byte / osx-x64 46.250.845 / linux-x64 43.143.017, SHA-256 trong `docs/CHANGE-PLAN-2026-12-11-PC-CLEANUP-SPLIT.md`); còn bước phát hành chờ chủ shop duyệt cấu trúc slug.
 - P1 `slo-below-target` — availability 94,49% < 99,5%: truy cửa sổ lỗi trong Cloudflare GraphQL (đây cũng là điều kiện để lên L4 thật).
 - P2 `slo-partial-window`, `spc-measuring`, `defect-unknown` — tiếp tục đo, không claim.
 - P2 `expansion:file-copy-accelerator`, `expansion:usb-format-utility` — chờ xác minh bản quyền/phạm vi. (`expansion:baos` đã rụng 2026-12-11: BAOS/BCTC là ứng dụng cá nhân, không được mang đi bán — quyết định chủ shop, ghi ở `GROWTH_REVIEWED` trong `.github/workflows/growth-operator.yml`.)
