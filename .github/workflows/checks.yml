@@ -57,7 +57,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ''
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -240,7 +240,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ''
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -281,7 +281,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -340,7 +340,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ''
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -384,7 +384,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ''
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -461,7 +461,7 @@ jobs:
       GCP_ENV_FILE: ${{ secrets.GCP_ENV_FILE }}
       GCP_DEPLOY_SCRIPT: ${{ secrets.GCP_DEPLOY_SCRIPT }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
@@ -515,7 +515,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: is Render suspended?
         id: render
@@ -560,7 +560,7 @@ jobs:
       group: deploy-worker-${{ github.ref }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -685,7 +685,7 @@ jobs:
     # that is not the one people visit.
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -832,7 +832,7 @@ jobs:
     timeout-minutes: 12
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
@@ -916,7 +916,7 @@ jobs:
     steps:
       # Full history: the lead time is the age of the oldest commit in the
       # range, so a shallow checkout would measure nothing.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
