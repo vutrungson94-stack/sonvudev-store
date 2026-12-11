@@ -136,13 +136,13 @@ Chạy lần đầu 2026-12-11: **0 × P0, 2 × P1, 6 × P2**:
 - P1 `oversize-file:pc-cleanup` — tách PC Cleanup Pro theo nền tảng (≈128 MB → ~45 MB/bản). Cập nhật 2026-12-11 (rev 2): chủ shop quyết **không chia slug** — giữ một sản phẩm `pc-cleanup` với file all-platforms, thay vào đó bổ sung nội dung hỗ trợ Windows/macOS/Linux + cách chạy từng nền tảng lên mọi trang liên quan (products.json VI/EN, overlay 5 locale, blog trụ `lam-sach-pc`). Zip từng nền tảng đã đóng local (SHA-256 trong `docs/CHANGE-PLAN-2026-12-11-PC-CLEANUP-SPLIT.md`) chỉ còn là phương án dự phòng nếu sau này đổi quyết định. Tín hiệu oversize vẫn còn trên kế hoạch vì fileSize không đổi — đánh đổi đã ghi nhận, không hạ ngưỡng.
 - P1 `slo-below-target` — availability 94,49% < 99,5%: truy cửa sổ lỗi trong Cloudflare GraphQL (đây cũng là điều kiện để lên L4 thật).
 - P2 `slo-partial-window`, `spc-measuring`, `defect-unknown` — tiếp tục đo, không claim.
-- P2 `expansion:file-copy-accelerator`, `expansion:usb-format-utility` — chờ xác minh bản quyền/phạm vi. (`expansion:baos` đã rụng 2026-12-11: BAOS/BCTC là ứng dụng cá nhân, không được mang đi bán — quyết định chủ shop, ghi ở `GROWTH_REVIEWED` trong `.github/workflows/growth-operator.yml`.)
+- P2 `expansion:file-copy-accelerator`, `expansion:usb-format-utility` — **đã rụng 2026-12-11**: chủ shop xác nhận đây không phải sản phẩm của mình nên không mang đi bán (File Copy Accelerator là TeraCopy của Code Sector đóng gói lại — license freeware chỉ cho dùng cá nhân; USB Format Utility chứa Rufus bên thứ ba). Quyết định ghi ở `GROWTH_REVIEWED` trong `.github/workflows/growth-operator.yml` cùng `expansion:baos` (BAOS/BCTC là ứng dụng cá nhân, không bán). Rụng khỏi danh sách ứng viên bán không cấm viết bài hướng dẫn các công cụ này ở kênh nội dung nếu chủ shop muốn — chỉ cấm đóng gói/bán binary không phải của mình.
 - P2 `expansion:toolchain-tests/build/sync` — kế hoạch thương mại hoá 3 hệ thống
   (`docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md`), làm lúc rảnh, không chen việc hiện tại.
 
 Ứng viên ứng dụng hữu ích tiếp theo (sau khi qua được cửa xác minh ở trên):
 FireList/đóng gói lại Spark cho macOS/Linux (tiền thân đã có, thị trường rộng hơn Windows).
-BAOS/BCTC **không** phải ứng viên bán: đó là ứng dụng cá nhân của chủ shop và loại trừ vĩnh viễn khỏi catalog (quyết định 2026-12-11).
+BAOS/BCTC **không** phải ứng viên bán: đó là ứng dụng cá nhân của chủ shop và loại trừ vĩnh viễn khỏi catalog (quyết định 2026-12-11). TeraCopy (thư mục File Copy Accelerator) và Rufus (trong USB Format Utility) cũng vậy: phần mềm của hãng khác, không phải sản phẩm của chủ shop — không đóng gói bán trong bất kỳ trường hợp nào.
 
 ## 6. Change-plan của chính đợt thay đổi này (theo WORKFLOW.md)
 

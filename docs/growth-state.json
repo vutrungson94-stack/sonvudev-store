@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-11T06:21:33.432Z",
+  "generatedAt": "2026-12-11T08:10:56.475Z",
   "summary": {
-    "total": 10,
+    "total": 8,
     "P0": 0,
     "P1": 2,
-    "P2": 8,
-    "dropped": 0
+    "P2": 6,
+    "dropped": 3
   },
   "tasks": [
     {
@@ -33,14 +33,6 @@
       "approvalRequired": false
     },
     {
-      "id": "expansion:file-copy-accelerator",
-      "priority": "P2",
-      "title": "File Copy Accelerator: XÁC MINH BẢN QUYỀN trước mọi việc bán hàng (thư mục có dấu hiệu đóng gói ứng dụng bên thứ ba)",
-      "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
-      "nextStep": "Chỉ khi chứng minh được quyền phân phối mới được đưa vào catalog; nếu là bản repack của hãng khác thì bỏ khỏi kế hoạch (GROWTH_REVIEWED).",
-      "approvalRequired": true
-    },
-    {
       "id": "expansion:toolchain-build",
       "priority": "P2",
       "title": "_Build (gbuild): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng",
@@ -65,14 +57,6 @@
       "approvalRequired": true
     },
     {
-      "id": "expansion:usb-format-utility",
-      "priority": "P2",
-      "title": "USB Format Utility chứa Rufus (phần mềm bên thứ ba): chỉ làm nội dung hướng dẫn/freebie kèm giấy phép, không bán như sản phẩm riêng",
-      "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
-      "nextStep": "Viết bài hướng dẫn định dạng USB an toàn (SEO) hoặc đóng gói kèm GPL notice đầy đủ; cấm đặt giá bán cho binary của bên thứ ba.",
-      "approvalRequired": true
-    },
-    {
       "id": "slo-partial-window",
       "priority": "P2",
       "title": "SLO availability chưa đo đủ cửa sổ 30 ngày — giữ nguyên trạng \"chưa đo được\", không công bố 100%",
@@ -89,5 +73,18 @@
       "approvalRequired": false
     }
   ],
-  "dropped": []
+  "dropped": [
+    {
+      "id": "expansion:baos",
+      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
+    },
+    {
+      "id": "expansion:file-copy-accelerator",
+      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
+    },
+    {
+      "id": "expansion:usb-format-utility",
+      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
+    }
+  ]
 }

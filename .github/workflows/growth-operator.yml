@@ -34,10 +34,12 @@ jobs:
       # Same secret keep-awake.yml uses; the audit forbids a typed domain.
       # If it is ever unset the script falls back to repo-only signals.
       APP_URL: ${{ secrets.SHOP_URL }}
-      # Owner decision 2026-12-11: BAOS/BCTC is a personal application and
-      # must never be sold or listed — recording the review drops
-      # expansion:baos from the plan (docs/AUTONOMOUS-GROWTH-PLAN.md §4.6).
-      GROWTH_REVIEWED: expansion:baos
+      # Owner decisions 2026-12-11: BAOS/BCTC is personal (never sell);
+      # File Copy Accelerator is repackaged TeraCopy (Code Sector, freeware
+      # non-commercial only) and USB Format Utility bundles Rufus — neither
+      # is the owner's product, so none may be sold/listed. Recording the
+      # reviews drops all three candidates from the plan (§4.6).
+      GROWTH_REVIEWED: expansion:baos,expansion:file-copy-accelerator,expansion:usb-format-utility
     steps:
       - uses: actions/checkout@v5
       - name: install dependencies
