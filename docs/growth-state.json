@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-11T03:52:06.106Z",
+  "generatedAt": "2026-12-11T06:17:49.802Z",
   "summary": {
-    "total": 11,
+    "total": 10,
     "P0": 0,
     "P1": 2,
-    "P2": 9,
-    "dropped": 0
+    "P2": 8,
+    "dropped": 1
   },
   "tasks": [
     {
@@ -31,14 +31,6 @@
       "evidence": "metrics-defect-escape.json: escapeRate=null",
       "nextStep": "Mỗi lần fix một lỗi thật, tạo issue caught-defect/escaped-defect theo template; không tự suy ra từ commit subject.",
       "approvalRequired": false
-    },
-    {
-      "id": "expansion:baos",
-      "priority": "P2",
-      "title": "BAOS/BCTC: xác minh phạm vi, bản quyền và thị trường trước khi đóng gói thành sản phẩm bán",
-      "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
-      "nextStep": "Đọc README/source của thư mục BAOS, xác định phần nào là của chủ shop, rồi mới lập kế hoạch đóng gói (publish-product.mjs).",
-      "approvalRequired": true
     },
     {
       "id": "expansion:file-copy-accelerator",
@@ -97,5 +89,10 @@
       "approvalRequired": false
     }
   ],
-  "dropped": []
+  "dropped": [
+    {
+      "id": "expansion:baos",
+      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
+    }
+  ]
 }

@@ -136,13 +136,13 @@ Chạy lần đầu 2026-12-11: **0 × P0, 2 × P1, 6 × P2**:
 - P1 `oversize-file:pc-cleanup` — tách PC Cleanup Pro theo nền tảng (≈128 MB → ~45 MB/bản).
 - P1 `slo-below-target` — availability 94,49% < 99,5%: truy cửa sổ lỗi trong Cloudflare GraphQL (đây cũng là điều kiện để lên L4 thật).
 - P2 `slo-partial-window`, `spc-measuring`, `defect-unknown` — tiếp tục đo, không claim.
-- P2 `expansion:baos`, `expansion:file-copy-accelerator`, `expansion:usb-format-utility` — chờ xác minh bản quyền/phạm vi.
+- P2 `expansion:file-copy-accelerator`, `expansion:usb-format-utility` — chờ xác minh bản quyền/phạm vi. (`expansion:baos` đã rụng 2026-12-11: BAOS/BCTC là ứng dụng cá nhân, không được mang đi bán — quyết định chủ shop, ghi ở `GROWTH_REVIEWED` trong `.github/workflows/growth-operator.yml`.)
 - P2 `expansion:toolchain-tests/build/sync` — kế hoạch thương mại hoá 3 hệ thống
   (`docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md`), làm lúc rảnh, không chen việc hiện tại.
 
 Ứng viên ứng dụng hữu ích tiếp theo (sau khi qua được cửa xác minh ở trên):
-BAOS/BCTC (kế toán — thị trường doanh nghiệp nhỏ, giá trị cao nếu đúng quyền),
 FireList/đóng gói lại Spark cho macOS/Linux (tiền thân đã có, thị trường rộng hơn Windows).
+BAOS/BCTC **không** phải ứng viên bán: đó là ứng dụng cá nhân của chủ shop và loại trừ vĩnh viễn khỏi catalog (quyết định 2026-12-11).
 
 ## 6. Change-plan của chính đợt thay đổi này (theo WORKFLOW.md)
 
