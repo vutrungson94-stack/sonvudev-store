@@ -360,6 +360,62 @@ export function summarizeSLOs(measurements, corrective = {}) {
 }
 
 /**
+ * Early-warning view (docs/SLO.md §2, the "cảnh báo sớm" column): fires
+ * BEFORE a certified breach, on the sampled value, so a degrading window
+ * is visible in the daily snapshot instead of at month end.
+ *
+ * Thresholds are the document's early-warning column, not the targets:
+ *   availability  < 99.7% warning, < 99% critical
+ *   errorRate     > 2% warning, > 5% critical
+ *   latencyP95    > 700ms warning (API early warning; no critical defined)
+ * A partial window still warns — the flag rides along on each item — but a
+ * warning never certifies a breach and never changes the gate exit code;
+ * summarizeSLOs keeps owning that decision. Corrupted evidence (null,
+ * non-finite, impossible percentages, negative latency) warns about
+ * nothing, same honesty rule as summarizeErrorBudget.
+ *
+ * @param {Record<string, object>} measurements output of measureSLOs
+ * @returns {Array<{id: string, level: string, value: number, unit: string, threshold: number, criticalThreshold: number|null, partialWindow: boolean, message: string}>}
+ */
+export function evaluateSloEarlyWarnings(measurements) {
+  const thresholds = {
+    availability: { warnBelow: 99.7, criticalBelow: 99 },
+    errorRate: { warnAbove: 2, criticalAbove: 5 },
+    latencyP95: { warnAbove: 700, criticalAbove: null },
+  };
+  const warnings = [];
+  for (const [id, t] of Object.entries(thresholds)) {
+    const m = measurements?.[id];
+    if (!m) continue;
+    const value = m.value === null || m.value === undefined ? null : Number(m.value);
+    if (value === null || !Number.isFinite(value)) continue;
+    if (value < 0 || (m.measure === 'percentage' && value > 100)) continue;
+    let level = null;
+    let threshold = null;
+    if (t.warnBelow !== undefined && value < t.warnBelow) {
+      level = t.criticalBelow !== undefined && value < t.criticalBelow ? 'critical' : 'warning';
+      threshold = level === 'critical' ? t.criticalBelow : t.warnBelow;
+    } else if (t.warnAbove !== undefined && value > t.warnAbove) {
+      level = t.criticalAbove !== null && value > t.criticalAbove ? 'critical' : 'warning';
+      threshold = level === 'critical' ? t.criticalAbove : t.warnAbove;
+    }
+    if (!level) continue;
+    const unit = m.unit || '';
+    warnings.push({
+      id,
+      level,
+      value,
+      unit,
+      threshold,
+      criticalThreshold: t.criticalBelow ?? t.criticalAbove ?? null,
+      partialWindow: m.partialWindow === true,
+      message: `${id} ${value}${unit} crossed the ${level === 'critical' ? 'critical' : 'early-warning'} threshold ${threshold}${unit} (docs/SLO.md)`,
+    });
+  }
+  return warnings;
+}
+
+/**
  * Error-budget / burn-rate view of the window objectives (CMMI L4 evidence,
  * docs/CMMI-L5-ROADMAP.md §3.1: signal when >50% of the error budget is
  * consumed).

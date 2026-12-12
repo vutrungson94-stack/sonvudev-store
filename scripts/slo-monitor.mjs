@@ -17,7 +17,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SLOS, measureSLOs, summarizeSLOs } from './lib/slo.mjs';
+import { SLOS, measureSLOs, summarizeSLOs, evaluateSloEarlyWarnings } from './lib/slo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sloFile = path.join(root, 'metrics-slo.json');
@@ -38,6 +38,7 @@ const measurements = await measureSLOs(root, SLOS);
 
 const corrective = (await readJsonOrDefault(correctiveFile, {}));
 const summary = summarizeSLOs(measurements, corrective);
+const earlyWarnings = evaluateSloEarlyWarnings(measurements);
 const unresolvedBreaches = summary.unresolvedBreaches.map((id) => measurements[id]);
 const unresolvedBreachCount = summary.unresolvedBreachCount;
 
@@ -46,12 +47,19 @@ const result = {
   overall: summary.overall,
   gaps: summary.gaps,
   observedMisses: summary.observedMisses,
+  earlyWarnings,
   measurements,
   unresolvedBreachCount,
 };
 
 await mkdir(path.dirname(sloFile), { recursive: true });
 await writeFile(sloFile, JSON.stringify(result, null, 2) + '\n', 'utf8');
+
+if (earlyWarnings.length > 0) {
+  console.log(
+    `[slo] EARLY WARNING: ${earlyWarnings.map((w) => w.message).join('; ')}`,
+  );
+}
 
 let exitCode = 0;
 if (unresolvedBreaches.length > 0) {

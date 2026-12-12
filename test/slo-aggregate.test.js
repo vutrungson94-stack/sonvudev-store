@@ -1,7 +1,7 @@
 import './helpers/env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeSLOs } from '../scripts/lib/slo.mjs';
+import { summarizeSLOs, evaluateSloEarlyWarnings } from '../scripts/lib/slo.mjs';
 
 // The headline used to be computed from unresolvedBreachCount alone. A partial
 // window sets breached=false, so availability 92.64% against a 99.5% target
@@ -73,4 +73,55 @@ test('a breach with a corrective action on file does not fail the gate but is no
   assert.equal(summary.overall, 'degraded');
   assert.equal(summary.unresolvedBreachCount, 0);
   assert.deepEqual(summary.observedMisses, ['availability']);
+});
+
+test('early warnings stay quiet inside the docs/SLO.md warning thresholds', () => {
+  const warnings = evaluateSloEarlyWarnings({
+    availability: measurement('availability', { measure: 'percentage', unit: '%', value: 99.8 }),
+    errorRate: measurement('errorRate', { measure: 'percentage', unit: '%', target: 1, want: 'down', value: 1.8 }),
+    latencyP95: measurement('latencyP95', { measure: 'milliseconds', unit: 'ms', target: 400, want: 'down', value: 650 }),
+  });
+  assert.deepEqual(warnings, []);
+});
+
+test('early warnings escalate at the critical thresholds and latency only warns', () => {
+  const warnings = evaluateSloEarlyWarnings({
+    availability: measurement('availability', { measure: 'percentage', unit: '%', value: 98.9 }),
+    errorRate: measurement('errorRate', { measure: 'percentage', unit: '%', target: 1, want: 'down', value: 5.5 }),
+    latencyP95: measurement('latencyP95', { measure: 'milliseconds', unit: 'ms', target: 400, want: 'down', value: 750 }),
+  });
+  assert.deepEqual(warnings.map((w) => [w.id, w.level, w.threshold]), [
+    ['availability', 'critical', 99],
+    ['errorRate', 'critical', 5],
+    ['latencyP95', 'warning', 700],
+  ]);
+});
+
+test('availability between the critical and warning thresholds is a warning', () => {
+  const [w] = evaluateSloEarlyWarnings({
+    availability: measurement('availability', { measure: 'percentage', unit: '%', value: 99.5 }),
+  });
+  assert.equal(w.level, 'warning');
+  assert.equal(w.threshold, 99.7);
+});
+
+test('early warnings ignore missing and impossible evidence', () => {
+  const warnings = evaluateSloEarlyWarnings({
+    availability: measurement('availability', { measure: 'percentage', value: 101 }),
+    errorRate: measurement('errorRate', { measure: 'percentage', target: 1, want: 'down', value: null }),
+    latencyP95: measurement('latencyP95', { measure: 'milliseconds', target: 400, want: 'down', value: -5 }),
+  });
+  assert.deepEqual(warnings, []);
+});
+
+test('a partial window still warns and says so', () => {
+  // The 2026-12 shape: value present, window partial, status unknown.
+  const warnings = evaluateSloEarlyWarnings({
+    availability: measurement('availability', {
+      measure: 'percentage', unit: '%', value: 94.8578, status: 'unknown', partialWindow: true, coverageDays: 24.7,
+    }),
+  });
+  assert.equal(warnings.length, 1);
+  assert.equal(warnings[0].level, 'critical');
+  assert.equal(warnings[0].partialWindow, true);
 });
