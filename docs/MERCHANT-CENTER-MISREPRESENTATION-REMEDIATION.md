@@ -35,6 +35,10 @@ Chi tiết: `docs/rca/2026-11-14-gmc-misrepresentation.md`, `postmortems/2026-11
 2. Đối chiếu live: `GET /api/products` khớp `data/products.json` từng field (badge, shortDescription, seoDescription, features, version, price); kiểm tra `/merchant-feed.tsv` và trang sản phẩm live. Với giá, `npm run catalog:parity` là gate tự động so theo slug; sản phẩm free (`price: 0`) phải ra `0.00 VND` trong feed.
 3. GSC: Inspect URL + “Validate fix” cho 3 URL bị flag; chạy lại xác minh doanh nghiệp (`answer/17123828`). Chỉ kháng nghị khi các bước 1–3 xanh.
 4. Render env (ngoài repo, không đổi trong file gitignored): `SUPPORT_EMAIL=hello@sonvudev.com` phải khớp contact/schema/FAQ; `BRAND_LEGAL_ENTITY`, `BRAND_ADDRESS`, `BRAND_PHONE` khớp giấy tờ.
+5. **"Các yêu cầu của địa phương" (local requirements) còn hiện ngày 12/12/2026** dù đã bấm Disagree cho các sản phẩm bị gắn cờ ngày 10/12. Bằng chứng phía repo đã đối chiếu 12/12: trang `/contact` hiển thị điện thoại + địa chỉ + tên pháp lý thật; feed và structured data chỉ nhắm VN/AU/CA/GB/US (`SERVED_COUNTRIES`), không có RU. Xử lý trong GMC (chỉ chủ tài khoản bấm được):
+   - Mở chi tiết issue để xem **nước được nêu tên**. Nếu là Russia: bấm **Disagree** cho mọi sản phẩm bị gắn cờ (feed crawl lại có thể gắn lại — lặp lại thao tác này; hệ quả còn lại chỉ là giới hạn hiển thị tại Russia, vô hại vì shop không nhắm Russia).
+   - Nếu là nước trong danh sách nhắm bán hoặc lỗi thông tin doanh nghiệp: vào **Cài đặt → Thông tin doanh nghiệp** điền khớp chính xác với `/contact` (tên cá nhân kinh doanh SonVuDev/Vu Trung Son, địa chỉ, điện thoại, email, website); **Cài đặt → Vận chuyển** khai đúng 5 nước trong feed (giao số 0đ); chính sách đổi trả trong Cài đặt khớp trang refund đã công bố. Xong thì **Request review**.
+   - Không sửa feed để "tránh" một nước đang nhắm bán hợp lệ; không khai thông tin không khớp giấy tờ.
 
 ## 2) Việc chủ sở hữu PHẢI làm (ngoài code)
 

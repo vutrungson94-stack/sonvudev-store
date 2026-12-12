@@ -23,7 +23,7 @@ no third-party analytics tag, so there is no GA4 property to create or link.
 
 - [ ] Feed connected (already handled in P0; keep `Product`/`Offer` return/shipping fields intact).
 - [ ] Delete stale FREE items in GMC (e.g. MouseWheel for VBA — "missing price", a pre-free-flip leftover): the feed excludes free products by design, so these items serve nobody; delete them in the UI when they appear. Never add a price to free items in the feed (price must match the landing page).
-- [x] Russia "local requirements" notices: **Disagree clicked for all flagged products 2026-12-10** (feed targets VN/AU/CA/GB/US only; the exclusion is Russia-only and harmless).
+- [ ] "Local requirements" notices: **Disagree clicked for all flagged products 2026-12-10, but the owner reports the issue still showing on 2026-12-12** (screenshot: all paid products, low impact). Next check in GMC: open the issue detail to see WHICH country is named — if Russia, click Disagree again for every flagged product (feed recrawl can re-flag; exclusion stays Russia-only and harmless since feed/schema target VN/AU/CA/GB/US only). If a target country or business-info is named instead, complete Merchant Center → Settings (Business info must match `/contact` exactly; Shipping mirrors the feed's 5 countries) and request review. Repo-side evidence 12/12: `/contact` shows real phone/address/legal name; feed + schema `SERVED_COUNTRIES` = VN/AU/CA/GB/US, no RU anywhere. Step-by-step: `docs/MERCHANT-CENTER-MISREPRESENTATION-REMEDIATION.md` §1 mục 5.
 - [ ] No fake urgency/scarcity or self-collected `AggregateRating` markup anywhere.
 
 ## 4. Uptime / alerting (free tier is enough)
