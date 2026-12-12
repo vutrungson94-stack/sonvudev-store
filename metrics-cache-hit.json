@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T17:33:34.404Z",
+  "generatedAt": "2026-12-12T17:36:11.463Z",
   "origin": "https://sonvudev.com",
   "samples": 3,
   "hitRate": 0.667,
@@ -19,21 +19,21 @@
           "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfeb67863d245-SEA",
+          "ray": "a68e7d4b1ad64ca0-MSP",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfec02830d245-SEA",
+          "ray": "a68e7d54b9214ca0-MSP",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfec089d4d245-SEA",
+          "ray": "a68e7d5529a94ca0-MSP",
           "status": 200
         }
       ]
@@ -45,21 +45,21 @@
           "cache": "DYNAMIC",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfec0db3dd245-SEA",
+          "ray": "a68e7d5579f14ca0-MSP",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfec46ae7d245-SEA",
+          "ray": "a68e7d5a58e44ca0-MSP",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfec49c12d245-SEA",
+          "ray": "a68e7d5aa9634ca0-MSP",
           "status": 200
         }
       ]
@@ -68,24 +68,24 @@
       "path": "/styles.min.css",
       "readings": [
         {
-          "cache": "MISS",
+          "cache": "DYNAMIC",
           "age": null,
           "cacheControl": "public, max-age=31536000",
-          "ray": "a67dfec4fdfdd245-SEA",
+          "ray": "a68e7d5ad9ad4ca0-MSP",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a67dfecd4a83d245-SEA",
+          "ray": "a68e7d5dadce4ca0-MSP",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a67dfecd8bbed245-SEA",
+          "ray": "a68e7d5dee264ca0-MSP",
           "status": 200
         }
       ]
@@ -94,24 +94,24 @@
       "path": "/product/pc-cleanup",
       "readings": [
         {
-          "cache": "DYNAMIC",
+          "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfecddd0cd245-SEA",
+          "ray": "a68e7d5e1e7b4ca0-MSP",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfed18c5bd245-SEA",
+          "ray": "a68e7d66abb34ca0-MSP",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a67dfed1ddb2d245-SEA",
+          "ray": "a68e7d66dbfc4ca0-MSP",
           "status": 200
         }
       ]
