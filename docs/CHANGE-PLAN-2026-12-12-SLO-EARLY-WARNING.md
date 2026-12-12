@@ -41,6 +41,10 @@ verified:
   - cmd: "npm run lint / audit / case / workflow (post-change)"
     result: "PASS x4"
   - cmd: "npm test (full suite)"
-    result: "interrupted twice by server restarts mid-run (all passing at cutoff in both logs); full-suite verdict taken from _Build on the committed tree"
+    result: "PASS 1014/1014 across 155 test files (first attempts were cut by server restarts; the completed run is the verdict)"
+  - cmd: "npm run build"
+    result: "PASS — 89 required files, metrics/provenance PASS, 277 deploy files packaged into publish-output/node"
+  - cmd: "node scripts/slo-ingest.mjs --cloudflare --days=30 --dry-run (2026-12-12, evidence for slo-below-target)"
+    result: "133400 requests, 6800 serverErrors, availability 94.90%, errorRate 5.10%, coverage 25.174d (partial window, observed 2026-11-17T10:25Z..2026-12-12T14:35Z). No SLO claim — window still short of 30 days; consistent with issue #16's 94.8578%."
 
-rev: 1 — initial plan; corrective action 1 of the 2026-12-11 postmortem, detection only (notification channel is an owner decision).
+rev: 2 — verification completed 2026-12-12 (targeted 28/28, full suite 1014/1014, build PASS). Corrective action 1 of the 2026-12-11 postmortem, detection only (notification channel is an owner decision).
