@@ -17,6 +17,9 @@ name: growth operator
 on:
   schedule:
     - cron: "0 18 * * *" # 18:00 UTC = 01:00 ICT next day
+    # Second daily slot: GitHub dropped the 2026-12-11 18:00Z run entirely
+    # (no run recorded), so one dropped schedule must not silence a whole day.
+    - cron: "0 21 * * *" # 21:00 UTC = 04:00 ICT same day (redundant slot)
   workflow_dispatch:
 
 concurrency:

@@ -1,11 +1,12 @@
 {
-  "generatedAt": "2026-12-11T10:14:24.633Z",
+  "generatedAt": "2026-12-12T01:39:14.549Z",
+  "correctiveOnFile": true,
   "status": "tracking",
   "source": "github-issues (labels escaped-defect + caught-defect)",
   "productionDefects": 1,
-  "caughtDefects": 1,
-  "total": 2,
-  "escapeRate": 0.5,
+  "caughtDefects": 2,
+  "total": 3,
+  "escapeRate": 0.3333333333333333,
   "threshold": 0.05,
   "withinThreshold": false,
   "proxy": {
