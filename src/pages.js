@@ -920,17 +920,20 @@ const productSchema = (product, lang = "vi") => ({
 // target-country list (answer/12472394, checked 13/12/2026) is used verbatim
 // except Russia: Google pauses ads to users in Russia and the account has a
 // local-requirements flag for RU, so the shop still serves Russian buyers on
-// the website but does not advertise there. Embargoed territories (Crimea,
-// Cuba, DNR, LNR, Iran, North Korea) are not in Google's GMC list at all.
-// South Korea needs a business registration number and France is mainland
-// only — both are account settings, not feed changes.
+// the website but does not advertise there. South Korea is excluded too:
+// GMC requires a business registration number (BRN) for KR and Google's
+// automatic currency conversion is unavailable there, so the VND feed cannot
+// clear either check (owner removed KR from the GMC target countries on
+// 2026-12-13). The website still serves Korean buyers. Embargoed territories
+// (Crimea, Cuba, DNR, LNR, Iran, North Korea) are not in Google's GMC list.
+// France is mainland only — an account setting, not a feed change.
 export const GMC_TARGET_COUNTRIES = Object.freeze([
   "AR", "AU", "AT", "BH", "BY", "BE", "BR", "CA", "CL", "CO",
   "CZ", "DK", "EC", "EG", "ET", "FI", "FR", "GE", "DE", "GH",
   "GR", "HK", "HU", "IN", "ID", "IE", "IL", "IT", "JP", "JO",
   "KZ", "KE", "KW", "LB", "MY", "MU", "MX", "NL", "NZ", "NG",
   "NO", "OM", "PY", "PE", "PH", "PL", "PT", "RO", "SA", "SG",
-  "SK", "ZA", "KR", "ES", "SE", "CH", "TW", "TZ", "TH", "TR",
+  "SK", "ZA", "ES", "SE", "CH", "TW", "TZ", "TH", "TR",
   "UG", "UA", "AE", "GB", "US", "UY", "UZ", "VN", "ZM", "ZW",
 ]);
 
