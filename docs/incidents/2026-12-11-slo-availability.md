@@ -125,8 +125,8 @@ Chưa xác định được (ghi rõ để lần sau không lặp lại việc �
 
 | Hành động | Loại | Người | Hạn | Trạng thái |
 | --- | --- | --- | --- | --- |
-| Thêm cảnh báo khi availability 24h < 99,7% hoặc 5xx theo giờ vượt ngưỡng sớm của SLO.md, gửi về kênh chủ shop đang dùng | Phát hiện | Chủ shop | 2026-12-18 | Đã xong phần đánh giá (12/12): commit `daff211` đưa cột cảnh báo sớm của SLO.md vào `scripts/lib/slo.mjs` (`evaluateEarlyWarnings`) và trường `earlyWarnings` trong `metrics-slo.json` hằng ngày. Phần gửi tới kênh thông báo của chủ shop chưa làm — chờ quyết định kênh của chủ shop |
-| Lưu giữ access log origin tối thiểu 30 ngày (export định kỳ khỏi Render/GCP) để truy nguyên nhân khi có cửa sổ lỗi mới | Phát hiện | Chủ shop | 2026-12-25 | Chưa làm |
+| Thêm cảnh báo khi availability 24h < 99,7% hoặc 5xx theo giờ vượt ngưỡng sớm của SLO.md, gửi về kênh chủ shop đang dùng | Phát hiện | Chủ shop | 2026-12-18 | **Đã xong (13/12)**: commit `daff211` đưa cột cảnh báo sớm của SLO.md vào `scripts/lib/slo.mjs` (`evaluateSloEarlyWarnings`) và trường `earlyWarnings` trong `metrics-slo.json` hằng ngày; commit `bd987b6` nối phần gửi vào email Resend hiện có qua `scripts/growth-mail.mjs` trong workflow `growth-operator` (chủ shop chọn kênh này 13/12) — chỉ mức `critical` mới gửi mail, mức `warning` chỉ nằm trong `metrics-slo.json` để tránh spam |
+| Lưu giữ access log origin tối thiểu 30 ngày (export định kỳ khỏi Render/GCP) để truy nguyên nhân khi có cửa sổ lỗi mới | Phát hiện | Chủ shop | 2026-12-25 | Hoãn theo quyết định chủ shop 13/12: dùng Cloudflare GraphQL (giữ 30 ngày, phân rã theo ngày/giờ/path trong một truy vấn) khi có đợt lỗi mới, chưa dựng hạ tầng lưu log origin |
 | Để metrics-trends ingest hằng ngày tới khi coverage ≥ 30 ngày, chỉ khi đó mới kết luận SLO tháng (giữ nguyên trạng partial cho tới lúc đó) | Đo lường | Bot hằng ngày + chủ shop đối soát cuối tháng | 2026-12-17 (dự kiến đủ cửa sổ) | Đang chạy |
 | Viết postmortem hồi cứu này từ dữ liệu Cloudflare thật | Ứng phó | Agent + chủ shop duyệt | 2026-12-11 | Đã xong |
 
