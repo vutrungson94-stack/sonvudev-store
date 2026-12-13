@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { env, isConfigured } from "./config.js";
-import { projectRoot, updateOrder } from "./store.js";
+import { projectRoot, updateOrder, getProductBySlug } from "./store.js";
 import { esc as escapeHtml, money } from "./format.js";
 
 // Order mail is the only outbound mail the store sends. Resend is used because
@@ -369,14 +369,39 @@ export async function notifyOrder(order, template, key = template) {
 export async function notifyFreeLead(email, slug, lang = "vi") {
   if (!email || !slug) return { sent: false, reason: "not-applicable" };
   const isVi = lang === "vi";
+  // Name the tool just downloaded. The caller passes the resolved product
+  // slug; the legacy generic slug ("free") and any lookup miss fall back to
+  // the old generic wording instead of inventing a product.
+  let productName = "";
+  let productUrl = "";
+  if (slug !== "free") {
+    const product = await getProductBySlug(slug).catch(() => null);
+    if (product) {
+      productName = String(product.name || "");
+      const prefix = lang === "vi" ? "" : `/${lang}`;
+      productUrl = `${env.appUrl}${prefix}/product/${encodeURIComponent(String(slug))}`;
+    }
+  }
+  const toolVi = productName || "công cụ miễn phí";
+  const toolEn = productName || "free tool";
   const message = {
-    subject: isVi ? "Cảm ơn bạn đã tải công cụ miễn phí" : "Your free tool is ready",
+    subject: isVi
+      ? (productName ? `Cảm ơn bạn đã tải ${productName}` : "Cảm ơn bạn đã tải công cụ miễn phí")
+      : (productName ? `Your free tool ${productName} is ready` : "Your free tool is ready"),
     text: isVi
-      ? `Cảm ơn bạn đã tải công cụ miễn phí từ SonVuDev. Mở file vừa tải, làm theo hướng dẫn trong README và chạy thử trên một ổ trống. Nếu công cụ hữu ích, bạn có thể xem các tiện ích khác tại ${env.appUrl}. Trả lời email này nếu bạn cần trợ giúp.`
-      : `Thanks for downloading the free SonVuDev tool. Open the file you just downloaded, follow the README and try it on an empty drive. If it helps, see the other utilities at ${env.appUrl}. Reply to this email if you need help.`,
+      ? [
+          `Cảm ơn bạn đã tải ${toolVi} từ SonVuDev. Mở file vừa tải, làm theo hướng dẫn trong README và chạy thử trên dữ liệu mẫu trước khi dùng cho công việc thật.`,
+          productUrl ? `Trang sản phẩm: ${productUrl}` : `Xem các tiện ích khác tại ${env.appUrl}.`,
+          "Trả lời email này nếu bạn cần trợ giúp.",
+        ].join("\n")
+      : [
+          `Thanks for downloading ${toolEn} from SonVuDev. Open the file you just downloaded, follow the README and try it on sample data first.`,
+          productUrl ? `Product page: ${productUrl}` : `See the other utilities at ${env.appUrl}.`,
+          "Reply to this email if you need help.",
+        ].join("\n"),
     html: "",
   };
-  message.html = `<p>${escapeHtml(message.text)}</p>`;
+  message.html = `<p>${escapeHtml(message.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</p>`;
   try {
     const { via } = await deliver(email, message, { id: `free-${slug}` }, "welcome");
     console.log(`[notify] free welcome -> ${slug} (${via})`);

@@ -1607,7 +1607,7 @@ app.post("/api/free-download", json, async (req, res) => {
     const lead = await recordFreeLead(request);
     const url = await createDownloadUrl(product.fileKey, product.name);
     // Mail is a courtesy; a provider outage must never hold the download.
-    void notifyFreeLead(request.email, request.slug, request.lang).catch(() => {});
+    void notifyFreeLead(request.email, productSlug, request.lang).catch(() => {});
     return res.set("Cache-Control", "no-store").json({
       ok: true,
       url,
