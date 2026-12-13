@@ -49,12 +49,34 @@ test('trang sản phẩm SSR: nút mua chính dùng /?buy=<id>, sản phẩm kh�
   assert.match(vi, /class="button button-primary button-wide buy-btn"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"/, 'nút mua chính trang sản phẩm phải dùng /?buy=<id>');
   assert.match(vi, /rel="nofollow"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"|href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"[^>]*rel="nofollow"/,
     'nút mua chính phải có rel="nofollow"');
+  assert.match(vi, /class="header-cta"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"/,
+    'header "Mua ngay" phải mở form mua của chính sản phẩm, không đẩy về danh sách');
+  assert.match(vi, /class="header-cta"[^>]*rel="nofollow"/,
+    'header CTA tới /?buy= phải có rel="nofollow" như mọi link /?buy=');
+  assert.doesNotMatch(vi, /class="header-cta"[^>]*href="[^"]*\/#products"/,
+    'header CTA không được còn dẫn về grid sản phẩm');
   assert.match(vi, /class="related-card"[^>]*href="[^"]*\/product\/san-pham-khac"/, 'sản phẩm khác/liên quan (khám phá) phải đi tới trang sản phẩm');
   assert.doesNotMatch(vi, /class="related-card"[^>]*href="[^"]*\/\?buy=/, 'sản phẩm khác không được mở form thanh toán');
 
   const en = renderProductPage(product, 'en', [], related);
   assert.match(en, /href="(?:https?:\/\/[^"]+)?\/en\/\?buy=p-main#products"|href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"/, 'nút mua trang sản phẩm EN phải dùng luồng mua');
+  assert.match(en, /class="header-cta"[^>]*href="(?:https?:\/\/[^"]+)?\/en\/\?buy=p-main#products"/,
+    'header CTA EN phải giữ locale và mở đúng luồng mua');
   assert.match(en, /class="related-card"[^>]*href="[^"]*\/en\/product\/san-pham-khac"/, 'sản phẩm khác EN phải giữ locale trang sản phẩm');
+});
+
+test('header CTA sản phẩm 0đ đi /free?product=<slug>, không mở form thanh toán', () => {
+  const free = {
+    id: 'p-free', slug: 'san-pham-mien-phi', name: 'Sản phẩm miễn phí',
+    shortDescription: 'Mô tả', description: 'Mô tả dài', category: 'Tiện ích',
+    platform: 'Windows', version: '1.0.0', price: 0, currency: 'VND',
+    fileKey: 'releases/p-free.zip', status: 'active',
+  };
+  const vi = renderProductPage(free, 'vi', [], []);
+  assert.match(vi, /class="header-cta"[^>]*href="[^"]*\/free\?product=san-pham-mien-phi"/,
+    'header CTA của sản phẩm 0đ phải tới chính /free?product=<slug> của nó');
+  assert.doesNotMatch(vi, /class="header-cta"[^>]*href="[^"]*\/\?buy=/,
+    'sản phẩm 0đ không được mở form thanh toán từ header');
 });
 
 test('public/related.js fallback: thẻ sản phẩm khác là discovery (trang sản phẩm), không dùng /?buy=', async () => {

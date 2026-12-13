@@ -3151,6 +3151,16 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   // FAQ — where the affiliate "official" card used to sit. The accessory
   // and picks positions are gone with the affiliate slots they held.
   const adUnit = isFreeProduct(product) ? renderAdSenseUnit() : "";
+  // One buy action per product, computed once: the header CTA and the buy
+  // card below must open the same flow (/?buy=<id> for a paid product, the
+  // product's own /free?product= for a 0đ one) and carry the same label.
+  // The header used to say "Buy now" but link to /#products, dropping the
+  // highest-intent click on the page back into the catalogue.
+  const isFree = isFreeProduct(product);
+  const buyHref = isFree
+    ? freeProductHref(product.slug, lang)
+    : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`;
+  const buyLabel = isFree ? freeLabel(lang) : copy.buyNow;
   // The header below closes the brand link before the navigation.
   //
   // It did not, and the cost was not visible in the markup: the HTML parser
@@ -3179,7 +3189,7 @@ ${analyticsMeta()}${isFreeProduct(product) ? adsenseMeta() : ""}
 ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, lang), merchantProductSchema(product, lang), techArticleSchema(product, lang), breadcrumbSchema(product, lang), faq] })}
 </head>
 <body class="product-page">
-<header class="site-header"><a class="brand" href="${homeUrl}">${brandWordmark()}</a>${headerNav("", copy, homePrefix)}<a class="header-cta" href="${homePrefix}/#products"><span>${esc(copy.buyNow)}</span> <span>↗</span></a></header>
+<header class="site-header"><a class="brand" href="${homeUrl}">${brandWordmark()}</a>${headerNav("", copy, homePrefix)}<a class="header-cta" href="${esc(buyHref)}" rel="nofollow"><span>${esc(buyLabel)}</span> <span>↗</span></a></header>
 <main class="wrap">
 <nav class="crumbs" aria-label="${esc(copy.breadcrumbLabel)}"><a href="${homeUrl}">${esc(copy.home)}</a> <span>/</span> <a href="${homePrefix}/#products">${esc(copy.products)}</a> <span>/</span> <span aria-current="page">${esc(product.name)}</span></nav>
 <article class="product-detail">
@@ -3200,7 +3210,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 -->
 <div class="buy-price">${esc(priceLabel)}</div>
 ${isFreeProduct(product) ? `<p class="buy-note">${esc(freeBuyNote(lang))}</p>` : `<p class="buy-note">${esc(copy.buyNote)}</p>`}
-<a class="button button-primary button-wide buy-btn" href="${isFreeProduct(product) ? esc(freeProductHref(product.slug, lang)) : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(isFreeProduct(product) ? freeLabel(lang) : copy.buyNow)} <span>→</span></a>
+<a class="button button-primary button-wide buy-btn" href="${esc(buyHref)}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(buyLabel)} <span>→</span></a>
 ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang))}</li></ul>` : `<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>`}
 </div>
 </header>
