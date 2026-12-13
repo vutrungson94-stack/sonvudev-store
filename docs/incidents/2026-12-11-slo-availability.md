@@ -125,7 +125,7 @@ Chưa xác định được (ghi rõ để lần sau không lặp lại việc �
 
 | Hành động | Loại | Người | Hạn | Trạng thái |
 | --- | --- | --- | --- | --- |
-| Thêm cảnh báo khi availability 24h < 99,7% hoặc 5xx theo giờ vượt ngưỡng sớm của SLO.md, gửi về kênh chủ shop đang dùng | Phát hiện | Chủ shop | 2026-12-18 | Chưa làm |
+| Thêm cảnh báo khi availability 24h < 99,7% hoặc 5xx theo giờ vượt ngưỡng sớm của SLO.md, gửi về kênh chủ shop đang dùng | Phát hiện | Chủ shop | 2026-12-18 | Đã xong phần đánh giá (12/12): commit `daff211` đưa cột cảnh báo sớm của SLO.md vào `scripts/lib/slo.mjs` (`evaluateEarlyWarnings`) và trường `earlyWarnings` trong `metrics-slo.json` hằng ngày. Phần gửi tới kênh thông báo của chủ shop chưa làm — chờ quyết định kênh của chủ shop |
 | Lưu giữ access log origin tối thiểu 30 ngày (export định kỳ khỏi Render/GCP) để truy nguyên nhân khi có cửa sổ lỗi mới | Phát hiện | Chủ shop | 2026-12-25 | Chưa làm |
 | Để metrics-trends ingest hằng ngày tới khi coverage ≥ 30 ngày, chỉ khi đó mới kết luận SLO tháng (giữ nguyên trạng partial cho tới lúc đó) | Đo lường | Bot hằng ngày + chủ shop đối soát cuối tháng | 2026-12-17 (dự kiến đủ cửa sổ) | Đang chạy |
 | Viết postmortem hồi cứu này từ dữ liệu Cloudflare thật | Ứng phó | Agent + chủ shop duyệt | 2026-12-11 | Đã xong |
@@ -151,6 +151,16 @@ Chưa xác định được (ghi rõ để lần sau không lặp lại việc �
   ước lượng đã làm tròn theo bucket, có thể nhiễu giữa các lần chạy.
 - Lệnh tái lập: `npm run slo:ingest:cloudflare:30d` rồi `npm run slo:check`
   trong repo store (token/zone lấy từ `.env`, nguồn chuẩn là env của Render).
+- Cập nhật 2026-12-13 (lượt wakeup #16, dry-run không ghi bằng chứng):
+  134.290 request, 6.800 lỗi 5xx, availability 94,94%, coverage 25,865 ngày
+  (`partialWindow`, từ 2026-11-17T10:25Z tới 2026-12-13T07:10Z). Số lỗi cộng
+  dồn không tăng so với snapshot 12/12 (6.800 trên 134.050 request) — trong độ
+  nhiễu sampling thích ứng của Cloudflare, không có bằng chứng về đợt 5xx mới.
+  Cửa sổ đủ 30 ngày vào khoảng 17/12; hai đợt lỗi tháng 11 lần lượt ra khỏi
+  cửa sổ 30 ngày từ ~17/12 (503) và ~25/12 (502), nên availability đo được sẽ
+  tự hồi phục nếu chuỗi sạch lỗi tiếp tục — kết luận SLO tháng chỉ được rút
+  khi coverage đủ, đúng kỷ luật `slo-partial-window`. Kế hoạch thay đổi:
+  `docs/CHANGE-PLAN-2026-12-13-SLO-POSTMORTEM-UPDATE.md`.
 - Release đang chạy tại thời điểm sự cố: không xác định được hồi cứu
   (không còn log deploy tháng 11 trên máy phân tích).
 - `deploy/canary.sh status` tại thời điểm sự cố: không ghi nhận.
