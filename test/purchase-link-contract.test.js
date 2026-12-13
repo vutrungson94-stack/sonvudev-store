@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/env.mjs';
-import { renderIndexGrid, renderProductPage } from '../src/pages.js';
+import { GMC_TARGET_COUNTRIES, renderIndexGrid, renderProductPage } from '../src/pages.js';
 
 test('store grid: CTA mua dùng /?buy=<id>, liên kết khám phá dùng trang sản phẩm', () => {
   const html = renderIndexGrid([
@@ -91,11 +91,12 @@ test('structured data merchant listing: Offer có applicableCountry + digital sh
   // "missing signals" on 2026-12-09 while the schema named VN only (the feed
   // at least declared AU). The account-level returns/shipping settings in GMC
   // must mirror this same list — see docs/GMC-QUALITY-IMPROVEMENT-2026-12-07.md §8.
-  assert.deepEqual([...merchant.offers.hasMerchantReturnPolicy.applicableCountry].sort(), ['AU', 'CA', 'GB', 'US', 'VN'],
-    'return policy áp dụng cho cả 5 thị trường phục vụ (VN, AU, CA, GB, US)');
+  const expectedCountries = [...GMC_TARGET_COUNTRIES].sort();
+  assert.deepEqual([...merchant.offers.hasMerchantReturnPolicy.applicableCountry].sort(), expectedCountries,
+    'return policy áp dụng cho mọi target country trong danh sách dùng chung');
   const destinations = merchant.offers.shippingDetails.shippingDestination.map((d) => d.addressCountry).sort();
-  assert.deepEqual(destinations, ['AU', 'CA', 'GB', 'US', 'VN'],
-    'shippingDetails giao tới cả 5 thị trường phục vụ, khớp feed và return policy');
+  assert.deepEqual(destinations, expectedCountries,
+    'shippingDetails giao tới mọi target country, khớp feed và return policy');
   // Google accepts only ReturnAtKiosk / ReturnByMail / ReturnInStore here.
   // ReturnDownload is a real schema.org term but is NOT a supported value — it
   // made Merchant Center flag "'returnMethod' không hợp lệ" on 7 items on

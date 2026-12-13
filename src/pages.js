@@ -9,9 +9,18 @@ const AI_SUMMARIES = JSON.parse(
   readFileSync(new URL("./ai-summaries.json", import.meta.url), "utf8"),
 );
 import { env } from "./config.js";
+import { vndPerUsd } from "./rates.js";
 import { sponsorForDay, sponsorHref, sponsorPicks, sponsorSlotFor } from "./lib/sponsors.mjs";
 import { isSellable } from "./store.js";
 import { esc, money, formatBytes, initials, truncateAtWord } from "./format.js";
+
+// The non-VI product page shows the VND shelf price converted once at process
+// start from the same cached live rate checkout uses (src/rates.js). Tests use
+// the fixed fallback so a gate never depends on the network; production uses
+// PAYPAL_VND_TO_USD_RATE=live with PAYPAL_VND_TO_USD_FALLBACK as outage cover.
+const displayVndPerUsd = process.env.NODE_ENV === "test"
+  ? Number(env.paypal.vndToUsdRate) || 26000
+  : (await vndPerUsd()).rate;
 
 // A product is "free" when the owner sets its price to 0 (or marks it free).
 // One definition shared by every render path, so flipping a product to 0/free
@@ -907,7 +916,23 @@ const productSchema = (product, lang = "vi") => ({
 // included, even when every shipping value is 0. The shelf price is VND, so
 // every shipping entry is VND too; the country sub-attribute is the signal
 // that matters, the amount is zero in any currency.
-const SERVED_COUNTRIES = ["VN", "AU", "CA", "GB", "US"];
+// One source of truth for every GMC/Feed target country. Google's supported
+// target-country list (answer/12472394, checked 13/12/2026) is used verbatim
+// except Russia: Google pauses ads to users in Russia and the account has a
+// local-requirements flag for RU, so the shop still serves Russian buyers on
+// the website but does not advertise there. Embargoed territories (Crimea,
+// Cuba, DNR, LNR, Iran, North Korea) are not in Google's GMC list at all.
+// South Korea needs a business registration number and France is mainland
+// only — both are account settings, not feed changes.
+export const GMC_TARGET_COUNTRIES = Object.freeze([
+  "AR", "AU", "AT", "BH", "BY", "BE", "BR", "CA", "CL", "CO",
+  "CZ", "DK", "EC", "EG", "ET", "FI", "FR", "GE", "DE", "GH",
+  "GR", "HK", "HU", "IN", "ID", "IE", "IL", "IT", "JP", "JO",
+  "KZ", "KE", "KW", "LB", "MY", "MU", "MX", "NL", "NZ", "NG",
+  "NO", "OM", "PY", "PE", "PH", "PL", "PT", "RO", "SA", "SG",
+  "SK", "ZA", "KR", "ES", "SE", "CH", "TW", "TZ", "TH", "TR",
+  "UG", "UA", "AE", "GB", "US", "UY", "UZ", "VN", "ZM", "ZW",
+]);
 
 // Google product taxonomy for the feed (`google_product_category`) and the
 // Product schema `category`. Every shop item is a software download, so the
@@ -929,7 +954,7 @@ export const merchantCategoryPath = (product) =>
 const merchantReturnPolicy = () => {
     const policy = {
       "@type": "MerchantReturnPolicy",
-      applicableCountry: [...SERVED_COUNTRIES],
+      applicableCountry: [...GMC_TARGET_COUNTRIES],
       returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: 30,
       returnFees: "https://schema.org/FreeReturn",
@@ -953,7 +978,7 @@ const merchantReturnPolicy = () => {
    return {
      "@type": "OfferShippingDetails",
      shippingRate: { "@type": "MonetaryAmount", value: 0, currency: String(currency || "VND").toUpperCase() },
-     shippingDestination: SERVED_COUNTRIES.map((addressCountry) => ({ "@type": "DefinedRegion", addressCountry })),
+     shippingDestination: GMC_TARGET_COUNTRIES.map((addressCountry) => ({ "@type": "DefinedRegion", addressCountry })),
      deliveryTime: {
        "@type": "ShippingDeliveryTime",
        handlingTime,
@@ -3094,12 +3119,7 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   // The shelf price is stated in the product's own currency on the Vietnamese
   // page. For any other language the price is converted to USD so a foreign
   // reader sees the amount in the currency they expect to pay in.
-  const usdRate = () => {
-    const raw = env.paypal.vndToUsdRate;
-    if (raw === "live" || raw === "auto" || raw === "true" || raw === "1") return 26000;
-    const n = Number(raw);
-    return Number.isFinite(n) && n > 0 ? n : 26000;
-  };
+  const usdRate = () => displayVndPerUsd;
   // Non-vi pages render the USD-converted price so a foreign reader sees the
   // amount in the currency they expect to pay in. VND shelf price never moves.
   const displayPrice = (item) => isFreeProduct(item)
@@ -3428,7 +3448,7 @@ export function renderMerchantFeed(products) {
     // min_transit:max_transit — all zero times are the instant download the
     // JSON-LD deliveryTime already declares. One policy per served country
     // rides in one cell, comma-separated, as Google's override example shows;
-    // the country list is SERVED_COUNTRIES, shared with the schema
+    // the country list is GMC_TARGET_COUNTRIES, shared with the schema
     // destinations above.
     //
     // EVERY entry uses the product's own currency (`currency`, the price
@@ -3436,7 +3456,7 @@ export function renderMerchantFeed(products) {
     // price-related attributes, and declaring the local currencies here
     // (AUD/CAD/GBP/USD) disapproved every item on 2026-12-09 with
     // "Đơn vị tiền tệ không nhất quán" — see SERVED_COUNTRIES.
-    const shipping = SERVED_COUNTRIES.map((country) => `${country}:0.00 ${currency}:0:0:0:0`).join(",");
+    const shipping = GMC_TARGET_COUNTRIES.map((country) => `${country}:0.00 ${currency}:0:0:0:0`).join(",");
     const mpn = String(product.id || product.slug);
 
     return [

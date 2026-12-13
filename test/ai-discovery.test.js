@@ -59,6 +59,11 @@ process.env.BRAND_FOUNDER_URL = '';
 // says — which made numberOfItems 9 (1 product + 8 posts) instead of 1.
 process.env.BLOG_POSTS_DIR = path.join(tempDir, 'blog-posts');
 
+// Import src/ only after the isolated env is set: config.js reads it once at
+// load. A static import above would seed the real DATA_DIR and make the POST
+// below return 409 instead of 201.
+const { GMC_TARGET_COUNTRIES } = await import('../src/pages.js');
+const expectedShipping = GMC_TARGET_COUNTRIES.map((country) => `${country}:0.00 VND:0:0:0:0`).join(',');
 const { createApp } = await import('../src/app.js');
 let server;
 let base;
@@ -439,7 +444,7 @@ test('/merchant-feed.tsv là TSV hợp lệ và có đủ trường GMC', async 
   assert.equal(cols[11], '313', 'sản phẩm phần mềm mặc định thuộc Software (313)');
   assert.ok(lines[0].includes('shipping(country:price:'), 'feed phải khai shipping cost 0 cho hàng số');
   assert.ok(!lines[0].includes('shipping_weight'), 'không khai trọng lượng vật lý cho hàng số');
-  assert.equal(cols[12], 'VN:0.00 VND:0:0:0:0,AU:0.00 VND:0:0:0:0,CA:0.00 VND:0:0:0:0,GB:0.00 VND:0:0:0:0,US:0.00 VND:0:0:0:0',
+  assert.equal(cols[12], expectedShipping,
     'shipping 0 cho 5 thị trường, một tiền tệ duy nhất của sản phẩm (VND) — nhiều tiền tệ làm GMC từ chối toàn bộ item (xem test/merchant-feed.test.js)');
   assert.match(cols[5], /\d+\.\d+\s+VND/);
   assert.equal(cols[6], 'in stock');
