@@ -26,6 +26,10 @@ test('promo app hiện ở bản vi, ẩn ở bản dịch khác', () => {
 test('trang chủ vi có promo, trang chủ en và trang sản phẩm trả phí không có', async () => {
   const home = await (await fetch(`${base}/`)).text();
   assert.match(home, /Bé làm toán lớp 1/);
+  const promoAt = home.indexOf('Bé làm toán lớp 1');
+  const productsAt = home.indexOf('id="products"');
+  assert.ok(promoAt > 0 && productsAt > 0 && promoAt < productsAt,
+    'promo phải nằm TRÊN mục sản phẩm (đầu trang catalog), không chôn ở cuối trang trên footer');
   const en = await (await fetch(`${base}/en/`)).text();
   assert.ok(!en.includes('Bé làm toán lớp 1'), 'bản /en/ không quảng bá app tiếng Việt');
   const paid = await (await fetch(`${base}/product/pc-cleanup`)).text();
