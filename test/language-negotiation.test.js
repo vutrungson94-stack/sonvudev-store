@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deviceLanguage, languageRedirectFor, isBotUserAgent } from '../src/app.js';
+import { chosenLanguage, deviceLanguage, languageRedirectFor, isBotUserAgent } from '../src/app.js';
 import { renderProductPage } from '../src/pages.js';
 
 // Device-language negotiation at the origin (mirror of the Cloudflare Worker
@@ -48,6 +48,17 @@ test('languageRedirectFor: homepage and every product slug negotiate; everything
   assert.equal(languageRedirectFor('/product/pc-cleanup/', 'en-US', HUMAN), null, 'trailing-slash 308 owns this shape first');
   assert.equal(languageRedirectFor('/og/pc-cleanup.png', 'en-US', HUMAN), null, 'machine paths are never localized');
   assert.equal(languageRedirectFor('/robots.txt', 'en-US', HUMAN), null);
+});
+
+test('lựa chọn ngôn ngữ của người đọc (cookie svd_lang) thắng Accept-Language', () => {
+  assert.equal(chosenLanguage('svd_lang=vi'), 'vi');
+  assert.equal(chosenLanguage('a=1; svd_lang=zh-CN; b=2'), 'zh-CN');
+  assert.equal(chosenLanguage('svd_lang=xx-YY'), null, 'locale lạ không tính');
+  assert.equal(chosenLanguage(''), null);
+  assert.equal(languageRedirectFor('/', 'en-US', HUMAN, 'vi'), null, 'chọn vi thì không bị đẩy về /en/');
+  assert.equal(languageRedirectFor('/product/pc-cleanup', 'en-US', HUMAN, 'vi'), null);
+  assert.equal(languageRedirectFor('/', 'en-US', HUMAN, 'de'), '/de/', 'chọn de thì đi đúng prefix de');
+  assert.equal(languageRedirectFor('/en/product/pc-cleanup', 'de-DE', HUMAN, 'de'), null, 'prefixed URL vẫn thắng cookie');
 });
 
 // The mixed-language page in the owner screenshot: Vietnamese chrome with an

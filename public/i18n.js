@@ -1513,6 +1513,12 @@ const I18N = {
     if (lang === current) return;
     current = lang;
     try { localStorage.setItem(STORAGE_KEY, lang); } catch (_) { /* ignore */ }
+    // The server and the Cloudflare Worker cannot read localStorage. Without
+    // this cookie, an English-language device that picks Vietnamese is sent
+    // straight back to /en/ by the Accept-Language negotiation on the next
+    // unprefixed URL, so the choice looks like it never stuck. The cookie is
+    // the same choice, made visible to the two layers that redirect.
+    try { document.cookie = `svd_lang=${encodeURIComponent(lang)}; path=/; max-age=31536000; samesite=lax`; } catch (_) { /* ignore */ }
     apply();
     markActiveLanguage();
     listeners.forEach((fn) => { try { fn(lang); } catch (e) { console.error(e); } });

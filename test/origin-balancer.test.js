@@ -231,6 +231,21 @@ test('negotiation: Vietnamese device, missing header, bot and prefixed URL are n
   assert.ok(!isBotUserAgent(human['user-agent']));
 });
 
+test('negotiation: cookie lựa chọn của người đọc thắng ngôn ngữ thiết bị', () => {
+  const base = process.env.APP_URL.replace(/\/$/, '');
+  const nav = (path, headers) => new Request(`${base}${path}`, {
+    headers: { accept: 'text/html', 'sec-fetch-mode': 'navigate', 'user-agent': 'Mozilla/5.0 Chrome/131.0', ...headers },
+  });
+  assert.equal(languagePathRedirect(nav('/', { 'accept-language': 'en-US', cookie: 'svd_lang=vi' })), null,
+    'đã chọn vi thì edge không đẩy về /en/');
+  assert.equal(languagePathRedirect(nav('/product/pc-cleanup', { 'accept-language': 'en-US', cookie: 'a=1; svd_lang=de' })),
+    '/de/product/pc-cleanup', 'đã chọn de thì đi đúng prefix de');
+  assert.equal(languagePathRedirect(nav('/en/product/pc-cleanup', { 'accept-language': 'de-DE', cookie: 'svd_lang=de' })), null,
+    'URL có prefix vẫn thắng cookie');
+  assert.equal(languagePathRedirect(nav('/', { 'accept-language': 'en-US', cookie: 'svd_lang=xx-YY' })), '/en/',
+    'cookie lạ bị bỏ qua, quay lại luật Accept-Language');
+});
+
 test('negotiation short-circuits the Worker with a non-cacheable 302 before any origin fetch', async () => {
   const base = process.env.APP_URL.replace(/\/$/, '');
   const request = new Request(`${base}/product/dotnet-sdk-portable-updater`, {

@@ -147,6 +147,16 @@ export const languagePathRedirect = (request) => {
   const path = url.pathname;
   if (path !== '/' && !/^\/product\/[^/]+$/.test(path)) return null;
   if (isBotUserAgent(request.headers.get('user-agent'))) return null;
+  // An explicit choice in the switcher (cookie written by public/i18n.js)
+  // outranks the device language. Without this, an English device that picked
+  // Vietnamese is redirected back to /en/ at the edge, before the origin can
+  // see the choice at all.
+  const cookie = String(request.headers.get('cookie') || '');
+  const chosenRaw = (/(?:^|;\s*)svd_lang=([^;]*)/.exec(cookie) || [])[1];
+  let chosen = '';
+  try { chosen = decodeURIComponent(chosenRaw || ''); } catch (_) { chosen = chosenRaw || ''; }
+  const choice = matchLocale(chosen);
+  if (choice) return choice === 'vi' ? null : `/${choice}${path}${url.search}`;
   const first = String(request.headers.get('accept-language') || '').split(',')[0].split(';')[0].trim();
   if (!first || first === '*') return null;
   const lang = matchLocale(first) || 'en';

@@ -144,7 +144,21 @@ const isNonLocalizedPath = (p) => NON_LOCALE_PATH_PATTERNS.some((re) => re.test(
  * NON_LOCALE_PATH_PATTERNS above: /en/og/<slug>.png has no handler.
  */
 const NEGOTIATED_PRODUCT_PATH = /^\/product\/[^/]+$/;
-export function languageRedirectFor(pathname, acceptLanguage, userAgent) {
+/**
+ * The language the reader explicitly picked in the switcher, read from the
+ * `svd_lang` cookie public/i18n.js writes. null when absent or unsupported.
+ * A choice has to outrank the device header: without it an English device
+ * that selects Vietnamese is redirected back to /en/ forever, because
+ * localStorage is invisible to this server and to the edge.
+ */
+export function chosenLanguage(cookieHeader) {
+  const match = /(?:^|;\s*)svd_lang=([^;]*)/.exec(String(cookieHeader || ""));
+  if (!match) return null;
+  let value = match[1];
+  try { value = decodeURIComponent(value); } catch (_) { /* keep raw */ }
+  return isSupportedLocale(value) ? normalizeLocale(value) : null;
+}
+export function languageRedirectFor(pathname, acceptLanguage, userAgent, choice = null) {
   const path = String(pathname || "");
   const isRoot = path === "/" || path === "/index.html";
   if (!isRoot && !NEGOTIATED_PRODUCT_PATH.test(path)) return null;
@@ -152,6 +166,9 @@ export function languageRedirectFor(pathname, acceptLanguage, userAgent) {
   if (isBotUserAgent(userAgent)) return null;
   const langMatch = path.match(/^\/([a-z]{2}(-[A-Za-z]{2})?)(?:\/|$)/);
   if (langMatch && LOCALE_CODES.some((c) => c.toLowerCase() === langMatch[1].toLowerCase())) return null;
+  // An explicit choice replaces the device guess, but only by sending the
+  // reader to that locale's own prefix (the unprefixed URL IS Vietnamese).
+  if (choice) return choice === DEFAULT_LOCALE ? null : `/${choice}${path === "/index.html" ? "/" : path}`;
   const lang = deviceLanguage(acceptLanguage);
   if (!lang || lang === DEFAULT_LOCALE) return null;
   return `/${lang}${path === "/index.html" ? "/" : path}`;
@@ -161,7 +178,7 @@ function negotiateDeviceLanguage(req, res, next) {
   if (req.method !== "GET") return next();
   if (req.path.startsWith("/api") || req.path.startsWith("/admin")) return next();
   if (process.env.NODE_ENV === "test") return next();
-  const target = languageRedirectFor(req.path, req.headers["accept-language"], req.headers["user-agent"]);
+  const target = languageRedirectFor(req.path, req.headers["accept-language"], req.headers["user-agent"], chosenLanguage(req.headers.cookie));
   if (!target) return next();
   const qs = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
   // 302, not the 308 the homepage redirect used: a device language can change,
