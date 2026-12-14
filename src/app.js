@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
@@ -502,7 +502,8 @@ app.use((req, res, next) => {
   // ad tags receives the widened policy.
   const monetagMarker = /^\d+$/.test(String(env.site.monetagZoneId || "").trim()) ? monetagMeta() : "";
   const ippMarker = /^\d+$/.test(String(env.site.monetagIppZoneId || "").trim()) ? monetagIppMeta() : "";
-  const adMarkers = [monetagMarker, ippMarker].filter(Boolean);
+  const vignetteMarker = /^\d+$/.test(String(env.site.monetagVignetteZoneId || "").trim()) ? monetagVignetteMeta() : "";
+  const adMarkers = [monetagMarker, ippMarker, vignetteMarker].filter(Boolean);
   const policy = (relaxed) => {
     const s = relaxed ? [...scriptSrc, "https:"] : scriptSrc;
     const c = relaxed ? [...connectSrc, "https:"] : connectSrc;
@@ -802,7 +803,7 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
   // order lookup). Everything else keeps the same placement as AdSense.
   const adsAllowedOnStatic = !supportPages.includes(file) && file !== "lookup.html" && file !== "404.html";
   const filled = fillPageTokens(template, values)
-    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${adsAllowedOnStatic ? monetagIppMeta() : ""}\n</head>`)
+    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${adsAllowedOnStatic ? `${monetagIppMeta()}${monetagVignetteMeta()}` : ""}\n</head>`)
     .replace(/(<span[^>]*class="product-count"[^>]*id="product-count"[^>]*>)[\s\S]*?(<\/span>)/, `$1${esc(renderIndexCount(products, lang))}$2`)
     .replace(/<!--filters:start-->[\s\S]*?<!--filters:end-->/, `<!--filters:start-->${renderIndexFilters(products, lang)}<!--filters:end-->`)
     .replace(/(<section class="stats wrap" id="stats">)([\s\S]*?)(<\/section>)/, (_all, open, _body, close) => {
@@ -879,6 +880,24 @@ const sendPage = (file, lang = DEFAULT_LOCALE) => async (req, res) => {
 // where someone is already lost is not the place to show them "© {{year}}".
 const notFound = async (_req, res) => {
   try {
+    // A 404 for an arbitrary URL is a statement about this instant, not about
+    // the URL forever: a file can ship in the next deploy. The one-day public
+    // cache it used to carry pinned /monetag-ipp.js as missing at the edge for
+    // a day after the deploy that added it, and the browser refused the loader
+    // as text/html. Five minutes absorbs crawlers hammering a dead link
+    // without outliving a release. The real /404.html page keeps the long
+    // cache below: it exists on purpose and the edge failover depends on it.
+    res.status(404).set("Cache-Control", "public, max-age=300").type("html").send(await renderPage("404.html"));
+  } catch (error) {
+    console.error(error);
+    res.status(404).sendFile(path.join(publicDir, "404.html"));
+  }
+};
+// /404.html is a real page a visitor or crawler can ask for on purpose; it
+// keeps the long shared cache (stale-if-error) that the edge failover relies
+// on. Only the 404 answer for an arbitrary unknown URL is short-lived.
+const notFoundPage = async (_req, res) => {
+  try {
     res.status(404).set("Cache-Control", PUBLIC_PAGE_CACHE).type("html").send(await renderPage("404.html"));
   } catch (error) {
     console.error(error);
@@ -933,7 +952,7 @@ for (const lang of LOCALE_CODES.filter((code) => code !== "vi")) {
   app.get(`/${lang}/lookup`, sendPage("lookup.html", lang));
   app.get(`/${lang}/lookup.html`, sendPage("lookup.html", lang));
 }
-app.get("/404.html", notFound);
+app.get("/404.html", notFoundPage);
 // The order page is reached as /order/<id> — the lookup form and the PayPal
 // return both link that shape. Registering only /order and /order.html left the
 // page a buyer actually lands on being served as a raw file, with the template

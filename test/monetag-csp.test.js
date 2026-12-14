@@ -54,24 +54,28 @@ test('trang sản phẩm trả phí giữ nguyên CSP strict dù env đã bật'
   }
 });
 
-test('IPP: trang có loader nhận CSP mở, trang trả phí vẫn strict', async () => {
+test('IPP + Vignette: trang có loader nhận CSP mở, trang trả phí vẫn strict', async () => {
   const originalIpp = env.site.monetagIppZoneId;
+  const originalVignette = env.site.monetagVignetteZoneId;
   const originalMt = env.site.monetagZoneId;
   try {
     env.site.monetagZoneId = '';
     env.site.monetagIppZoneId = '12488493';
+    env.site.monetagVignetteZoneId = '12488500';
     const home = await get('/');
     assert.ok(home.body.includes('/monetag-ipp.js'), 'trang chủ mang loader IPP');
+    assert.ok(home.body.includes('/monetag-vignette.js'), 'trang chủ mang loader vignette');
     for (const value of adDirectives(home.csp)) {
-      assert.ok(hasAllHttps(value), `IPP cần https: để fetch cấu hình: ${value}`);
+      assert.ok(hasAllHttps(value), `IPP/vignette cần https: để fetch cấu hình: ${value}`);
     }
     const paid = await get('/product/pc-cleanup');
-    assert.ok(!paid.body.includes('/monetag-ipp.js'), 'trang trả phí không có loader IPP');
+    assert.ok(!paid.body.includes('/monetag-ipp.js') && !paid.body.includes('/monetag-vignette.js'), 'trang trả phí không có loader quảng cáo');
     for (const value of adDirectives(paid.csp)) {
       assert.ok(!hasAllHttps(value), `trang trả phí không được nới: ${value}`);
     }
   } finally {
     env.site.monetagIppZoneId = originalIpp;
+    env.site.monetagVignetteZoneId = originalVignette;
     env.site.monetagZoneId = originalMt;
   }
 });

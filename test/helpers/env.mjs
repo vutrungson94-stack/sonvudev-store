@@ -54,6 +54,7 @@ export const TEST_ENV = {
   // third-party script ON. Blank it so the env-gated OFF assertions stay true.
   MONETAG_ZONE_ID: '',
   MONETAG_IPP_ZONE_ID: '',
+  MONETAG_VIGNETTE_ZONE_ID: '',
   GOOGLE_SITE_VERIFICATION: '',
   MOMO_QR_AMOUNT_IMAGE: '',
   MONGODB_URI: '',

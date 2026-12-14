@@ -1448,6 +1448,17 @@ export const monetagIppMeta = () => {
   return `<script src="${assetUrl("/monetag-ipp.js")}" data-zone="${esc(zone)}" async></script>`;
 };
 
+/**
+ * Monetag Vignette loader (owner decision 14/12). Same shape as the IPP one:
+ * the dashboard snippet is inline, CSP refuses inline, so the loader is the
+ * external /monetag-vignette.js with the numeric zone in a data attribute.
+ */
+export const monetagVignetteMeta = () => {
+  const zone = String(env.site.monetagVignetteZoneId || "").trim();
+  if (!/^\d+$/.test(zone)) return "";
+  return `<script src="${assetUrl("/monetag-vignette.js")}" data-zone="${esc(zone)}" async></script>`;
+};
+
 export const renderAdSenseUnit = () => {
   const client = String(env.site.adsenseClient || "").trim();
   const slot = String(env.site.adsenseSlot || "").trim();
@@ -3213,7 +3224,7 @@ ${tokenMeta()}
 ${meta({ title, description, url, type: "product", lang, image: productImage(product), alternates: Object.fromEntries(LOCALE_CODES.map((code) => [code, absolute(productUrl(product.slug, code))])) })}
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
 ${brandMeta()}
-${analyticsMeta()}${isFreeProduct(product) ? `${adsenseMeta()}${monetagMeta()}${monetagIppMeta()}` : ""}
+${analyticsMeta()}${isFreeProduct(product) ? `${adsenseMeta()}${monetagMeta()}${monetagIppMeta()}${monetagVignetteMeta()}` : ""}
 ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, lang), merchantProductSchema(product, lang), techArticleSchema(product, lang), breadcrumbSchema(product, lang), faq] })}
 </head>
 <body class="product-page">

@@ -333,6 +333,10 @@ export const env = {
     // (`nap5k.com/tag.min.js`). Kept separate from the Multitag id so one can
     // be off while the other runs. Public value; empty = no IPP script.
     monetagIppZoneId: value("MONETAG_IPP_ZONE_ID"),
+    // Monetag Vignette (owner asked to install all three zones on 14/12, after
+    // being told it is an interstitial). Separate env so it can be turned off
+    // alone if it covers a button. Public value; empty = no script.
+    monetagVignetteZoneId: value("MONETAG_VIGNETTE_ZONE_ID"),
     // Google Customer Reviews opt-in (post-purchase survey, owner decision
     // 2026-12-09): the numeric merchant id from Merchant Center → Settings →
     // Customer reviews → opt-in integration. Public (it ships in the page

@@ -568,6 +568,12 @@ const thirdParty = new Set(["www.w3.org", "schema.org", "www.sitemaps.org", "loc
   // Monetag In-Page Push loader (owner decision 14/12): public/monetag-ipp.js
   // appends nap5k.com/tag.min.js with the zone id from env. Host is a constant.
   "nap5k.com",
+  // Monetag Vignette loader (same decision, installed at the owner's request):
+  // public/monetag-vignette.js appends n6wxm.com/vignette.min.js.
+  "n6wxm.com",
+  // Monetag SmartLink direct link shown as a voluntary "support the author"
+  // link on the about page. Public URL, no script.
+  "uplcm.com",
   // Google Customer Reviews opt-in (owner decision 2026-12-09, likewise
   // OPT-IN via GOOGLE_REVIEWS_MERCHANT_ID): public/gcr-optin.js loads the
   // survey module from apis.google.com only after a paid confirmation, and

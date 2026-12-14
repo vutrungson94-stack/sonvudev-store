@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import './helpers/env.mjs';
 
 const { env } = await import('../src/config.js');
-const { monetagMeta, monetagIppMeta, renderProductPage } = await import('../src/pages.js');
+const { monetagMeta, monetagIppMeta, monetagVignetteMeta, renderProductPage } = await import('../src/pages.js');
 
 const freeProduct = {
   id: 'spark-free',
@@ -57,20 +57,40 @@ test('IPP: chỉ phát loader ngoài khi zone id số, không bao giờ inline (
   }
 });
 
+test('Vignette: chỉ phát loader ngoài khi zone id số, không inline', () => {
+  const original = env.site.monetagVignetteZoneId;
+  try {
+    env.site.monetagVignetteZoneId = '';
+    assert.equal(monetagVignetteMeta(), '', 'env trống: không có script');
+    env.site.monetagVignetteZoneId = '12488500';
+    const html = monetagVignetteMeta();
+    assert.match(html, /src="\/monetag-vignette\.js[^"]*"/, 'loader ngoài, có version asset');
+    assert.ok(html.includes('data-zone="12488500"'), 'zone id lấy từ env');
+    assert.ok(!html.includes('document.createElement') && !html.includes('n6wxm.com'),
+      'không inline script và không nhúng host vào HTML');
+  } finally {
+    env.site.monetagVignetteZoneId = original;
+  }
+});
+
 test('trang sản phẩm free có Monetag, trang trả phí thì KHÔNG (giữ nguyên ADR-0004/0005)', () => {
   const original = env.site.monetagZoneId;
   const originalIpp = env.site.monetagIppZoneId;
+  const originalVignette = env.site.monetagVignetteZoneId;
   try {
     env.site.monetagZoneId = '323952';
     env.site.monetagIppZoneId = '12488493';
+    env.site.monetagVignetteZoneId = '12488500';
     const free = renderProductPage(freeProduct, 'vi', [], []);
     assert.ok(free.includes('data-zone="323952"'), 'trang free tải script Multitag');
     assert.ok(free.includes('/monetag-ipp.js') && free.includes('data-zone="12488493"'), 'trang free tải loader IPP');
+    assert.ok(free.includes('/monetag-vignette.js') && free.includes('data-zone="12488500"'), 'trang free tải loader vignette');
     const paid = renderProductPage(paidProduct, 'vi', [], []);
-    assert.ok(!paid.includes('quge5.com') && !paid.includes('monetag-ipp.js'), 'trang trả phí không tải script Monetag nào');
+    assert.ok(!paid.includes('quge5.com') && !paid.includes('monetag-ipp.js') && !paid.includes('monetag-vignette.js'), 'trang trả phí không tải script Monetag nào');
     assert.ok(!paid.includes('data-zone='), 'trang trả phí không có bất kỳ ad zone nào');
   } finally {
     env.site.monetagZoneId = original;
     env.site.monetagIppZoneId = originalIpp;
+    env.site.monetagVignetteZoneId = originalVignette;
   }
 });
