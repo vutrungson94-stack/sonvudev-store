@@ -36,8 +36,13 @@
 ## 1. Tài khoản & xác minh website (việc của chủ shop)
 
 1. Đăng ký đăng nhập Monetag (miễn phí; nhận tiền từ advertiser, không trả phí tham gia).
-2. Vào **Websites** → **Add your website URL**: điền **`sonvudev.com`** (không `https://`, không `www.` — đúng canonical của shop).
-3. Làm theo bước xác minh quyền sở hữu mà Monetag đưa (meta tag/file DNS). Nếu họ yêu cầu chèn nội dung vào site, gửi nội dung đó cho AI để đặt đúng chỗ — không tự dán vào mã nguồn không kiểm chứng.
+2. Vào **Websites** → **Add your website URL**: điền **`sonvudev.com`** (không `https://`, không `/` cuối, không `www.` — đúng canonical của shop).
+3. Xác minh bằng **Site Folder / Uploading file** (cách đơn giản nhất ở đây):
+   - Bấm **Download file**, lấy file do Monetag sinh (tên dạng `<chuỗi>.txt`).
+   - Đặt file đó vào **`sonvudev-store/public/<tên-file>`** — `public/` là root web của ứng dụng Express, được serve tại `https://sonvudev.com/<tên-file>`. **Không đặt ở gốc repo**, không ghi đè file xác minh khác đã có trong `public/` (ví dụ `b7a6c1f50f87fccc06de45c4a5738a0d.txt`).
+   - Commit + push file đó (cả hai máy thấy y hệt sau khi _Sync). Kiểm chứng: `curl -s https://sonvudev.com/<tên-file>` phải trả đúng nội dung file sau khi deploy xong; nếu chưa thấy, đợi deploy/Cache purge rồi thử lại.
+   - Quay lại Monetag bấm **Verify**. **Giữ file này vĩnh viễn** — Monetag ghi rõ Multitag cần nó để hoạt động, xoá sau khi verify sẽ làm site mất xác minh.
+   - Nếu bạn chọn "Other options" (DNS/meta tag) thay vì file, gửi nội dung chính xác cho AI để đặt đúng chỗ — đừng dán thủ công vào head không kiểm chứng.
 
 ## 2. Tạo zone và lấy Zone ID
 
