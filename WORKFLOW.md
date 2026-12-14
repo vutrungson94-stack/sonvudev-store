@@ -29,6 +29,8 @@ npm run build
 
 If anything is red **before** you touch anything, record it. Your change must leave at least as green as it found.
 
+Gate depth is chosen by the risk tier in `AGENTS.md §2.1` (owner decision 2026-12-14): T0 docs-only runs the doc gates, T1 runs targeted gates plus one full suite/build on the final tree, T2 runs this whole §2 gate set. Record the tier in the change plan. The baseline is measured **once per change** — repeated full-suite runs to "be safe" are waste, not rigour.
+
 ## 3. Design gate — `.github/change-plan.yml`
 
 Fill in the template (see `docs/CHANGE-PLAN.md`):

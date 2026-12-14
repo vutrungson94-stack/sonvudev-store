@@ -22,6 +22,16 @@ Every change goes through this loop, in order:
 
 You are not finished when the code looks right. You are finished when the loop is green.
 
+### 2.1 Risk-tiered gate depth (owner decision 2026-12-14 — avoid token waste, keep integrity)
+
+Classify BEFORE editing; record the tier in the change plan/commit. The loop above is always the *logic*, but the number of gates scales with risk:
+
+- **T0 — docs/comments/metadata only, no runtime behaviour**: Analyze → targeted read → `npm run audit` (doc links/allowlist) + `npm run case` when filenames are referenced. No `npm test`, no `npm run build`, no `_Build`/`_Sync` gate. Commit message states "T0 — docs only".
+- **T1 — one module + its targeted test, no routing/security/payment/i18n/data/schema/env/deploy**: Analyze → baseline the single targeted test **once** → targeted test file(s) + `npm run lint` (+ `npm run case` if imports changed) → fix until green. Run the full `npm test` + `npm run build` **once on the final tree before push**, not after every iteration. `_Build` + `_Sync` before push.
+- **T2 — security/CSP/auth/payment/routing/i18n/data/schema/env/deploy, or any change whose blast radius is unknown**: the full §2 loop. Baseline **once** (never re-measure an unchanged baseline), targeted tests first, full gates once on the final tree, live smoke for routing/payment/security, `_Build` + `_Sync`.
+
+Never relaxed at any tier: reading the failure verbatim, proving a test is wrong before touching it, a negative-control test for every new/changed gate, fix-until-green, no skipped tests or weakened gates, and one full `npm test` on the final tree before push for T1/T2. Token savings come from *reading and observing* (targeted grep, filtered output, delegated wide exploration) and from not repeating the baseline — never from dropping a required verification.
+
 ## 3. Why the loop exists
 
 Two regressions that happened here are why:
