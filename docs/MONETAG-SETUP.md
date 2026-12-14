@@ -37,7 +37,7 @@
 
 1. Đăng ký đăng nhập Monetag (miễn phí; nhận tiền từ advertiser, không trả phí tham gia).
 2. Vào **Websites** → **Add your website URL**: điền **`sonvudev.com`** (không `https://`, không `/` cuối, không `www.` — đúng canonical của shop).
-3. Xác minh bằng **Site Folder / Uploading file** (cách đơn giản nhất ở đây):
+3. Xác minh bằng **Site Folder / Uploading file** (cách đơn giản nhất ở đây). Với shop này Monetag sinh ra **`sw.js`** (service worker chứa `domain` + `zoneId`), không phải `.txt`:
    - Bấm **Download file**, lấy file do Monetag sinh (tên dạng `<chuỗi>.txt`).
    - Đặt file đó vào **`sonvudev-store/public/<tên-file>`** — `public/` là root web của ứng dụng Express, được serve tại `https://sonvudev.com/<tên-file>`. **Không đặt ở gốc repo**, không ghi đè file xác minh khác đã có trong `public/` (ví dụ `b7a6c1f50f87fccc06de45c4a5738a0d.txt`).
    - Commit + push file đó (cả hai máy thấy y hệt sau khi _Sync). Kiểm chứng: `curl -s https://sonvudev.com/<tên-file>` phải trả đúng nội dung file sau khi deploy xong; nếu chưa thấy, đợi deploy/Cache purge rồi thử lại.
@@ -47,7 +47,7 @@
 ## 2. Tạo zone và lấy Zone ID
 
 4. Sau khi site được xác minh: chọn site đó → nút **+ Create new** → chọn định dạng (ví dụ **OnClick** cho popunder/interstitial, hoặc **Display Ads**).
-5. Zone vừa tạo có **Zone ID dạng số** (ví dụ `9449495`) trong danh sách zone/script mẫu. Đây là giá trị cần dùng; `data-sdk` luôn là `show_<Zone ID>`.
+5. Zone vừa tạo có **Zone ID dạng số** (ví dụ `9449495`) trong danh sách zone/script mẫu. Đây là giá trị cần dùng; `data-sdk` luôn là `show_<Zone ID>`. Tại thời điểm 14/12/2026, file `sw.js` do Monetag phát cho shop đã chứa sẵn `zoneId: 12487921` (và `domain: 3nbf4.com`) — dùng chính số này làm `MONETAG_ZONE_ID`; không tạo zone khác.
 
 ## 3. Đặt env (Render là nguồn sự thật)
 

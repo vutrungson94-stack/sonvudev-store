@@ -467,8 +467,8 @@ app.use((req, res, next) => {
   // Monetag (ADR-0005, opt-in như AdSense): SDK chỉ được phép tải khi có zone
   // id hợp lệ. Khi env trống header này byte-identical với chính sách không ads.
   if (/^\d+$/.test(String(env.site.monetagZoneId || "").trim())) {
-    scriptSrc.push("https://libtl.com");
-    connectSrc.push("https://libtl.com");
+    scriptSrc.push("https://libtl.com", "https://3nbf4.com");
+    connectSrc.push("https://libtl.com", "https://3nbf4.com");
     imgSrc.push("https://libtl.com");
   }
   // Google Customer Reviews opt-in (owner decision 2026-12-09, opt-in like

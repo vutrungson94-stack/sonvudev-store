@@ -558,6 +558,10 @@ const thirdParty = new Set(["www.w3.org", "schema.org", "www.sitemaps.org", "loc
   // Monetag (ADR-0005), opt-in qua MONETAG_ZONE_ID: host cố định của script
   // SDK, zone id từ env — cùng lý do với các host AdSense ở trên.
   "libtl.com",
+  // Monetag Site-Folder verification file public/sw.js (ADR-0005): it points
+  // at the network's service-worker host and must stay at the web root. The
+  // zone id lives in that file/env, the host itself is a constant.
+  "3nbf4.com",
   // Google Customer Reviews opt-in (owner decision 2026-12-09, likewise
   // OPT-IN via GOOGLE_REVIEWS_MERCHANT_ID): public/gcr-optin.js loads the
   // survey module from apis.google.com only after a paid confirmation, and
