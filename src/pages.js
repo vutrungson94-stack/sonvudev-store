@@ -953,6 +953,19 @@ export const GMC_TARGET_COUNTRIES = Object.freeze([
   "UG", "UA", "AE", "GB", "US", "UY", "UZ", "VN", "ZM", "ZW",
 ]);
 
+// Google caps applicableCountry at 50 values per return policy (Search Console
+// error 14/12/2026: "Chỉ có thể xác định applicableCountry tối đa 50 lần (nằm
+// trong 'offers.hasMerchantReturnPolicy')"). The GMC target list is longer than
+// that, so the policy names the home market first, then the original five
+// markets, then the rest in GMC order, capped at 50. The markets left out are
+// covered by the account-level return settings in Merchant Center, which
+// Google's documented precedence reads before markup. shippingDetails and the
+// feed keep naming every target country.
+const RETURN_POLICY_CORE = Object.freeze(["VN", "US", "GB", "CA", "AU"]);
+export const RETURN_POLICY_COUNTRIES = Object.freeze(
+  [...RETURN_POLICY_CORE, ...GMC_TARGET_COUNTRIES.filter((c) => !RETURN_POLICY_CORE.includes(c))].slice(0, 50),
+);
+
 // Google product taxonomy for the feed (`google_product_category`) and the
 // Product schema `category`. Every shop item is a software download, so the
 // default is Software > Computer Software (313). The one CAD item overrides
@@ -973,7 +986,7 @@ export const merchantCategoryPath = (product) =>
 const merchantReturnPolicy = () => {
     const policy = {
       "@type": "MerchantReturnPolicy",
-      applicableCountry: [...GMC_TARGET_COUNTRIES],
+      applicableCountry: [...RETURN_POLICY_COUNTRIES],
       returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
       merchantReturnDays: 30,
       returnFees: "https://schema.org/FreeReturn",

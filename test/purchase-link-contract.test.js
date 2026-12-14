@@ -109,13 +109,18 @@ test('structured data merchant listing: Offer có applicableCountry + digital sh
   assert.ok(!('aggregateRating' in merchant), 'không tự thêm AggregateRating (không đủ điều kiện rich result)');
   assert.ok(Array.isArray(merchant.offers.hasMerchantReturnPolicy.applicableCountry), 'return policy phải có applicableCountry');
   assert.ok(merchant.offers.hasMerchantReturnPolicy.applicableCountry.includes('VN'), 'return policy áp dụng VN');
-  // Every served country must be named: GMC store quality flagged AU/CA/GB as
-  // "missing signals" on 2026-12-09 while the schema named VN only (the feed
-  // at least declared AU). The account-level returns/shipping settings in GMC
-  // must mirror this same list — see docs/GMC-QUALITY-IMPROVEMENT-2026-12-07.md §8.
+  // Google caps applicableCountry at 50 values per return policy (Search
+  // Console error 14/12/2026: "Chỉ có thể xác định applicableCountry tối đa 50
+  // lần"). GMC store quality flagged AU/CA/GB as "missing signals" on
+  // 2026-12-09 while the schema named VN only, so the home market and those
+  // markets must always be inside the cap; the account-level returns/shipping
+  // settings in GMC cover the rest (docs/GMC-QUALITY-IMPROVEMENT-2026-12-07.md §8).
   const expectedCountries = [...GMC_TARGET_COUNTRIES].sort();
-  assert.deepEqual([...merchant.offers.hasMerchantReturnPolicy.applicableCountry].sort(), expectedCountries,
-    'return policy áp dụng cho mọi target country trong danh sách dùng chung');
+  const policyCountries = merchant.offers.hasMerchantReturnPolicy.applicableCountry;
+  assert.ok(policyCountries.length <= 50, `applicableCountry tối đa 50 theo giới hạn Google, nhận được ${policyCountries.length}`);
+  for (const core of ['VN', 'US', 'GB', 'CA', 'AU']) {
+    assert.ok(policyCountries.includes(core), `return policy phải áp dụng ${core}`);
+  }
   const destinations = merchant.offers.shippingDetails.shippingDestination.map((d) => d.addressCountry).sort();
   assert.deepEqual(destinations, expectedCountries,
     'shippingDetails giao tới mọi target country, khớp feed và return policy');
