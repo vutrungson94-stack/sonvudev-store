@@ -565,6 +565,9 @@ const thirdParty = new Set(["www.w3.org", "schema.org", "www.sitemaps.org", "loc
   // at the network's service-worker host and must stay at the web root. The
   // zone id lives in that file/env, the host itself is a constant.
   "3nbf4.com",
+  // Monetag In-Page Push loader (owner decision 14/12): public/monetag-ipp.js
+  // appends nap5k.com/tag.min.js with the zone id from env. Host is a constant.
+  "nap5k.com",
   // Google Customer Reviews opt-in (owner decision 2026-12-09, likewise
   // OPT-IN via GOOGLE_REVIEWS_MERCHANT_ID): public/gcr-optin.js loads the
   // survey module from apis.google.com only after a paid confirmation, and

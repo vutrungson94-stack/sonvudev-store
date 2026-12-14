@@ -1435,6 +1435,19 @@ export const monetagMeta = () => {
   return `<script src="https://quge5.com/88/tag.min.js" data-zone="${esc(zone)}" async data-cfasync="false"></script>`;
 };
 
+/**
+ * Monetag In-Page Push loader (owner decision 14/12, ADR-0005). The dashboard
+ * snippet is an INLINE script that appends `nap5k.com/tag.min.js`; the site's
+ * CSP refuses inline scripts, so the same loader lives as the external
+ * /monetag-ipp.js and only the numeric zone travels in a data attribute. Same
+ * opt-in rule as the other networks: no zone, no script, no CSP opening.
+ */
+export const monetagIppMeta = () => {
+  const zone = String(env.site.monetagIppZoneId || "").trim();
+  if (!/^\d+$/.test(zone)) return "";
+  return `<script src="${assetUrl("/monetag-ipp.js")}" data-zone="${esc(zone)}" async></script>`;
+};
+
 export const renderAdSenseUnit = () => {
   const client = String(env.site.adsenseClient || "").trim();
   const slot = String(env.site.adsenseSlot || "").trim();
@@ -3200,7 +3213,7 @@ ${tokenMeta()}
 ${meta({ title, description, url, type: "product", lang, image: productImage(product), alternates: Object.fromEntries(LOCALE_CODES.map((code) => [code, absolute(productUrl(product.slug, code))])) })}
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
 ${brandMeta()}
-${analyticsMeta()}${isFreeProduct(product) ? `${adsenseMeta()}${monetagMeta()}` : ""}
+${analyticsMeta()}${isFreeProduct(product) ? `${adsenseMeta()}${monetagMeta()}${monetagIppMeta()}` : ""}
 ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, lang), merchantProductSchema(product, lang), techArticleSchema(product, lang), breadcrumbSchema(product, lang), faq] })}
 </head>
 <body class="product-page">

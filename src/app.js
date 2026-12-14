@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
@@ -496,7 +496,13 @@ app.use((req, res, next) => {
   // Built AFTER every env gate above, so AdSense/GCR hosts stay in the policy.
   // Paid product and checkout pages have no tag, so they keep the strict
   // policy byte-for-byte (ADR-0004/0005).
+  //
+  // The In-Page Push loader (nap5k.com) follows the same rule: its marker is
+  // the external /monetag-ipp.js tag, and only a response carrying one of the
+  // ad tags receives the widened policy.
   const monetagMarker = /^\d+$/.test(String(env.site.monetagZoneId || "").trim()) ? monetagMeta() : "";
+  const ippMarker = /^\d+$/.test(String(env.site.monetagIppZoneId || "").trim()) ? monetagIppMeta() : "";
+  const adMarkers = [monetagMarker, ippMarker].filter(Boolean);
   const policy = (relaxed) => {
     const s = relaxed ? [...scriptSrc, "https:"] : scriptSrc;
     const c = relaxed ? [...connectSrc, "https:"] : connectSrc;
@@ -505,12 +511,12 @@ app.use((req, res, next) => {
     return `default-src 'self'; script-src ${s.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${i.join(" ")}; connect-src ${c.join(" ")}; frame-src ${f.join(" ")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`;
   };
   const strictCsp = policy(false);
-  const adCsp = monetagMarker ? policy(true) : "";
+  const adCsp = adMarkers.length ? policy(true) : "";
   res.setHeader("Content-Security-Policy", strictCsp);
   if (adCsp) {
     const send = res.send.bind(res);
     res.send = (body, ...rest) => {
-      if (typeof body === "string" && body.includes(monetagMarker)) res.setHeader("Content-Security-Policy", adCsp);
+      if (typeof body === "string" && adMarkers.some((marker) => body.includes(marker))) res.setHeader("Content-Security-Policy", adCsp);
       return send(body, ...rest);
     };
   }
@@ -790,8 +796,13 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
   // Only the homepage has the blog grid; loading the posts for every static page
   // would be a disk read per render with nothing to put it in.
   const homeBlogCards = file === "index.html" ? renderHomeBlogCards(loadBlogPosts(), lang) : "";
+  // Ads never go on the pages a buyer reaches after paying (order, PayPal
+  // return, status) nor on the 404/lookup recovery pages: an overlay there
+  // competes with the one thing the visitor needs (their download or their
+  // order lookup). Everything else keeps the same placement as AdSense.
+  const adsAllowedOnStatic = !supportPages.includes(file) && file !== "lookup.html" && file !== "404.html";
   const filled = fillPageTokens(template, values)
-    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}${monetagMeta()}\n</head>`)
+    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${adsAllowedOnStatic ? monetagIppMeta() : ""}\n</head>`)
     .replace(/(<span[^>]*class="product-count"[^>]*id="product-count"[^>]*>)[\s\S]*?(<\/span>)/, `$1${esc(renderIndexCount(products, lang))}$2`)
     .replace(/<!--filters:start-->[\s\S]*?<!--filters:end-->/, `<!--filters:start-->${renderIndexFilters(products, lang)}<!--filters:end-->`)
     .replace(/(<section class="stats wrap" id="stats">)([\s\S]*?)(<\/section>)/, (_all, open, _body, close) => {

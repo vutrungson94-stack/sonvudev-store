@@ -328,6 +328,11 @@ export const env = {
     // trong public/sw.js (12488060). Public value (đi thẳng vào script tag),
     // không phải secret. Rỗng = không script, CSP giữ nguyên, không quảng cáo.
     monetagZoneId: value("MONETAG_ZONE_ID"),
+    // Monetag In-Page Push (owner decision 14/12 after Multitag covered the
+    // buttons): the zone id from the IPP tag the dashboard issues
+    // (`nap5k.com/tag.min.js`). Kept separate from the Multitag id so one can
+    // be off while the other runs. Public value; empty = no IPP script.
+    monetagIppZoneId: value("MONETAG_IPP_ZONE_ID"),
     // Google Customer Reviews opt-in (post-purchase survey, owner decision
     // 2026-12-09): the numeric merchant id from Merchant Center → Settings →
     // Customer reviews → opt-in integration. Public (it ships in the page

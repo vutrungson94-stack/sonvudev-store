@@ -54,6 +54,28 @@ test('trang sản phẩm trả phí giữ nguyên CSP strict dù env đã bật'
   }
 });
 
+test('IPP: trang có loader nhận CSP mở, trang trả phí vẫn strict', async () => {
+  const originalIpp = env.site.monetagIppZoneId;
+  const originalMt = env.site.monetagZoneId;
+  try {
+    env.site.monetagZoneId = '';
+    env.site.monetagIppZoneId = '12488493';
+    const home = await get('/');
+    assert.ok(home.body.includes('/monetag-ipp.js'), 'trang chủ mang loader IPP');
+    for (const value of adDirectives(home.csp)) {
+      assert.ok(hasAllHttps(value), `IPP cần https: để fetch cấu hình: ${value}`);
+    }
+    const paid = await get('/product/pc-cleanup');
+    assert.ok(!paid.body.includes('/monetag-ipp.js'), 'trang trả phí không có loader IPP');
+    for (const value of adDirectives(paid.csp)) {
+      assert.ok(!hasAllHttps(value), `trang trả phí không được nới: ${value}`);
+    }
+  } finally {
+    env.site.monetagIppZoneId = originalIpp;
+    env.site.monetagZoneId = originalMt;
+  }
+});
+
 test('env trống: kể cả trang chủ vẫn là CSP strict, không có thẻ', async () => {
   env.site.monetagZoneId = '';
   const home = await get('/');
