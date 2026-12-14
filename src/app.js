@@ -579,7 +579,10 @@ app.get("/robots.txt", (_req, res) => {
 // shows in the dashboard for this account (screenshot, 2026-12-07) — an
 // older long-form tail from memory was wrong and would have failed
 // verification, which is why this line is asserted byte-for-byte in tests.
-app.get("/ads.txt", (_req, res) => {
+// /app-ads.txt is the AdMob twin of /ads.txt (same Google publisher account):
+// AdMob reads it from the root of the developer website named on the app store
+// listing to authorise the app's inventory. Same line, same env, one handler.
+app.get(["/ads.txt", "/app-ads.txt"], (_req, res) => {
   const client = String(env.site.adsenseClient || "").trim();
   if (!/^ca-pub-\d+$/.test(client)) return res.status(404).type("text").send("Not found\n");
   const publisher = client.replace(/^ca-pub-/, "pub-");

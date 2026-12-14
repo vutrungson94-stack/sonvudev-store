@@ -118,6 +118,9 @@ test('trang /free đặt khối AdSense khi đã cấu hình và phát /ads.txt 
     const adsTxt = await (await fetch(`${base}/ads.txt`)).text();
     assert.equal(adsTxt.trim(), 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0',
       'ads.txt phải khớp byte-for-byte dòng Google hiển thị trong dashboard (đuôi sai là xác minh trượt)');
+    const appAdsTxt = await (await fetch(`${base}/app-ads.txt`)).text();
+    assert.equal(appAdsTxt.trim(), 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0',
+      'app-ads.txt (AdMob) cùng publisher id và cùng định dạng dòng');
   } finally {
     env.site.adsenseClient = originalClient;
     env.site.adsenseSlot = originalSlot;
