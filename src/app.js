@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderAppPromo, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
@@ -835,6 +835,10 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
     // itself (no request per keystroke — see public/search.js).
     .replace(/<!--finder:start-->[\s\S]*?<!--finder:end-->/, `<!--finder:start-->${renderFinderSection(products, lang)}<!--finder:end-->`)
     .replace(/<!--guide-index:start-->[\s\S]*?<!--guide-index:end-->/, `<!--guide-index:start-->${file === "index.html" ? renderGuideIndexJson(lang) : "[]"}<!--guide-index:end-->`)
+    // The owner's own child math app, promoted on the Vietnamese homepage. No
+    // script and no third party: the promo is text plus a local icon, so CSP
+    // and the paid-page ad ban are untouched.
+    .replace(/<!--app-promo:start-->[\s\S]*?<!--app-promo:end-->/, `<!--app-promo:start-->${renderAppPromo(lang)}<!--app-promo:end-->`)
     // The homepage blog grid used to be empty until public/app.js fetched
     // /blog.json. A crawler and a reader without JavaScript saw the heading and
     // no guide links, including the USB guide this site wants to rank. Render

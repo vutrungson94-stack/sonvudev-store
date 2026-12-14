@@ -90,6 +90,22 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "", slug = "
 };
 
 /**
+ * First-party promo for the owner's own child math app ("Bé làm toán lớp 1",
+ * repo LamToanLop1). Vietnamese only: the app teaches the Vietnamese grade-1
+ * curriculum, so a reader of another language is not its audience. No script,
+ * no ad network, no external request: it is the shop advertising its own
+ * product, so there is nothing to consent to and no CSP change. The app is not
+ * published yet, hence "Sắp ra mắt" instead of a download link.
+ */
+export const renderAppPromo = (lang = DEFAULT_LOCALE) => {
+  if (lang !== DEFAULT_LOCALE) return "";
+  return `<section class="detail-block promo-free" aria-label="Bé làm toán lớp 1">
+<h2>Bé làm toán lớp 1</h2>
+<p><img src="/img/apps/lamtoanlop1.png" alt="" width="72" height="72" loading="lazy" style="border-radius:16px;vertical-align:middle;margin-right:12px">Ứng dụng học toán cho học sinh lớp 1 Việt Nam: số, phép tính, so sánh, sắp xếp số và khám phá 73 con vật, có giọng đọc tiếng Việt. <strong>Sắp ra mắt.</strong></p>
+</section>`;
+};
+
+/**
  * A directly-sold sponsor slot: a first-party text link, not an ad-network tag.
  * The owner sells the placement and pastes the advertiser's real details into
  * SPONSOR_NAME / SPONSOR_TAGLINE / SPONSOR_URL. Nothing is rendered when they are
