@@ -74,8 +74,16 @@ const countCopies = (text, pattern) => (text.match(pattern) || []).length;
 const filesWithMarker = (serverTexts, browserTexts, pattern) =>
   [...serverTexts, ...browserTexts].filter((text) => pattern.test(text)).length;
 const totalTests = testText.reduce((sum, source) => sum + countCopies(source, /^test\(/gm), 0);
-const routes = new Set([...appSource.matchAll(/app\.(get|post|patch|put|delete)\(\s*"([^"]+)"/g)]
-  .map((match) => `${match[1].toUpperCase()} ${match[2]}`));
+// Express accepts one path or an array of paths (app.get(["/a", "/b"], …) —
+// the /ads.txt + /app-ads.txt twin handler). Count every quoted path in the
+// first argument; counting only the string form made that handler vanish
+// from the metric (51 -> 50) and failed gates + the Render build on a07a630.
+const routes = new Set();
+for (const match of appSource.matchAll(/app\.(get|post|patch|put|delete)\(\s*(\[[^\]]*\]|"[^"]+")/g)) {
+  for (const route of match[2].matchAll(/"([^"]+)"/g)) {
+    routes.add(`${match[1].toUpperCase()} ${route[1]}`);
+  }
+}
 
 const manifest = JSON.parse(await read('package.json'));
 const dependencies = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
