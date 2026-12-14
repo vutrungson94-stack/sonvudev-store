@@ -485,7 +485,35 @@ app.use((req, res, next) => {
   // The blog guide-video facade (public/blog-video.js) swaps its thumbnail for
   // a youtube-nocookie iframe only after an explicit click; the served HTML
   // contains no third-party frame, and no-JS keeps the plain YouTube link.
-  res.setHeader("Content-Security-Policy", `default-src 'self'; script-src ${scriptSrc.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${imgSrc.join(" ")}; connect-src ${connectSrc.join(" ")}; frame-src ${frameSrc.join(" ")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`);
+  //
+  // Multitag fetches its configuration from ROTATING hosts (6opo.com,
+  // e2ertt.com, vaimucuvikuwu.net observed 14/12) before it can inject the
+  // winning network's script/frame/image. A fixed host allowlist kills it at
+  // the first fetch — headless Edge logged `connect-src ... 6opo.com ...
+  // blocked`, which is why the tag sat in the HTML with no ad ever rendering.
+  // Widen ONLY the response that actually carries the Monetag tag, using the
+  // tag itself as the marker so this stays correct wherever the tag is added.
+  // Built AFTER every env gate above, so AdSense/GCR hosts stay in the policy.
+  // Paid product and checkout pages have no tag, so they keep the strict
+  // policy byte-for-byte (ADR-0004/0005).
+  const monetagMarker = /^\d+$/.test(String(env.site.monetagZoneId || "").trim()) ? monetagMeta() : "";
+  const policy = (relaxed) => {
+    const s = relaxed ? [...scriptSrc, "https:"] : scriptSrc;
+    const c = relaxed ? [...connectSrc, "https:"] : connectSrc;
+    const i = relaxed ? [...imgSrc, "https:"] : imgSrc;
+    const f = relaxed ? [...frameSrc, "https:"] : frameSrc;
+    return `default-src 'self'; script-src ${s.join(" ")}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src ${i.join(" ")}; connect-src ${c.join(" ")}; frame-src ${f.join(" ")}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`;
+  };
+  const strictCsp = policy(false);
+  const adCsp = monetagMarker ? policy(true) : "";
+  res.setHeader("Content-Security-Policy", strictCsp);
+  if (adCsp) {
+    const send = res.send.bind(res);
+    res.send = (body, ...rest) => {
+      if (typeof body === "string" && body.includes(monetagMarker)) res.setHeader("Content-Security-Policy", adCsp);
+      return send(body, ...rest);
+    };
+  }
   if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
   next();
 });

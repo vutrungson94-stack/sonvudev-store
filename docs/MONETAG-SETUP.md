@@ -61,8 +61,10 @@
    - `curl -s https://sonvudev.com/ | grep quge5.com` → thấy `data-zone="323952"` (trang chủ/blog/trang free).
    - `curl -s https://sonvudev.com/product/pc-cleanup | grep quge5.com` → **không có kết quả** (trang trả phí cấm script quảng cáo).
    - `curl -s https://sonvudev.com/sw.js` → trả đúng nội dung file vừa tải (zoneId 12488060).
-   - `curl -sI https://sonvudev.com/ | grep -i content-security-policy` → `script-src` có `https://quge5.com` và `https://3nbf4.com` chỉ khi env đã đặt.
+   - `curl -sI https://sonvudev.com/ | grep -i content-security-policy` → `script-src` có `https://quge5.com` và `https://3nbf4.com` chỉ khi env đã đặt. Ngoài ra phải có **token `https:` đứng riêng** trên trang có thẻ (trang chủ/blog/free) — Multitag fetch cấu hình từ domain xoay vòng (`6opo.com`, `e2ertt.com`...), thiếu token này thì quảng cáo không bao giờ hiện dù thẻ vẫn nằm trong HTML. Trang trả phí **không được có** token `https:` (CSP strict).
    - Nếu Monetag yêu cầu `ads.txt`, thêm đúng dòng dashboard cung cấp trong change riêng — không tự bịa.
+
+8. **Installation check**: trong dashboard Monetag mở **Websites** → chọn dòng `sonvudev.com` → ở dòng site (hoặc trong trang chi tiết site, gần danh sách zone / nút **Get tag**) tìm nút **Check installation / Installation check** rồi bấm. Nếu giao diện không hiện nút đó, mở từng zone → **Get tag** → tab cài đặt cũng có mục kiểm tra cài đặt. Chụp màn hình gửi AI nếu nhãn khác; **không tự click vào quảng cáo để thử thu nhập** (vi phạm chính sách). Lưu ý: bước này chỉ xác nhận thẻ/script được nhận diện — quảng cáo có hiện ngay hay không còn phụ thuộc fill của mạng theo khu vực/thiết bị.
 
 ## 4. Tiền & rủi ro
 

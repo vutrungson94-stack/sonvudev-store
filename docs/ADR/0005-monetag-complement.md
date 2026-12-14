@@ -10,6 +10,7 @@ Thêm Monetag làm mạng quảng cáo thứ hai, chạy song song AdSense, vớ
 1. **Opt-in bằng env** `MONETAG_ZONE_ID` (số **Multitag zone id** trong thẻ head do dashboard phát — hiện `323952`; khác với `zoneId` nhúng trong `public/sw.js` là `12488060`). Khi trống/không phải số: không có script Monetag nào trong HTML, CSP không mở host mới — header byte-identical với trạng thái không quảng cáo.
 2. **Không trên trang sản phẩm trả phí.** Trang free/blog/trang tĩnh được phép tải script; trang sản phẩm `price > 0` thì không — kế thừa lý do của ADR-0004: một script quảng cáo có thể chèn nội dung cạnh nút Mua hoặc thu thập tín hiệu chuyển đổi, làm hỏng trải nghiệm và rủi ro chính sách.
 3. **Công bố trong quyền riêng tư** và thêm host vào allowlist/CSP có điều kiện — không tải script lén.
+4. **CSP nới có phạm vi, không nới toàn site (quyết định 14/12).** Multitag fetch cấu hình từ domain xoay vòng (`6opo.com`, `e2ertt.com`, `vaimucuvikuwu.net` quan sát được) rồi mới chèn script/frame/image. Allowlist cố định `quge5.com` + `3nbf4.com` làm tag chết ở request đầu (headless Edge: `connect-src ... 6opo.com ... blocked`). Vì vậy response **có thẻ Monetag** mới nhận `https:` ở `script-src`/`connect-src`/`img-src`/`frame-src`; mọi response khác — nhất là trang sản phẩm trả phí/thanh toán — giữ nguyên CSP strict byte-for-byte. Dùng chính thẻ `monetagMeta()` làm marker nên tự đúng khi thẻ thay đổi. Test: `test/monetag-csp.test.js` (ba case, gồm negative-control).
 
 ## Lý do
 
