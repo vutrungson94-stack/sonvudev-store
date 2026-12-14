@@ -7,7 +7,7 @@ import { env } from "./config.js";
 import { dataDir } from "./store.js";
 import { esc, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
-import { adsenseMeta, analyticsMeta, freeProductHref, isFreeProduct, loadLocaleJson, renderAdSenseUnit } from "./pages.js";
+import { adsenseMeta, analyticsMeta, freeProductHref, isFreeProduct, loadLocaleJson, monetagMeta, renderAdSenseUnit } from "./pages.js";
 import { assetUrl } from "./lib/assets.mjs";
 import { inlineBlogStyles } from "./lib/inline-styles.mjs";
 
@@ -458,7 +458,7 @@ export function renderBlogPost(post, lang = "vi") {
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-vietnamese.woff2')}" crossorigin>
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
-${analyticsMeta()}${adsenseMeta()}
+${analyticsMeta()}${adsenseMeta()}${monetagMeta()}
 </head>
 <body>
   <nav class="blog-lang">
@@ -592,7 +592,7 @@ export function renderBlogIndex(posts, lang = "vi") {
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-vietnamese.woff2')}" crossorigin>
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
-${analyticsMeta()}${adsenseMeta()}
+${analyticsMeta()}${adsenseMeta()}${monetagMeta()}
 </head>
 <body>
   <nav class="blog-lang">

@@ -1423,6 +1423,18 @@ export const freeMetaImageFor = (products, slug) => {
   return found && productCovers().has(`${slug}.png`) ? absolute(`/og/${slug}.png`) : "";
 };
 
+/**
+ * Monetag loader (ADR-0005). Opt-in like AdSense: without a numeric
+ * MONETAG_ZONE_ID no third-party script is emitted and the strict CSP stays
+ * byte-identical. The zone id comes from the dashboard, never hard-coded.
+ * Callers decide WHERE it is allowed: paid product pages must not carry it.
+ */
+export const monetagMeta = () => {
+  const zone = String(env.site.monetagZoneId || "").trim();
+  if (!/^\d+$/.test(zone)) return "";
+  return `<script async src="https://libtl.com/sdk.js" data-zone="${esc(zone)}" data-sdk="show_${esc(zone)}"></script>`;
+};
+
 export const renderAdSenseUnit = () => {
   const client = String(env.site.adsenseClient || "").trim();
   const slot = String(env.site.adsenseSlot || "").trim();
@@ -3188,7 +3200,7 @@ ${tokenMeta()}
 ${meta({ title, description, url, type: "product", lang, image: productImage(product), alternates: Object.fromEntries(LOCALE_CODES.map((code) => [code, absolute(productUrl(product.slug, code))])) })}
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
 ${brandMeta()}
-${analyticsMeta()}${isFreeProduct(product) ? adsenseMeta() : ""}
+${analyticsMeta()}${isFreeProduct(product) ? `${adsenseMeta()}${monetagMeta()}` : ""}
 ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, lang), merchantProductSchema(product, lang), techArticleSchema(product, lang), breadcrumbSchema(product, lang), faq] })}
 </head>
 <body class="product-page">

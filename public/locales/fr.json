@@ -229,6 +229,7 @@
   "legal.privacy.v6": "- mesure du trafic (vues de page et termes recherchés sur le site) pour améliorer le contenu. L'adresse IP est anonymisée vers Google Analytics ; les données de mesure servent uniquement à améliorer ce site, ne sont pas utilisées à des fins publicitaires et ne sont pas vendues à des tiers.",
   "legal.privacy.v7": "Google AdSense — diffuse des publicités sur ce site ; Google et ses partenaires utilisent des cookies pour diffuser des annonces personnalisées en fonction de vos visites précédentes sur ce site et d’autres sites. Vous pouvez désactiver la publicité personnalisée dans les Paramètres d’annonces Google.",
   "legal.privacy.v8": "Google Customer Reviews — une fois votre commande confirmée comme payée, nous transmettons à Google le numéro de commande, votre adresse e-mail, le pays et la date de livraison prévue afin que Google puisse vous inviter à évaluer la boutique via son enquête Avis clients. Seules les commandes payées sont transmises ; vous pouvez refuser de répondre à l'enquête.",
+  "legal.privacy.v9": "Monetag — diffuse des publicités sur ce site ; le réseau et ses partenaires peuvent utiliser des cookies pour mesurer et diffuser des annonces. Vous pouvez désactiver la publicité personnalisée dans les paramètres du navigateur.",
   "legal.refund.h1": "Politique de remboursement",
   "legal.refund.h2": "1. Quand recevrez-vous votre remboursement ?",
   "legal.refund.h3": "2. Date limite de demande",

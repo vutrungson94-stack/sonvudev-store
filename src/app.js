@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
@@ -464,6 +464,13 @@ app.use((req, res, next) => {
     imgSrc.push("https://pagead2.googlesyndication.com", "https://googleads.g.doubleclick.net");
     frameSrc.push("https://googleads.g.doubleclick.net", "https://tpc.googlesyndication.com");
   }
+  // Monetag (ADR-0005, opt-in như AdSense): SDK chỉ được phép tải khi có zone
+  // id hợp lệ. Khi env trống header này byte-identical với chính sách không ads.
+  if (/^\d+$/.test(String(env.site.monetagZoneId || "").trim())) {
+    scriptSrc.push("https://libtl.com");
+    connectSrc.push("https://libtl.com");
+    imgSrc.push("https://libtl.com");
+  }
   // Google Customer Reviews opt-in (owner decision 2026-12-09, opt-in like
   // GA4/AdSense): only when a numeric merchant id is configured does CSP open
   // to the survey loader (apis.google.com) and its render frame
@@ -756,7 +763,7 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
   // would be a disk read per render with nothing to put it in.
   const homeBlogCards = file === "index.html" ? renderHomeBlogCards(loadBlogPosts(), lang) : "";
   const filled = fillPageTokens(template, values)
-    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}\n</head>`)
+    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}${monetagMeta()}\n</head>`)
     .replace(/(<span[^>]*class="product-count"[^>]*id="product-count"[^>]*>)[\s\S]*?(<\/span>)/, `$1${esc(renderIndexCount(products, lang))}$2`)
     .replace(/<!--filters:start-->[\s\S]*?<!--filters:end-->/, `<!--filters:start-->${renderIndexFilters(products, lang)}<!--filters:end-->`)
     .replace(/(<section class="stats wrap" id="stats">)([\s\S]*?)(<\/section>)/, (_all, open, _body, close) => {

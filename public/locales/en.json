@@ -506,6 +506,7 @@
   "status.incidents.title": "Incidents recorded",
   "status.incidents.note": "{total} postmortem recorded, {without} resolved without a root cause",
   "legal.privacy.v8": "Google Customer Reviews — after your order is confirmed as paid, we send Google that order's id, your email address, country and expected delivery date so Google can invite you to rate the shop through its Customer Reviews survey. Only paid orders are sent; you can decline to answer the survey.",
+  "legal.privacy.v9": "Monetag — displays advertising on this site; the network and its partners may use cookies to measure and deliver ads. You can opt out of personalised advertising in your browser settings.",
   "finder.eyebrow": "Start from the job you need done",
   "finder.title": "What do you need to do today?",
   "finder.subtitle": "Pick your job — each suggestion leads to the right tool and its matching guide.",

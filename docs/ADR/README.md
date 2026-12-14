@@ -25,3 +25,4 @@ một năm) hiểu **vì sao** hệ thống lại thế, thay vì phải đoán 
 | [0002](0002-no-third-party-analytics.md) | Không analytics bên thứ ba; đo bằng RUM cùng origin | Accepted |
 | [0003](0003-merchant-schema-without-ratings.md) | Merchant schema đầy đủ, cố ý không phát rating tự thu thập | Accepted |
 | [0004](0004-adsense-replaces-sponsor-slots.md) | Google AdSense (env-gated) thay toàn bộ sponsor slots affiliate | Accepted |
+| [0005](0005-monetag-complement.md) | Monetag bổ trợ AdSense (env-gated, không tải trên trang trả phí) | Accepted |

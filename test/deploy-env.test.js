@@ -72,6 +72,7 @@ const OPTIONAL = new Map(Object.entries({
   SPONSORS_JSON: 'tuỳ chọn: JSON mảng nhiều slot, xoay theo ngày UTC; thiếu thì dùng SPONSOR_* ở trên.',
   ADSENSE_CLIENT: 'AdSense publisher id ca-pub-...; rỗng thì không nạp script quảng cáo và CSP đóng nguyên (ADR-0004).',
   ADSENSE_SLOT: 'ad unit id dạng số; thiếu thì không render khối quảng cáo dù đã có client.',
+  MONETAG_ZONE_ID: 'zone id dạng số từ Monetag → Websites → Create new; rỗng thì không nạp script và CSP đóng nguyên (ADR-0005).',
   GOOGLE_REVIEWS_MERCHANT_ID: 'merchant id dạng số của Google Customer Reviews; rỗng thì không nạp khảo sát nào và CSP đóng nguyên (owner decision 2026-12-09).',
   GEMINI_API_KEY: 'khoá AI Studio của Google Gemini; rỗng thì báo cáo SEO tháng bỏ qua phần AI, báo cáo gốc vẫn chạy.',
   GEMINI_MODEL: 'model Gemini cho phần tóm tắt AI; để trống thì dùng mặc định trong config.',
