@@ -323,8 +323,9 @@ export const env = {
     // decides when to set these (docs/ADSENSE-SETUP.md).
     adsenseClient: value("ADSENSE_CLIENT"),
     adsenseSlot: value("ADSENSE_SLOT"),
-    // Monetag (ADR-0005, opt-in như AdSense): zone id dạng số từ dashboard
-    // Monetag → Websites → Create new. Public value (đi thẳng vào script tag),
+    // Monetag Multitag (ADR-0005, opt-in như AdSense): zone id dạng số trong
+    // thẻ <head> do dashboard phát (hiện là 323952) — KHÁC với zoneId nhúng
+    // trong public/sw.js (12488060). Public value (đi thẳng vào script tag),
     // không phải secret. Rỗng = không script, CSP giữ nguyên, không quảng cáo.
     monetagZoneId: value("MONETAG_ZONE_ID"),
     // Google Customer Reviews opt-in (post-purchase survey, owner decision

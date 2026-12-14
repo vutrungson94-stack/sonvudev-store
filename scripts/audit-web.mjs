@@ -557,7 +557,10 @@ const thirdParty = new Set(["www.w3.org", "schema.org", "www.sitemaps.org", "loc
   "pagead2.googlesyndication.com", "googleads.g.doubleclick.net", "tpc.googlesyndication.com", "www.googlesyndication.com",
   // Monetag (ADR-0005), opt-in qua MONETAG_ZONE_ID: host cố định của script
   // SDK, zone id từ env — cùng lý do với các host AdSense ở trên.
-  "libtl.com",
+  // Monetag Multitag loader (the <head> tag downloaded from the dashboard).
+  // The service worker file public/sw.js uses 3nbf4.com (zone 12488060), while
+  // the head tag points at quge5.com with the Multitag zone id from env.
+  "quge5.com",
   // Monetag Site-Folder verification file public/sw.js (ADR-0005): it points
   // at the network's service-worker host and must stay at the web root. The
   // zone id lives in that file/env, the host itself is a constant.

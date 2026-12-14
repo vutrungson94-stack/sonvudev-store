@@ -1432,7 +1432,7 @@ export const freeMetaImageFor = (products, slug) => {
 export const monetagMeta = () => {
   const zone = String(env.site.monetagZoneId || "").trim();
   if (!/^\d+$/.test(zone)) return "";
-  return `<script async src="https://libtl.com/sdk.js" data-zone="${esc(zone)}" data-sdk="show_${esc(zone)}"></script>`;
+  return `<script src="https://quge5.com/88/tag.min.js" data-zone="${esc(zone)}" async data-cfasync="false"></script>`;
 };
 
 export const renderAdSenseUnit = () => {

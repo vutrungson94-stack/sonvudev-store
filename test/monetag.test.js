@@ -29,11 +29,11 @@ test('Monetag chỉ phát sinh script khi có zone id số', () => {
     assert.equal(monetagMeta(), '', 'env trống: không có script/bất kỳ host bên thứ ba');
     env.site.monetagZoneId = 'not-a-number';
     assert.equal(monetagMeta(), '', 'zone id sai định dạng vẫn không phát script');
-    env.site.monetagZoneId = '9449495';
+    env.site.monetagZoneId = '323952';
     const html = monetagMeta();
-    assert.ok(html.includes('https://libtl.com/sdk.js'), 'script SDK từ host cố định');
-    assert.ok(html.includes('data-zone="9449495"'), 'zone id lấy từ env');
-    assert.ok(html.includes('data-sdk="show_9449495"'), 'data-sdk theo đúng zone id');
+    assert.ok(html.includes('https://quge5.com/88/tag.min.js'), 'script Multitag từ host dashboard phát');
+    assert.ok(html.includes('data-zone="323952"'), 'Multitag zone id lấy từ env');
+    assert.ok(html.includes('data-cfasync="false"') && html.includes('async'), 'giữ nguyên thuộc tính trong đoạn code dashboard');
   } finally {
     env.site.monetagZoneId = original;
   }
@@ -42,11 +42,11 @@ test('Monetag chỉ phát sinh script khi có zone id số', () => {
 test('trang sản phẩm free có Monetag, trang trả phí thì KHÔNG (giữ nguyên ADR-0004/0005)', () => {
   const original = env.site.monetagZoneId;
   try {
-    env.site.monetagZoneId = '9449495';
+    env.site.monetagZoneId = '323952';
     const free = renderProductPage(freeProduct, 'vi', [], []);
-    assert.ok(free.includes('data-zone="9449495"'), 'trang free tải script');
+    assert.ok(free.includes('data-zone="323952"'), 'trang free tải script');
     const paid = renderProductPage(paidProduct, 'vi', [], []);
-    assert.ok(!paid.includes('libtl.com'), 'trang trả phí không tải script Monetag');
+    assert.ok(!paid.includes('quge5.com'), 'trang trả phí không tải script Monetag');
     assert.ok(!paid.includes('data-zone='), 'trang trả phí không có bất kỳ ad zone nào');
   } finally {
     env.site.monetagZoneId = original;

@@ -47,7 +47,10 @@
 ## 2. Tạo zone và lấy Zone ID
 
 4. Sau khi site được xác minh: chọn site đó → nút **+ Create new** → chọn định dạng (ví dụ **OnClick** cho popunder/interstitial, hoặc **Display Ads**).
-5. Zone vừa tạo có **Zone ID dạng số** (ví dụ `9449495`) trong danh sách zone/script mẫu. Đây là giá trị cần dùng; `data-sdk` luôn là `show_<Zone ID>`. Tại thời điểm 14/12/2026, file `sw.js` do Monetag phát cho shop đã chứa sẵn `zoneId: 12487921` (và `domain: 3nbf4.com`) — dùng chính số này làm `MONETAG_ZONE_ID`; không tạo zone khác.
+5. Với **Multitag**, dashboard phát 2 thứ khác nhau (đây là điểm dễ nhầm nhất):
+   - Thẻ `<head>`: `<script src="https://quge5.com/88/tag.min.js" data-zone="323952" async data-cfasync="false"></script>` → **323952 là Multitag zone id**, dùng cho `MONETAG_ZONE_ID`.
+   - File `sw.js` tải về chứa `domain: 3nbf4.com` và `zoneId: 12488060` (một trong bốn zone lẻ, ở đây là Push Notifications) → giữ nguyên làm service worker ở root web; **không lấy số này làm env**.
+   - Bốn zone lẻ hiển thị trong dashboard (`12488057` OnClick, `12488058` In-Page Push, `12488059` Vignette, `12488060` Push Notifications) nằm trong Multitag; không cần đặt env riêng cho từng zone.
 
 ## 3. Đặt env (Render là nguồn sự thật)
 
@@ -55,9 +58,10 @@
    `MONETAG_ZONE_ID=<số zone id>`
    Lưu → service restart. `env-sync` (15 phút/lần) tự mang sang Fly/GCP.
 7. Kiểm chứng sau deploy:
-   - `curl -s https://sonvudev.com/ | grep libtl.com` → thấy `data-zone="<id>"` (trang chủ/blog/trang free).
-   - `curl -s https://sonvudev.com/product/pc-cleanup | grep libtl.com` → **không có kết quả** (trang trả phí cấm script quảng cáo).
-   - `curl -sI https://sonvudev.com/ | grep -i content-security-policy` → `script-src` có `https://libtl.com` chỉ khi env đã đặt.
+   - `curl -s https://sonvudev.com/ | grep quge5.com` → thấy `data-zone="323952"` (trang chủ/blog/trang free).
+   - `curl -s https://sonvudev.com/product/pc-cleanup | grep quge5.com` → **không có kết quả** (trang trả phí cấm script quảng cáo).
+   - `curl -s https://sonvudev.com/sw.js` → trả đúng nội dung file vừa tải (zoneId 12488060).
+   - `curl -sI https://sonvudev.com/ | grep -i content-security-policy` → `script-src` có `https://quge5.com` và `https://3nbf4.com` chỉ khi env đã đặt.
    - Nếu Monetag yêu cầu `ads.txt`, thêm đúng dòng dashboard cung cấp trong change riêng — không tự bịa.
 
 ## 4. Tiền & rủi ro

@@ -6,10 +6,11 @@ task: "Thêm mạng quảng cáo Monetag chạy song song AdSense theo cơ chế
 
 scope:
   - file: src/config.js — `site.monetagZoneId` từ env `MONETAG_ZONE_ID`.
-  - file: src/pages.js — `monetagMeta()` trả script `https://libtl.com/sdk.js` kèm `data-zone`/`data-sdk` khi zone id là số; chèn vào head trang sản phẩm miễn phí cạnh `adsenseMeta()`.
+  - file: src/pages.js — `monetagMeta()` trả đúng thẻ Multitag từ dashboard: `https://quge5.com/88/tag.min.js` với `data-zone`, `async`, `data-cfasync=false` khi zone id là số; chèn vào head trang sản phẩm miễn phí cạnh `adsenseMeta()`.
   - file: src/blog.js — import + chèn `monetagMeta()` ở hai head blog cạnh AdSense.
-  - file: src/app.js — chèn `monetagMeta()` vào head static page; CSP mở `https://libtl.com` cho script/connect/img CHỈ khi zone id hợp lệ.
-  - file: scripts/audit-web.mjs — thirdParty allowlist thêm host `libtl.com` (hằng số của mạng, zone id từ env).
+  - file: src/app.js — chèn `monetagMeta()` vào head static page; CSP mở `https://quge5.com` (thẻ head) và `https://3nbf4.com` (service worker) CHỈ khi zone id hợp lệ.
+  - file: scripts/audit-web.mjs — thirdParty allowlist thay `libtl.com` bằng `quge5.com`, giữ `3nbf4.com` cho file `public/sw.js`.
+  - file: public/sw.js — thay file xác minh (`zoneId: 12487921`) bằng file Multitag do dashboard phát (`zoneId: 12488060`, domain `3nbf4.com`).
   - file: public/privacy.html + public/locales/*.json (7) + public/i18n.js (vi/en) — khóa `legal.privacy.v9` công bố Monetag như bên thứ ba hiển thị quảng cáo (`v8` đã thuộc Google Customer Reviews, không được chiếm).
   - file: test/monetag.test.js — test mới: unset → không script/CSP; set → script đúng zone trên free product/blog/static; paid product → không script.
   - file: docs/ADR/0005-monetag-complement.md + docs/ADR/README.md — quyết định kiến trúc.
