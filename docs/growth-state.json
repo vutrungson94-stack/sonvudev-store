@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-11T10:14:57.657Z",
+  "generatedAt": "2026-12-14T02:10:40.565Z",
   "summary": {
     "total": 6,
     "P0": 0,
     "P1": 1,
     "P2": 5,
-    "dropped": 4
+    "dropped": 0
   },
   "tasks": [
     {
       "id": "slo-below-target",
       "priority": "P1",
-      "title": "Availability đo được 94.6879% dưới mục tiêu 99,5%",
-      "evidence": "availability=94.6879",
+      "title": "Availability đo được 95.0703% dưới mục tiêu 99,5%",
+      "evidence": "availability=95.0703",
       "nextStep": "Đọc docs/SLO.md + postmortem gần nhất, tìm cửa sổ lỗi trong Cloudflare GraphQL rồi xử lý nguyên nhân gốc.",
       "approvalRequired": false
     },
@@ -44,7 +44,7 @@
       "id": "slo-partial-window",
       "priority": "P2",
       "title": "SLO availability chưa đo đủ cửa sổ 30 ngày — giữ nguyên trạng \"chưa đo được\", không công bố 100%",
-      "evidence": "gaps=availability,errorRate,latencyP95,testPassRate,deploySuccessRate,escapeRate",
+      "evidence": "gaps=availability,errorRate,latencyP95,testPassRate,buildSuccessRate,deploySuccessRate",
       "nextStep": "Chạy npm run slo:ingest:cloudflare:30d và để metrics-trends tích lũy điểm; chỉ claim SLO khi coverage đủ 30 ngày.",
       "approvalRequired": false
     },
@@ -52,27 +52,10 @@
       "id": "spc-measuring",
       "priority": "P2",
       "title": "SPC chưa đủ điểm (cần >=25) — tiếp tục tích lũy metrics-trends hằng ngày, không kết luận",
-      "evidence": "sufficient=false outOfControl=tests,testFiles,dependencies,i18nKeys,localizedPages,deploymentFrequency,leadTimeDays,changeFailureRate",
+      "evidence": "sufficient=false outOfControl=tests,testFiles,dependencies,i18nKeys,indexablePages,localizedPages,deploymentFrequency,leadTimeDays,changeFailureRate",
       "nextStep": "Để metrics-trends.yml chạy hằng ngày; xem lại khi sampleSufficient=true.",
       "approvalRequired": false
     }
   ],
-  "dropped": [
-    {
-      "id": "oversize-file:pc-cleanup",
-      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
-    },
-    {
-      "id": "expansion:baos",
-      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
-    },
-    {
-      "id": "expansion:file-copy-accelerator",
-      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
-    },
-    {
-      "id": "expansion:usb-format-utility",
-      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
-    }
-  ]
+  "dropped": []
 }
