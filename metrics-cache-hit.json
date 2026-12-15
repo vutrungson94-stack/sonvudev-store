@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T16:54:56.757Z",
+  "generatedAt": "2026-12-15T22:29:11.757Z",
   "origin": "https://sonvudev.com",
   "samples": 3,
   "hitRate": 0.667,
@@ -19,21 +19,21 @@
           "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e1b58ae9200-MSP",
+          "ray": "a6a8e299feaaa948-DTW",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e26af4c9200-MSP",
+          "ray": "a6a8e2a39914a948-DTW",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e26e90d9200-MSP",
+          "ray": "a6a8e2a3d929a948-DTW",
           "status": 200
         }
       ]
@@ -42,24 +42,24 @@
       "path": "/en/",
       "readings": [
         {
-          "cache": "MISS",
+          "cache": "DYNAMIC",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e272a939200-MSP",
+          "ray": "a6a8e2a40936a948-DTW",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e2aac719200-MSP",
+          "ray": "a6a8e2ad9bc5a948-DTW",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e2aeeef9200-MSP",
+          "ray": "a6a8e2addbd7a948-DTW",
           "status": 200
         }
       ]
@@ -68,24 +68,24 @@
       "path": "/styles.min.css",
       "readings": [
         {
-          "cache": "MISS",
+          "cache": "DYNAMIC",
           "age": null,
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6967e2b184e9200-MSP",
+          "ray": "a6a8e2ae0beca948-DTW",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6967e53fd079200-MSP",
+          "ray": "a6a8e2b1eceea948-DTW",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6967e541e3c9200-MSP",
+          "ray": "a6a8e2b22cfca948-DTW",
           "status": 200
         }
       ]
@@ -97,21 +97,21 @@
           "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e544f959200-MSP",
+          "ray": "a6a8e2b26d0aa948-DTW",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e5c79009200-MSP",
+          "ray": "a6a8e2bc1ffaa948-DTW",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6967e5c9a1b9200-MSP",
+          "ray": "a6a8e2bc5809a948-DTW",
           "status": 200
         }
       ]
