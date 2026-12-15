@@ -114,7 +114,7 @@ export const renderAppPromo = (lang = DEFAULT_LOCALE) => {
   const release = playUrl
     ? `<a href="${esc(playUrl)}" target="_blank" rel="noopener">Tải trên Google Play ↗</a>`
     : "Sắp ra mắt";
-  return `<section class="wrap app-promo" aria-label="Bé làm toán lớp 1">
+  return `<div class="wrap"><section class="app-promo" aria-label="Bé làm toán lớp 1">
 ${phone}
 <div class="app-promo-copy"><h2>${title}</h2>
 <p>Ứng dụng học toán cho học sinh lớp 1 Việt Nam: số, phép tính, so sánh, sắp xếp số và khám phá 73 con vật, có giọng đọc tiếng Việt.</p>
@@ -124,7 +124,7 @@ ${phone}
 <div><dt>Nền tảng</dt><dd>Android</dd></div>
 <div><dt>Ngày phát hành</dt><dd>${release}</dd></div>
 </dl></div>
-</section>`;
+</section></div>`;
 };
 
 /**

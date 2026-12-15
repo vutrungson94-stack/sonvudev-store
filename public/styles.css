@@ -617,16 +617,16 @@ body.modal-open{overflow:hidden}
    same bordered-card treatment as the sponsor card, and .wrap keeps it on the
    same 1144px frame as every other homepage section — the first version wore
    .detail-block outside a product page and spilled flush to the viewport edge. */
-.app-promo{display:flex;align-items:center;gap:20px;width:fit-content;max-width:100%;margin-left:0;margin-right:auto;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 20px;box-shadow:0 4px 16px rgba(18,54,46,.08)}
-.app-promo-phone{flex:0 0 auto;width:96px;padding:6px;background:#10201a;border-radius:22px;box-shadow:0 12px 32px rgba(18,54,46,.18);transition:transform .2s ease}
+.app-promo{display:flex;align-items:center;gap:20px;width:fit-content;max-width:100%;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 20px;box-shadow:0 4px 16px rgba(18,54,46,.08)}
+.app-promo-phone{flex:0 0 auto;width:80px;padding:6px;background:#10201a;border-radius:20px;box-shadow:0 12px 32px rgba(18,54,46,.18);transition:transform .2s ease}
 a.app-promo-phone{display:block;text-decoration:none}
 a.app-promo-phone:hover{transform:translateY(-2px)}
-.app-promo-screen{display:block;width:100%;height:auto;border-radius:16px}
+.app-promo-screen{display:block;width:100%;height:auto;border-radius:14px}
 .app-promo-title-link{color:inherit;text-decoration:none}
 .app-promo-title-link:hover{text-decoration:underline}
 .app-promo-specs a{color:var(--brand-ink);font-weight:600;text-decoration:none}
 .app-promo-specs a:hover{text-decoration:underline}
-.app-promo-copy{flex:1 1 auto;min-width:0;max-width:520px}
+.app-promo-copy{flex:1 1 auto;min-width:0;max-width:420px}
 .app-promo-copy h2{font:600 26px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 10px}
 .app-promo-copy p{margin:0;line-height:1.7;color:#4b6159;font-size:15px}
 .app-promo-specs{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:20px 0 0}
