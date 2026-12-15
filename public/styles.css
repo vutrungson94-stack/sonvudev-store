@@ -626,14 +626,14 @@ a.app-promo-phone:hover{transform:translateY(-2px)}
 .app-promo-title-link:hover{text-decoration:underline}
 .app-promo-specs a{color:var(--brand-ink);font-weight:600;text-decoration:none}
 .app-promo-specs a:hover{text-decoration:underline}
-.app-promo-copy{flex:1 1 auto;min-width:0;max-width:260px}
-.app-promo-copy h2{font:600 22px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 8px}
-.app-promo-copy p{margin:0;line-height:1.65;color:#4b6159;font-size:14px}
+.app-promo-copy{flex:1 1 auto;min-width:0;max-width:190px}
+.app-promo-copy h2{font:600 20px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 8px}
+.app-promo-copy p{margin:0;line-height:1.6;color:#4b6159;font-size:13px}
 .app-promo-specs{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0 0}
-.app-promo-specs dt{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-ink)}
-.app-promo-specs dd{margin:3px 0 0;font-size:13px;font-weight:600;color:var(--ink)}
+.app-promo-specs dt{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-ink)}
+.app-promo-specs dd{margin:3px 0 0;font-size:12px;font-weight:600;color:var(--ink)}
 @media(max-width:800px){.app-promo{gap:24px;padding:20px}}
-@media(max-width:640px){.app-promo{flex-direction:column;align-items:center;text-align:center}.app-promo-specs{text-align:left}}
+@media(max-width:640px){.app-promo{flex-direction:column;align-items:center;text-align:center}.app-promo-specs{grid-template-columns:1fr 1fr;gap:10px 12px;text-align:left}.app-promo-copy{max-width:100%}}
 .detail-block .sponsor-picks-list{list-style:none;margin:0;padding:0;display:grid}
 .detail-block .sponsor-picks-list a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 2px;border-top:1px solid var(--line);font-weight:600;color:var(--ink);text-decoration:none}
 .detail-block .sponsor-picks-list li:first-child a{border-top:0}
