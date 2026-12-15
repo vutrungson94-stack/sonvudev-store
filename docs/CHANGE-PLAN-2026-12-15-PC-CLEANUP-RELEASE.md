@@ -6,8 +6,8 @@
 ## scope
 - `PC-Cleanup/MainWindow.axaml.cs` (repo ngoài, commit `03268e3`) — chụp checkbox trên UI thread thành `bool[]`, bắt exception từ worker.
 - `data/products.json` — `fileKey` / `fileSize` của `pc-cleanup` và `pc-cleanup-free` do `publish-product.mjs` ghi lại; **không đổi giá, slug hay version 1.1.0**.
-- `public/img/pc-cleanup/pc-c1.gif`, `pc-c2.gif` — 2 ảnh từ `PC-Cleanup/images/`.
-- `src/blog-posts/lam-sach-pc.json` — thêm mục “Giao diện và tiến trình dọn dẹp” với 2 figure (VI/EN), cập nhật `modified`.
+- `public/img/pc-cleanup/pc-c1.gif` … `pc-c4.gif` — 4 ảnh từ `PC-Cleanup/images/`.
+- `src/blog-posts/lam-sach-pc.json` — thêm mục “Giao diện và tiến trình dọn dẹp” với 3 figure (Ready/tick sẵn, đang dọn temp, đang dọn prefetch) và 1 figure trong FAQ quyền Admin (báo lỗi access-denied rõ ràng), VI/EN, cập nhật `modified`.
 
 ## why
 Chủ shop báo bấm `Run selected` thì PC-Cleanup tự thoát, thanh progress không chạy: `RunCleanup` đọc `CheckBox.IsChecked` từ `Task.Run`, vi phạm UI-thread của Avalonia; exception thoát handler `async void` giết tiến trình. Sau khi sửa, người dùng cần tải được bản mới và bài hướng dẫn cần ảnh thật để nhận diện danh sách tác vụ + thanh tiến trình.
