@@ -1,5 +1,11 @@
 # Change plan — 2026-12-11 — Tách PC Cleanup Pro theo nền tảng (đã đóng gói local, chờ duyệt phát hành)
 
+> Cập nhật 2026-12-15: quyết định rev 2 (giữ một slug all-platforms) vẫn còn hiệu
+> lực. File Pro hiện hành là `products/pc-cleanup/1.1.0/1797332700812-…`
+> (131.034.598 byte, ~125 MB) sau khi đóng gói lại bản đã sửa lỗi `Run selected`;
+> các zip riêng win/osx/linux trong `verified` làartifact thử nghiệm 11/12, không
+> phải file đang bán. Xem `CHANGE-PLAN-2026-12-15-PC-CLEANUP-RELEASE.md`.
+
 rev: 1 — initial plan. Trạng thái: **artifact đã đóng gói + đo xong; phát hành lên store chờ chủ shop duyệt cấu trúc catalog** (`approvalRequired` theo `docs/AUTONOMOUS-GROWTH-PLAN.md` §4.3).
 
 rev: 2 — chủ shop quyết định 2026-12-11: **không chia slug** `pc-cleanup-win/osx/linux`. Giữ một sản phẩm `pc-cleanup` (một `fileKey` all-platforms như hiện tại), chỉ bổ sung nội dung “hỗ trợ Windows/macOS/Linux + cách chạy trên từng nền tảng” lên mọi trang liên quan: `data/products.json` (VI+EN description/requirements), overlay `product.copy.pc-cleanup.*` ở 5 locale asset (de/es/fr/ja/zh-CN; EN dùng cột EN của products.json, vi là source), và blog trụ `src/blog-posts/lam-sach-pc.json`. Hệ quả ghi nhận: tín hiệu `oversize-file:pc-cleanup` (fileSize > 100 MB) vẫn còn vì file giao vẫn là zip all-platforms — đây là đánh đổi chủ shop chấp nhận để giữ một trang sản phẩm duy nhất; không hạ ngưỡng script, không tự rụng việc.

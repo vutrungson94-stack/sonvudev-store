@@ -1,7 +1,7 @@
 # Change plan — 2026-12-15 — Phát hành lại 2 bản PC Cleanup đã sửa lỗi Run selected
 
 ## task
-Đóng gói lại bản Free và Pro sau khi sửa lỗi `Run selected` làm app thoát, phát hành lên R2/store, và cập nhật blog PC Cleanup bằng 2 ảnh chụp giao diện thật.
+Đóng gói lại bản Free và Pro sau khi sửa lỗi `Run selected` làm app thoát, phát hành lên R2/store, và cập nhật blog PC Cleanup bằng 4 ảnh chụp giao diện thật.
 
 ## scope
 - `PC-Cleanup/MainWindow.axaml.cs` (repo ngoài, commit `03268e3`) — chụp checkbox trên UI thread thành `bool[]`, bắt exception từ worker.
@@ -21,7 +21,7 @@ Chủ shop báo bấm `Run selected` thì PC-Cleanup tự thoát, thanh progress
 
 ## tests
 - existing: full suite SonVuDev-Upload (161 file), lint, audit, case, workflow, build.
-- added: không thêm test code; bằng chứng là fileKey/fileSize từ publish-product, ảnh trả 200, và blog render chứa 2 figure.
+- added: không thêm test code; bằng chứng là fileKey/fileSize từ publish-product, 4 ảnh trả 200, và blog render chứa 4 figure (3 trong mục giao diện/tiến trình + 1 trong FAQ quyền Admin).
 - changed: none.
 
 ## risk
@@ -35,4 +35,5 @@ Chủ shop báo bấm `Run selected` thì PC-Cleanup tự thoát, thanh progress
 - `publish-product.mjs --slug pc-cleanup --version 1.1.0` và `--slug pc-cleanup-free --version 1.1.0`: R2 OK + Supabase OK + Repo OK; fileKey mới `1797332700812-…` / `1797332714251-…`, fileSize `131034598` / `44106932`.
 - `npm run catalog:parity`: PASS (10 active products).
 - Gates: targeted + full 161 file test xanh, lint 334, audit 36/0, case 524, workflow 16, build PASS.
-- Live: `/blog/lam-sach-pc` chứa 2 ảnh + mục mới; cả 2 GIF trả 200 `image/gif` trên `sonvudev.com`.
+- Live: `/blog/lam-sach-pc` chứa 4 ảnh + mục mới; cả 4 GIF trả 200 `image/gif` trên `sonvudev.com`.
+- Ảnh 3/4 ban đầu trả 404 trên apex vì origin GCP chưa nhận commit mới (Fly/Render đã có). Sau job `deploy-gcp` của commit `18b3c181` chạy success + purge cache, apex trả 200 từ GCP/Render — không phải lỗi code hay thiếu file.

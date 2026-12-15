@@ -1,5 +1,11 @@
 # Change plan — PC Cleanup splits into Free and Pro editions (2026-12-09)
 
+> Cập nhật 2026-12-15: số liệu trong phần `verified` bên dưới là **ảnh chụp thời
+> điểm 09/12**, giữ nguyên làm lịch sử. Bản hiện hành sau khi sửa lỗi `Run selected`
+> được phát hành lại với `fileKey` `products/pc-cleanup/1.1.0/1797332700812-…`
+> (131.034.598 byte) và `products/pc-cleanup-free/1.1.0/1797332714251-…`
+> (44.106.932 byte) — xem `CHANGE-PLAN-2026-12-15-PC-CLEANUP-RELEASE.md`.
+
 Baseline (untouched tree at `adaaf06e`): lint/audit/case/workflow PASS,
 `npm test` PASS (984 tests, 151 files). Builds done outside this repo in
 `PC-Cleanup/` with SDK 10.0.405 (`-p:Edition=Free` defines `FREE_EDITION`:

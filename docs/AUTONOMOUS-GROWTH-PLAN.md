@@ -73,10 +73,12 @@ hai việc còn treo là cửa sổ SLO và mẫu SPC.
 
 ### Lưu trữ
 
-- Catalog trên R2 tổng **217,7 MB** (10 sản phẩm) — chi phí không đáng kể, R2 miễn
-  phí egress. Lãng phí lớn nhất: **PC Cleanup Pro 134.698.270 byte (≈128 MB) chứa
-  runtime cả 3 nền tảng** — khách Windows tải cả bản macOS/Linux. Việc
-  `oversize-file:pc-cleanup` (P1) trong kế hoạch là tách từng nền tảng.
+- Catalog trên R2 tổng **213,0 MB** (10 sản phẩm) — chi phí không đáng kể, R2 miễn
+  phí egress. Lãng phí lớn nhất vẫn là **PC Cleanup Pro 131.034.598 byte (125,0 MB)
+  chứa runtime cả 3 nền tảng** (đã đóng gói lại ngày 15/12 sau khi sửa lỗi Run
+  selected; bản trước 134.698.270 byte) — khách Windows tải cả bản macOS/Linux.
+  Việc `oversize-file:pc-cleanup` (P1) trong kế hoạch là tách từng nền tảng; chủ
+  shop đã chọn giữ một slug all-platforms nên tín hiệu này vẫn mở.
 - DB: Supabase giữ đơn; `archive-orders` chuyển đơn đã giao xuống GitHub Release
   rồi mới xoá khỏi DB. Lead `/free` được prune sau 90 ngày (`src/nurture.mjs`).
 
