@@ -22,6 +22,9 @@ test('promo app hiện ở bản vi, ẩn ở bản dịch khác', () => {
   assert.match(vi, /app-promo-phone/, 'khung điện thoại chứa screenshot');
   assert.match(vi, /Thể loại/, 'có dòng thông tin thể loại');
   assert.match(vi, /Ngày phát hành/, 'có dòng thông tin ngày phát hành');
+  const order = ['Thể loại', 'Nền tảng', 'Đối tượng', 'Ngày phát hành'].map((k) => vi.indexOf(k));
+  assert.ok(order.every((v) => v > 0) && order[0] < order[1] && order[1] < order[2] && order[2] < order[3],
+    'thông tin xếp dọc đúng thứ tự Thể loại → Nền tảng → Đối tượng → Ngày phát hành');
   assert.match(vi, /<div class="wrap"><section class="app-promo"/, 'card co theo nội dung nhưng phải nằm trong .wrap căn giữa như mọi section khác');
   assert.ok(!/style=/.test(vi), 'không inline style: khung/icon do styles.css quyết');
   assert.ok(!/https?:\/\//.test(vi), 'không kéo tài nguyên bên ngoài');

@@ -120,8 +120,8 @@ ${phone}
 <p>Ứng dụng học toán cho học sinh lớp 1 Việt Nam: số, phép tính, so sánh, sắp xếp số và khám phá 73 con vật, có giọng đọc tiếng Việt.</p>
 <dl class="app-promo-specs">
 <div><dt>Thể loại</dt><dd>Giáo dục — Toán lớp 1</dd></div>
-<div><dt>Đối tượng</dt><dd>Học sinh lớp 1 Việt Nam</dd></div>
 <div><dt>Nền tảng</dt><dd>Android</dd></div>
+<div><dt>Đối tượng</dt><dd>Học sinh lớp 1 Việt Nam</dd></div>
 <div><dt>Ngày phát hành</dt><dd>${release}</dd></div>
 </dl></div>
 </section></div>`;
