@@ -609,6 +609,12 @@ body.modal-open{overflow:hidden}#modal-content{display:flex;flex-direction:colum
 .detail-block .sponsor-card-btn{flex:0 0 auto;color:var(--brand-mist);text-decoration:none}
 @media(max-width:640px){.detail-block .sponsor-card-body{flex-direction:column;align-items:stretch}
 .detail-block .sponsor-card-btn{justify-content:center}}
+.app-promo{display:flex;align-items:center;gap:18px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 18px;box-shadow:0 4px 16px rgba(18,54,46,.08)}
+.app-promo-icon{flex:0 0 auto;border-radius:16px}
+.app-promo-copy{min-width:0}
+.app-promo-copy h2{font:600 22px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 10px}
+.app-promo-copy p{margin:0;line-height:1.7;color:#4b6159;font-size:14px}
+@media(max-width:640px){.app-promo{flex-direction:column;align-items:flex-start}}
 .detail-block .sponsor-picks-list{list-style:none;margin:0;padding:0;display:grid}
 .detail-block .sponsor-picks-list a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 2px;border-top:1px solid var(--line);font-weight:600;color:var(--ink);text-decoration:none}
 .detail-block .sponsor-picks-list li:first-child a{border-top:0}
