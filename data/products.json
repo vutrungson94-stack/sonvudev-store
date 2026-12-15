@@ -23,7 +23,7 @@
     ],
     "requirements": "Windows 10/11 (x64), macOS (Intel x64) hoặc Linux (x64). Một file ZIP chứa ba thư mục win-x64/osx-x64/linux-x64, tự chứa runtime, không cần cài đặt hay cài .NET. Cách chạy: giải nén, mở thư mục đúng hệ điều hành rồi chạy PC-Cleanup (Windows: PC-Cleanup.exe; macOS/Linux: cho quyền thi hành chmod +x nếu cần). Tác vụ component store trên Windows cần quyền cao hơn.",
     "status": "active",
-    "fileKey": "products/pc-cleanup/1.1.0/1796816866665-PC-Cleanup-Pro-1.1.0-all-platforms.zip",
+    "fileKey": "products/pc-cleanup/1.1.0/1797332700812-PC-Cleanup-Pro-1.1.0-all-platforms.zip",
     "featured": false,
     "nameEn": "PC Cleanup Pro",
     "shortDescriptionEn": "The full Pro edition of PC Cleanup: cross-platform junk cleaning including npm/NuGet caches, the OS update cache and the component store.",
@@ -43,7 +43,7 @@
     "seoTitleEn": "PC Cleanup Pro — Portable junk cleaner for Windows, macOS and Linux | SonVuDev",
     "seoDescriptionEn": "Portable PC cleaner for Windows, macOS and Linux: temp files, browser cache, npm/NuGet cache and OS update cache. No installation, nothing running in the background.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 134698270,
+    "fileSize": 131034598,
     "itemGroupId": "pc-cleanup"
   },
   {
@@ -70,7 +70,7 @@
     ],
     "requirements": "Windows 10/11 (x64). File ZIP tự chứa runtime, không cần cài đặt. Một số thư mục hệ thống có thể cần chạy với quyền cao hơn để dọn được.",
     "status": "active",
-    "fileKey": "products/pc-cleanup-free/1.1.0/1796816880960-PC-Cleanup-Free-1.1.0-win-x64.zip",
+    "fileKey": "products/pc-cleanup-free/1.1.0/1797332714251-PC-Cleanup-Free-1.1.0-win-x64.zip",
     "featured": false,
     "nameEn": "PC Cleanup Free",
     "shortDescriptionEn": "The free edition of PC Cleanup for Windows: temp files, browser cache and the basic cleanup tasks. Deep-clean rows show their size and unlock in the Pro edition.",
@@ -91,7 +91,7 @@
     "seoDescriptionEn": "PC Cleanup Free cleans temp files, browser cache, Recycle Bin and Prefetch on Windows. npm, NuGet and OS update caches show their size and unlock in Pro.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
     "itemGroupId": "pc-cleanup",
-    "fileSize": 45307971,
+    "fileSize": 44106932,
     "free": true
   },
   {
