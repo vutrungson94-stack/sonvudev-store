@@ -1,0 +1,38 @@
+# Change plan — 2026-12-15 — Phát hành lại 2 bản PC Cleanup đã sửa lỗi Run selected
+
+## task
+Đóng gói lại bản Free và Pro sau khi sửa lỗi `Run selected` làm app thoát, phát hành lên R2/store, và cập nhật blog PC Cleanup bằng 2 ảnh chụp giao diện thật.
+
+## scope
+- `PC-Cleanup/MainWindow.axaml.cs` (repo ngoài, commit `03268e3`) — chụp checkbox trên UI thread thành `bool[]`, bắt exception từ worker.
+- `data/products.json` — `fileKey` / `fileSize` của `pc-cleanup` và `pc-cleanup-free` do `publish-product.mjs` ghi lại; **không đổi giá, slug hay version 1.1.0**.
+- `public/img/pc-cleanup/pc-c1.gif`, `pc-c2.gif` — 2 ảnh từ `PC-Cleanup/images/`.
+- `src/blog-posts/lam-sach-pc.json` — thêm mục “Giao diện và tiến trình dọn dẹp” với 2 figure (VI/EN), cập nhật `modified`.
+
+## why
+Chủ shop báo bấm `Run selected` thì PC-Cleanup tự thoát, thanh progress không chạy: `RunCleanup` đọc `CheckBox.IsChecked` từ `Task.Run`, vi phạm UI-thread của Avalonia; exception thoát handler `async void` giết tiến trình. Sau khi sửa, người dùng cần tải được bản mới và bài hướng dẫn cần ảnh thật để nhận diện danh sách tác vụ + thanh tiến trình.
+
+## invariants_checked
+- `money`: giá (`99000` VND / `0`), slug, version và trạng thái active giữ nguyên; chỉ thay bytes/file key.
+- `catalog_parity`: `npm run catalog:parity` PASS, live `/api/products` khớp repo; bản cũ trên R2 **không prune** để đơn cũ tải lại được.
+- `i18n`: ảnh thêm ở cả `contentVi` và `contentEn`; các locale khác giữ nội dung cũ (không chèn caption tiếng Anh vào bản dịch).
+- GMC/feed: không thêm claims discount/scarcity; không đổi thông tin thanh toán hay returning policy.
+- blog: ảnh nội bộ `/img/pc-cleanup/*` tồn tại trong artifact (`public/`), không script/external request.
+
+## tests
+- existing: full suite SonVuDev-Upload (161 file), lint, audit, case, workflow, build.
+- added: không thêm test code; bằng chứng là fileKey/fileSize từ publish-product, ảnh trả 200, và blog render chứa 2 figure.
+- changed: none.
+
+## risk
+- `wrong_behavior`: khách cũ tải nhầm file mới có thể khác hành vi → giữ object R2 cũ, chỉ đổi `file_key` cho đơn mới; `--prune` không dùng.
+- `wrong_behavior`: ảnh blog thiếu sau deploy → kiểm chứng HTTP 200 `image/gif` trên apex và figure có mặt trong HTML.
+- `detection`: `catalog:parity`, live `/api/products`, `/blog/lam-sach-pc`, smoke zip (Free có marker PRO-lock, Pro không).
+
+## verified
+- `_Build` PC-Cleanup: exit 0, Security Pass, Supply chain Passed, SAST Passed, Policy Passed.
+- `dotnet publish` Free win-x64 / Pro win-x64+osx-x64+linux-x64 với single-file + compression; marker `PRO feature` có trong Free, không có trong Pro.
+- `publish-product.mjs --slug pc-cleanup --version 1.1.0` và `--slug pc-cleanup-free --version 1.1.0`: R2 OK + Supabase OK + Repo OK; fileKey mới `1797332700812-…` / `1797332714251-…`, fileSize `131034598` / `44106932`.
+- `npm run catalog:parity`: PASS (10 active products).
+- Gates: targeted + full 161 file test xanh, lint 334, audit 36/0, case 524, workflow 16, build PASS.
+- Live: `/blog/lam-sach-pc` chứa 2 ảnh + mục mới; cả 2 GIF trả 200 `image/gif` trên `sonvudev.com`.
