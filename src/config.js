@@ -337,6 +337,11 @@ export const env = {
     // being told it is an interstitial). Separate env so it can be turned off
     // alone if it covers a button. Public value; empty = no script.
     monetagVignetteZoneId: value("MONETAG_VIGNETTE_ZONE_ID"),
+    // Google Play listing of the owner's LamToanLop1 app. Empty until the app
+    // is published, so the homepage promo shows "Sắp ra mắt" with no store
+    // link; when published, set this to the canonical details URL and the
+    // phone frame, title and release row link straight to Play. Public value.
+    lamtoanPlayUrl: value("LAMTOAN_PLAY_URL"),
     // Google Customer Reviews opt-in (post-purchase survey, owner decision
     // 2026-12-09): the numeric merchant id from Merchant Center → Settings →
     // Customer reviews → opt-in integration. Public (it ships in the page

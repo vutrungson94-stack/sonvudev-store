@@ -609,9 +609,15 @@ body.modal-open{overflow:hidden}#modal-content{display:flex;flex-direction:colum
 .detail-block .sponsor-card-btn{flex:0 0 auto;color:var(--brand-mist);text-decoration:none}
 @media(max-width:640px){.detail-block .sponsor-card-body{flex-direction:column;align-items:stretch}
 .detail-block .sponsor-card-btn{justify-content:center}}
-.app-promo{display:flex;align-items:center;gap:24px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:20px 24px;box-shadow:0 4px 16px rgba(18,54,46,.08)}
-.app-promo-phone{flex:0 0 auto;width:132px;padding:8px;background:#10201a;border-radius:28px;box-shadow:0 12px 32px rgba(18,54,46,.18)}
-.app-promo-screen{display:block;width:100%;height:auto;border-radius:20px}
+.app-promo{display:flex;align-items:center;gap:20px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:16px 20px;box-shadow:0 4px 16px rgba(18,54,46,.08)}
+.app-promo-phone{flex:0 0 auto;width:96px;padding:6px;background:#10201a;border-radius:22px;box-shadow:0 12px 32px rgba(18,54,46,.18);transition:transform .2s ease}
+a.app-promo-phone{display:block;text-decoration:none}
+a.app-promo-phone:hover{transform:translateY(-2px)}
+.app-promo-screen{display:block;width:100%;height:auto;border-radius:16px}
+.app-promo-title-link{color:inherit;text-decoration:none}
+.app-promo-title-link:hover{text-decoration:underline}
+.app-promo-specs a{color:var(--brand-ink);font-weight:600;text-decoration:none}
+.app-promo-specs a:hover{text-decoration:underline}
 .app-promo-copy{flex:1 1 auto;min-width:0}
 .app-promo-copy h2{font:600 26px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 10px}
 .app-promo-copy p{margin:0;line-height:1.7;color:#4b6159;font-size:15px}

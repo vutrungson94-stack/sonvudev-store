@@ -75,6 +75,7 @@ const OPTIONAL = new Map(Object.entries({
   MONETAG_ZONE_ID: 'Multitag zone id dạng số; rỗng thì không nạp script Multitag và CSP đóng nguyên (ADR-0005).',
   MONETAG_IPP_ZONE_ID: 'In-Page Push zone id dạng số (tag nap5k.com); rỗng thì không nạp IPP và CSP đóng nguyên.',
   MONETAG_VIGNETTE_ZONE_ID: 'Vignette zone id dạng số (tag n6wxm.com); rỗng thì không nạp vignette.',
+  LAMTOAN_PLAY_URL: 'link Google Play của app Bé làm toán lớp 1; rỗng thì promo không gắn link tải (app chưa phát hành).',
   GOOGLE_REVIEWS_MERCHANT_ID: 'merchant id dạng số của Google Customer Reviews; rỗng thì không nạp khảo sát nào và CSP đóng nguyên (owner decision 2026-12-09).',
   GEMINI_API_KEY: 'khoá AI Studio của Google Gemini; rỗng thì báo cáo SEO tháng bỏ qua phần AI, báo cáo gốc vẫn chạy.',
   GEMINI_MODEL: 'model Gemini cho phần tóm tắt AI; để trống thì dùng mặc định trong config.',

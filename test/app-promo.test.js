@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 process.env.NODE_ENV = 'test';
 
 const { renderAppPromo } = await import('../src/pages.js');
+const { env } = await import('../src/config.js');
 const { createApp } = await import('../src/app.js');
 const server = (await createApp()).listen(0);
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -26,6 +27,23 @@ test('promo app hiện ở bản vi, ẩn ở bản dịch khác', () => {
   assert.ok(!/https?:\/\//.test(vi), 'không kéo tài nguyên bên ngoài');
   assert.equal(renderAppPromo('en'), '', 'bản en không có promo');
   assert.equal(renderAppPromo('de'), '');
+});
+
+test('promo gắn link Google Play khi app đã phát hành, mặc định không link', () => {
+  const original = env.site.lamtoanPlayUrl;
+  try {
+    env.site.lamtoanPlayUrl = '';
+    assert.ok(!renderAppPromo('vi').includes('play.google.com'), 'chưa phát hành: không dẫn tới Play Not found');
+    env.site.lamtoanPlayUrl = 'https://play.google.com/store/apps/details?id=com.vutrungson.lamtoanlop1';
+    const live = renderAppPromo('vi');
+    assert.ok((live.match(/play\.google\.com\/store\/apps\/details\?id=com\.vutrungson\.lamtoanlop1/g) || []).length >= 3,
+      'khung máy + tiêu đề + dòng phát hành cùng trỏ sang Play');
+    assert.match(live, /Tải trên Google Play/, 'dòng phát hành hiện lời gọi tải');
+    env.site.lamtoanPlayUrl = 'https://example.com/not-play';
+    assert.ok(!renderAppPromo('vi').includes('example.com'), 'URL không đúng mẫu Play bị bỏ qua');
+  } finally {
+    env.site.lamtoanPlayUrl = original;
+  }
 });
 
 test('trang chủ vi có promo, trang chủ en và trang sản phẩm trả phí không có', async () => {

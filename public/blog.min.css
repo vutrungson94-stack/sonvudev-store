@@ -128,6 +128,8 @@ a.button,a.text-link{text-decoration:none}
 .lang-dropdown li[aria-selected="true"]{background:#f0fdf4;color:var(--green)}
 .lang-dropdown .lang-flag{width:20px;height:14px}
 body.modal-open{overflow:hidden}
+a.app-promo-phone{display:block;text-decoration:none}
+a.app-promo-phone:hover{transform:translateY(-2px)}
 .review-box .button{width:auto}
 @media(max-width:800px){.wrap,.site-header{width:min(100% - var(--gutter) - var(--gutter),600px)}
 .detail-footer .button{width:100%}}

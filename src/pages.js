@@ -99,15 +99,30 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "", slug = "
  */
 export const renderAppPromo = (lang = DEFAULT_LOCALE) => {
   if (lang !== DEFAULT_LOCALE) return "";
+  // Click-through to the store only once the app is published: LAMTOAN_PLAY_URL
+  // stays empty until then, so no reader is sent to a Play "Not found" page.
+  // Only the canonical details-URL shape is accepted.
+  const rawPlay = String(env.site.lamtoanPlayUrl || "").trim();
+  const playUrl = /^https:\/\/play\.google\.com\/store\/apps\/details\?id=[A-Za-z0-9_.]+$/.test(rawPlay) ? rawPlay : "";
+  const screen = `<img class="app-promo-screen" src="/img/apps/lamtoanlop1-screen.jpg" alt="" width="540" height="928" loading="lazy">`;
+  const phone = playUrl
+    ? `<a class="app-promo-phone" href="${esc(playUrl)}" target="_blank" rel="noopener" aria-label="Tải Bé làm toán lớp 1 trên Google Play">${screen}</a>`
+    : `<div class="app-promo-phone" aria-hidden="true">${screen}</div>`;
+  const title = playUrl
+    ? `<a class="app-promo-title-link" href="${esc(playUrl)}" target="_blank" rel="noopener">Bé làm toán lớp 1</a>`
+    : "Bé làm toán lớp 1";
+  const release = playUrl
+    ? `<a href="${esc(playUrl)}" target="_blank" rel="noopener">Tải trên Google Play ↗</a>`
+    : "Sắp ra mắt";
   return `<section class="wrap app-promo" aria-label="Bé làm toán lớp 1">
-<div class="app-promo-phone" aria-hidden="true"><img class="app-promo-screen" src="/img/apps/lamtoanlop1-screen.jpg" alt="" width="540" height="928" loading="lazy"></div>
-<div class="app-promo-copy"><h2>Bé làm toán lớp 1</h2>
+${phone}
+<div class="app-promo-copy"><h2>${title}</h2>
 <p>Ứng dụng học toán cho học sinh lớp 1 Việt Nam: số, phép tính, so sánh, sắp xếp số và khám phá 73 con vật, có giọng đọc tiếng Việt.</p>
 <dl class="app-promo-specs">
 <div><dt>Thể loại</dt><dd>Giáo dục — Toán lớp 1</dd></div>
 <div><dt>Đối tượng</dt><dd>Học sinh lớp 1 Việt Nam</dd></div>
 <div><dt>Nền tảng</dt><dd>Android</dd></div>
-<div><dt>Ngày phát hành</dt><dd>Sắp ra mắt</dd></div>
+<div><dt>Ngày phát hành</dt><dd>${release}</dd></div>
 </dl></div>
 </section>`;
 };
