@@ -100,9 +100,15 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "", slug = "
 export const renderAppPromo = (lang = DEFAULT_LOCALE) => {
   if (lang !== DEFAULT_LOCALE) return "";
   return `<section class="wrap app-promo" aria-label="Bé làm toán lớp 1">
-<img class="app-promo-icon" src="/img/apps/lamtoanlop1.png" alt="" width="72" height="72" loading="lazy">
+<div class="app-promo-phone" aria-hidden="true"><img class="app-promo-screen" src="/img/apps/lamtoanlop1-screen.jpg" alt="" width="540" height="928" loading="lazy"></div>
 <div class="app-promo-copy"><h2>Bé làm toán lớp 1</h2>
-<p>Ứng dụng học toán cho học sinh lớp 1 Việt Nam: số, phép tính, so sánh, sắp xếp số và khám phá 73 con vật, có giọng đọc tiếng Việt. <strong>Sắp ra mắt.</strong></p></div>
+<p>Ứng dụng học toán cho học sinh lớp 1 Việt Nam: số, phép tính, so sánh, sắp xếp số và khám phá 73 con vật, có giọng đọc tiếng Việt.</p>
+<dl class="app-promo-specs">
+<div><dt>Thể loại</dt><dd>Giáo dục — Toán lớp 1</dd></div>
+<div><dt>Đối tượng</dt><dd>Học sinh lớp 1 Việt Nam</dd></div>
+<div><dt>Nền tảng</dt><dd>Android</dd></div>
+<div><dt>Ngày phát hành</dt><dd>Sắp ra mắt</dd></div>
+</dl></div>
 </section>`;
 };
 

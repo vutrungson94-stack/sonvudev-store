@@ -839,8 +839,8 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
     .replace(/<!--finder:start-->[\s\S]*?<!--finder:end-->/, `<!--finder:start-->${renderFinderSection(products, lang)}<!--finder:end-->`)
     .replace(/<!--guide-index:start-->[\s\S]*?<!--guide-index:end-->/, `<!--guide-index:start-->${file === "index.html" ? renderGuideIndexJson(lang) : "[]"}<!--guide-index:end-->`)
     // The owner's own child math app, promoted on the Vietnamese homepage. No
-    // script and no third party: the promo is text plus a local icon, so CSP
-    // and the paid-page ad ban are untouched.
+    // script and no third party: the promo is a phone-frame screenshot plus
+    // product facts, so CSP and the paid-page ad ban are untouched.
     .replace(/<!--app-promo:start-->[\s\S]*?<!--app-promo:end-->/, `<!--app-promo:start-->${renderAppPromo(lang)}<!--app-promo:end-->`)
     // The homepage blog grid used to be empty until public/app.js fetched
     // /blog.json. A crawler and a reader without JavaScript saw the heading and

@@ -17,7 +17,10 @@ test.after(async () => { await new Promise((resolve) => server.close(resolve)); 
 test('promo app hiện ở bản vi, ẩn ở bản dịch khác', () => {
   const vi = renderAppPromo('vi');
   assert.match(vi, /Bé làm toán lớp 1/);
-  assert.match(vi, /\/img\/apps\/lamtoanlop1\.png/, 'dùng icon nội bộ');
+  assert.match(vi, /\/img\/apps\/lamtoanlop1-screen\.jpg/, 'ảnh chụp màn hình app thật trong khung điện thoại');
+  assert.match(vi, /app-promo-phone/, 'khung điện thoại chứa screenshot');
+  assert.match(vi, /Thể loại/, 'có dòng thông tin thể loại');
+  assert.match(vi, /Ngày phát hành/, 'có dòng thông tin ngày phát hành');
   assert.match(vi, /class="wrap app-promo"/, 'khung promo phải nằm trong .wrap như mọi section khác của trang');
   assert.ok(!/style=/.test(vi), 'không inline style: khung/icon do styles.css quyết');
   assert.ok(!/https?:\/\//.test(vi), 'không kéo tài nguyên bên ngoài');
