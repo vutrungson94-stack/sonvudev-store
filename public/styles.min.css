@@ -618,7 +618,7 @@ a.app-promo-phone:hover{transform:translateY(-2px)}
 .app-promo-title-link:hover{text-decoration:underline}
 .app-promo-specs a{color:var(--brand-ink);font-weight:600;text-decoration:none}
 .app-promo-specs a:hover{text-decoration:underline}
-.app-promo-copy{flex:1 1 auto;min-width:0;max-width:340px}
+.app-promo-copy{flex:1 1 auto;min-width:0;max-width:260px}
 .app-promo-copy h2{font:600 26px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 10px}
 .app-promo-copy p{margin:0;line-height:1.7;color:#4b6159;font-size:15px}
 .app-promo-specs{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0 0}
