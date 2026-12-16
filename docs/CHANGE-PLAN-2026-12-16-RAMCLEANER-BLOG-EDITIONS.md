@@ -53,4 +53,5 @@ Blog hiện tại có 2 sai sự thật: Personal bảo "Aggressive cần Admin/
 - Mỗi blog có đúng 3 figure + bảng so sánh 5 dòng (thêm dòng "Tự ghi báo cáo sau mỗi lần chạy" và ghi rõ `-Mode Report` là lệnh CLI, không có trong menu Quick Select — kiểm chứng bằng `Config.cs` `ApplyEditionProfile` Business `Reporting/Enabled=true` và chạy thử `RamCleaner.exe -Mode Report` ghi `Reports\RamCleaner-report-*.html` + `RamCleaner-history.csv`).
 - Sửa 3 câu sai sự thật: Personal VI/EN/DE (Aggressive không phải "cần Admin" mà bị từ chối), Early Bird VI/EN (InstallTask chỉ có trên Business).
 - Gates cây cuối: `blog.test.js` 26/26, `npm test` 162 file xanh, `lint`/`audit`/`case`/`workflow`/`artifact:budget` PASS, `npm run build` PASS (297 deploy files).
-- (sau deploy) apex smoke: 3 blog chứa đúng 9 đường dẫn `.webp`, ảnh trả 200.
+- Deploy commit `68e5c66f` lên Render/Fly xong + purge cache. Apex smoke: 3 blog `/blog/tang-toc-han-ram`, `/blog/ramcleaner-earlybird`, `/blog/ramcleaner-business` đều 200, mỗi bài chứa đúng 3 đường dẫn `.webp` của edition mình, có bảng so sánh và dòng "Tự ghi báo cáo sau mỗi lần chạy".
+- 5 ảnh đầu trả 404 từ origin `gcp.sonvudev.com` do lag deploy đã biết; sau khi job `deploy-gcp` của checks run `49767409989` xong → cả 9 ảnh `RCP1-3`/`RCE1-3`/`RCB1-3` trả 200 `image/webp` trên apex. Checks run `completed/success`.
