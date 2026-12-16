@@ -99,6 +99,8 @@
     "ops:seo:apply": "node scripts/update-seo.mjs --apply",
     "ops:indexnow": "node scripts/ping-indexnow.mjs",
     "ops:seo-queries": "node scripts/seo-queries-report.mjs",
+    "seo:auto": "node scripts/seo-auto.mjs",
+    "seo:auto:apply": "node scripts/seo-auto.mjs --apply",
     "ops:bing": "node scripts/submit-bing-sitemap.mjs",
     "blog:translate": "node scripts/translate-blog.mjs",
     "blog:translate:apply": "node scripts/translate-blog.mjs --apply",

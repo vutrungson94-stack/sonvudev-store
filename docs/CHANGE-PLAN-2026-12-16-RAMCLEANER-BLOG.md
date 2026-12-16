@@ -4,7 +4,7 @@
 Đưa 4 ảnh chụp giao diện thật từ `RAMCleaner/images/` vào bài blog `tang-toc-han-ram` (VI/EN) và làm rõ trạng thái của luồng AI-SEO.
 
 ## scope
-- `public/img/ramcleaner/RC1.gif` … `RC4.gif` — ảnh từ repo `RAMCleaner`, adipose vào artifact qua `public/`.
+- `public/img/ramcleaner/RC1.jpg` … `RC4.jpg` — ảnh từ repo `RAMCleaner` (4 GIF gốc ~1,16 MB), resize về 640px + JPEG quality 75 (~269 KB tổng) để artifact budget PASS; ảnh tĩnh vẫn đọc rõ chữ console.
 - `src/blog-posts/tang-toc-han-ram.json` — 4 figure (menu Quick Select, kết quả Full cleanup, Purge Operations, thông báo tính năng Business) và FAQ “RAMCleaner Personal có tác dụng dọn RAM máy tính không?” (VI/EN), cập nhật `modified`.
 
 ## why

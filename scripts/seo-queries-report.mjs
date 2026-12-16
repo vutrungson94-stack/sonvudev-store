@@ -17,7 +17,7 @@ import { listProducts } from "../src/store.js";
 import { loadBlogPosts } from "../src/blog.js";
 import { searchQueryOutboxPath, tokenizeForMatch } from "../src/search-queries.mjs";
 
-async function fetchRows() {
+export async function fetchRows() {
   if (isConfigured.supabase) {
     const rows = [];
     for (let offset = 0; ; offset += 1000) {
@@ -42,7 +42,7 @@ async function fetchRows() {
 }
 
 const DAY_MS = 86_400_000;
-function aggregate(rows) {
+export function aggregate(rows) {
   const now = Date.now();
   const map = new Map();
   for (const r of rows) {
@@ -62,7 +62,7 @@ function aggregate(rows) {
   return [...map.values()];
 }
 
-function productTokenSets(products) {
+export function productTokenSets(products) {
   return (products || []).map((p) => ({
     slug: p.slug,
     toks: new Set(tokenizeForMatch([p.slug, p.name, p.seoTitle, p.seoTitleEn, p.seoDescription, p.seoDescriptionEn, p.shortDescription, p.shortDescriptionEn, p.description, p.descriptionEn, p.category].filter(Boolean).join(" "))),
@@ -70,7 +70,7 @@ function productTokenSets(products) {
   }));
 }
 
-function bestProduct(q, sets) {
+export function bestProduct(q, sets) {
   const qt = tokenizeForMatch(q);
   let best = null;
   for (const s of sets) {

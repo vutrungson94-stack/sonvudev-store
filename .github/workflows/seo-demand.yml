@@ -1,10 +1,8 @@
-# Monthly SEO demand review: aggregate on-site search queries (matched to
-# products) into a job summary + artifact for the next copy pass.
-#
-# This closes the loop started by src/search-queries.mjs: visitors type,
-# the shop records selectively, and once a month the evidence lands in one
-# place for a human/AI review. Nothing here edits copy automatically —
-# the report is the input, the next session's commit is the change.
+# Monthly SEO demand loop: aggregate on-site search queries (matched to
+# products), then auto-apply a NARROW, validated SEO patch for queries that
+# clearly name a product. The report is the audit trail; the patch changes only
+# seo_title/seo_description, never price/fileKey/status. From 2026-12-16 the
+# loop is closed — no manual copy pass is needed for the safe cases.
 # Credentials are read from Render at run time (env source of truth),
 # never stored as GitHub secrets that rotation would stale.
 
@@ -22,7 +20,7 @@ concurrency:
 jobs:
   report:
     permissions:
-      contents: read
+      contents: write
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
@@ -73,3 +71,32 @@ jobs:
           name: seo-demand-report
           path: seo-demand-report.md
           retention-days: 90
+      - name: auto-apply safe SEO patches
+        run: |
+          set -o pipefail
+          node scripts/seo-auto.mjs --apply | tee seo-auto-apply.md
+          npm run ops:seo:apply
+          {
+            echo "# SEO auto-apply"
+            echo ""
+            echo '```'
+            cat seo-auto-apply.md
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: upload auto-apply artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seo-auto-apply
+          path: seo-auto-apply.md
+          retention-days: 90
+      - name: commit applied SEO changes
+        run: |
+          git config user.name "sonvudev-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/products.json src/seo-auto-state.json
+          if git diff --cached --quiet; then
+            echo "Không có thay đổi SEO để commit."
+          else
+            git commit -m "chore(seo): auto-apply validated search-demand SEO patches"
+            git push
+          fi
