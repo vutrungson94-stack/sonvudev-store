@@ -177,7 +177,7 @@
     ],
     "requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Cần admin/root cho chế độ aggressive",
     "status": "active",
-    "fileKey": "products/ramcleaner-personal/2.0.0/1792041201262-RamCleaner-2.0.0-personal-win-x64.zip",
+    "fileKey": "products/ramcleaner-personal/2.0.0/1797407043510-RamCleaner-2.0.0-personal-win-x64.zip",
     "featured": false,
     "nameEn": "RAMCleaner Personal",
     "shortDescriptionEn": "Smart memory cleaner - personal license, 1 device, lifetime updates.",
@@ -199,7 +199,7 @@
     "seoDescriptionEn": "Intelligent memory cleaner for Windows. Frees standby/modified memory, compresses RAM, cleans temp files. Personal license, 1 device, lifetime updates.",
     "itemGroupId": "ramcleaner",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 64593
+    "fileSize": 71033
   },
   {
     "id": "e2df7b07-010f-4cbe-8110-762c8b94811b",
@@ -221,7 +221,7 @@
     ],
     "requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Cần admin/root cho chế độ aggressive",
     "status": "active",
-    "fileKey": "products/ramcleaner-earlybird/2.0.0/1792041203202-RamCleaner-2.0.0-earlybird-win-x64.zip",
+    "fileKey": "products/ramcleaner-earlybird/2.0.0/1797407045491-RamCleaner-2.0.0-earlybird-win-x64.zip",
     "featured": false,
     "nameEn": "RAMCleaner Early Bird",
     "shortDescriptionEn": "Early Bird license for RAMCleaner Personal with lifetime updates.",
@@ -239,7 +239,7 @@
     "seoDescriptionEn": "RAMCleaner Early Bird edition for RAMCleaner Personal. Includes standby cleanup, memory compression, and temp cleaning; terms and updates as described on the product page.",
     "itemGroupId": "ramcleaner",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 64595
+    "fileSize": 71035
   },
   {
     "id": "7495919e-31e0-4f3d-86a2-2be4ba30c0dd",
@@ -265,7 +265,7 @@
     ],
     "requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Cần quyền admin/root cho chế độ aggressive",
     "status": "active",
-    "fileKey": "products/ramcleaner-business/2.0.0/1792041204723-RamCleaner-2.0.0-business-win-x64.zip",
+    "fileKey": "products/ramcleaner-business/2.0.0/1797407047040-RamCleaner-2.0.0-business-win-x64.zip",
     "featured": false,
     "nameEn": "RAMCleaner Business",
     "shortDescriptionEn": "Enterprise memory cleaner - 10 devices, centralized deploy, priority support.",
@@ -287,7 +287,7 @@
     "seoDescriptionEn": "Enterprise memory cleaner for up to 10 devices. Centralized deployment, shared config, priority support. Optimize RAM across your team.",
     "itemGroupId": "ramcleaner",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 64595
+    "fileSize": 71035
   },
   {
     "id": "b2507fa1-55a0-4a9a-b8d1-2b5493fb2c06",
