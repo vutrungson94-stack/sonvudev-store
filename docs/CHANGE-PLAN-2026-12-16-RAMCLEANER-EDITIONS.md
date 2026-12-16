@@ -31,4 +31,4 @@ Chủ shop báo 3 bản chạy đều thành Personal. Điều tra: `license.key
 - `build.ps1` exit 0; `[PACKAGE] verified: 3 edition packages`; web/downloads 3 zip có `Edition=personal/earlybird/business`.
 - Chạy thử từng zip giải nén: banner `Edition : Personal`, `Edition : Early Bird`, `Edition : Business (10 devices)`.
 - `publish-product.mjs` cho 3 slug: R2 OK + Supabase OK + Repo OK; fileKey mới timestamp `1797407043510` / `1797407045491` / `1797407047040`.
-- (cập nhật sau) catalog:parity PASS, gates store xanh, deploy + apex verify.
+- (cập nhật sau) catalog:parity PASS, full store 162 file test + lint/audit/case/workflow/build xanh, deploy xong. Tải lại 3 object từ R2 qua presigned URL: HTTP 200, 71.033/71.035 byte, `license.key` lần lượt `Edition=personal`, `Edition=earlybird`, `Edition=business` — đúng sản phẩm đang bán.
