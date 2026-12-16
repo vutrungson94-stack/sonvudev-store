@@ -47,6 +47,12 @@ Blog hiện tại có 2 sai sự thật: Personal bảo "Aggressive cần Admin/
 - `budget_fail`: ảnh quá nặng → WebP 640px q80 + xoá ảnh cũ; `npm run artifact:budget` phải PASS.
 - `broken_image`: tên file/sai đường dẫn → `npm run case` + script kiểm tra tồn tại + smoke live sau deploy.
 
+## follow-up cùng ngày (2026-12-16, sau phản hồi chủ shop)
+- **Bảng "Chọn gói" mâu thuẫn**: Early Bird ghi "đầy đủ tính năng như Personal" nhưng theo ma trận `Editions.cs` Early Bird = Personal + Aggressive, và giá 199k < 299k. Đã sửa ghi chú 3 locale (Vi/En/De) mô tả đúng khác biệt; **giá giữ nguyên** (thang giá là quyết định của chủ shop).
+- **Hướng dẫn tác vụ lên lịch cho cả 2 loại**: thêm mục "Cài tác vụ lên lịch: 2 cách (RunAs)" vào blog Business (Vi/En), ghi rõ `-InstallTask -Minutes n -RunAs SYSTEM` (cần Administrator, LogonType ServiceAccount, chạy khi không ai đăng nhập) và `-RunAs CurrentUser` (không cần Admin, InteractiveToken, chỉ khi user đăng nhập), tham số, lệnh `schtasks /Query`, `-UninstallTask`, chế độ Silent/Aggressive, và Linux/macOS. Sửa câu "mỗi tuần một lần" vì chu kỳ bị kẹp 5–720 phút.
+- **Chống tái phát chữ ngoại lẫn vào ngôn ngữ khác**: `test/foreign-script.test.js` quét blog posts, `public/locales/*.json` và `src/ai-summaries.json`: Han chỉ được ở ja/zh-CN, kana chỉ ja, Hangul không bao giờ; có negative control với đúng chuỗi "菜单" từng lọt và positive control cho "日本語のメニュー"/"中文菜单". Rà toàn repo: không còn chỗ nào lẫn script sai (các HIT còn lại đều nằm trong field ja/zh-CN hoặc tên ngôn ngữ trong selector, hợp lệ).
+- Gate sau follow-up: `foreign-script.test.js` 4/4, `blog.test.js` 26/26, full suite + build xanh.
+
 ## verified
 - Baseline (cây `f9317933`): `artifact:budget` 6474/6570 KiB, `blog.test.js` 26/26, `audit`/`case`/`lint`/`workflow` PASS.
 - 9 ảnh nguồn `RCP1-3`/`RCE1-3`/`RCB1-3` (1085×1032) resize 640×609 WebP q80 → 8–36 KB/ảnh, tổng 239,3 KiB; xoá 4 JPG cũ 262,8 KiB; `artifact:budget` 6458,8/6570 KiB PASS.
