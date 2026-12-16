@@ -19,6 +19,10 @@ Chủ shop báo bấm `Run selected` thì PC-Cleanup tự thoát, thanh progress
 - GMC/feed: không thêm claims discount/scarcity; không đổi thông tin thanh toán hay returning policy.
 - blog: ảnh nội bộ `/img/pc-cleanup/*` tồn tại trong artifact (`public/`), không script/external request.
 
+## Cập nhật 2026-12-16 — thu hẹp phạm vi IPP/Vignette
+
+Chủ shop quyết định quảng cáo chỉ xuất hiện ở **đường link liên quan đến sản phẩm free**. `adsAllowedOnStatic` giờ chỉ nhận `free.html`; blog index và các trang tĩnh (trang chủ, about, legal, contact) không còn loader IPP/Vignette. Blog bài viết chỉ mang loader khi `post.slug` nằm trong `FREE_PRODUCT_GUIDE_SLUGS` (4 bài liên quan đến dotnet-sdk-portable-updater, mousewheel-vba, spark-capacity-tester-pro, pc-cleanup-free); blog sản phẩm trả phí và các bài khác sạch. Trang sản phẩm vẫn dùng `isFreeProduct(product)` như cũ.
+
 ## tests
 - existing: full suite SonVuDev-Upload (161 file), lint, audit, case, workflow, build.
 - added: không thêm test code; bằng chứng là fileKey/fileSize từ publish-product, 4 ảnh trả 200, và blog render chứa 4 figure (3 trong mục giao diện/tiến trình + 1 trong FAQ quyền Admin).

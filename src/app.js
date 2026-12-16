@@ -821,7 +821,12 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
   // return, status) nor on the 404/lookup recovery pages: an overlay there
   // competes with the one thing the visitor needs (their download or their
   // order lookup). Everything else keeps the same placement as AdSense.
-  const adsAllowedOnStatic = !supportPages.includes(file) && file !== "lookup.html" && file !== "404.html";
+  // Monetag overlays (IPP/Vignette) only belong where a free-product link is
+  // the reason the visitor is here: the /free funnel page. Product pages add
+  // them through isFreeProduct(product) in renderProductPage; blog posts do so
+  // for the free-product guides below. The homepage and legal/about/contact
+  // pages carry no ad overlay (ADR-0004/0005 + owner decision 2026-12-16).
+  const adsAllowedOnStatic = file === "free.html";
   const filled = fillPageTokens(template, values)
     .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${adsAllowedOnStatic ? `${monetagIppMeta()}${monetagVignetteMeta()}` : ""}\n</head>`)
     .replace(/(<span[^>]*class="product-count"[^>]*id="product-count"[^>]*>)[\s\S]*?(<\/span>)/, `$1${esc(renderIndexCount(products, lang))}$2`)

@@ -63,9 +63,15 @@ test('IPP + Vignette: trang có loader nhận CSP mở, trang trả phí vẫn s
     env.site.monetagIppZoneId = '12488493';
     env.site.monetagVignetteZoneId = '12488500';
     const home = await get('/');
-    assert.ok(home.body.includes('/monetag-ipp.js'), 'trang chủ mang loader IPP');
-    assert.ok(home.body.includes('/monetag-vignette.js'), 'trang chủ mang loader vignette');
+    assert.ok(!home.body.includes('/monetag-ipp.js') && !home.body.includes('/monetag-vignette.js'),
+      'trang chủ không mang quảng cáo — chỉ trang/free, sản phẩm free và blog liên quan free');
     for (const value of adDirectives(home.csp)) {
+      assert.ok(!hasAllHttps(value), 'trang chủ giữ CSP strict vì không có tag quảng cáo');
+    }
+    const freeFunnel = await get('/free?product=pc-cleanup-free');
+    assert.ok(freeFunnel.body.includes('/monetag-ipp.js') && freeFunnel.body.includes('/monetag-vignette.js'),
+      '/free (sản phẩm free) mang loader IPP/vignette');
+    for (const value of adDirectives(freeFunnel.csp)) {
       assert.ok(hasAllHttps(value), `IPP/vignette cần https: để fetch cấu hình: ${value}`);
     }
     const paid = await get('/product/pc-cleanup');

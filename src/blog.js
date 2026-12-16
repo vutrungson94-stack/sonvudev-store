@@ -8,6 +8,20 @@ import { dataDir } from "./store.js";
 import { esc, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
 import { adsenseMeta, analyticsMeta, freeProductHref, isFreeProduct, loadLocaleJson, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit } from "./pages.js";
+
+// Guides whose related product is a free/0đ download. Declared here because
+// blog posts are shipped JSON and the catalogue is runtime data (Supabase) —
+// the renderer cannot ask the live store without turning a cached page into
+// a network call. Keep this list in step with the free rows in products.json.
+const FREE_PRODUCT_GUIDE_SLUGS = new Set([
+  "cai-dotnet-sdk-khong-admin",   // dotnet-sdk-portable-updater
+  "con-lan-chuot-vba",             // mousewheel-vba
+  "kiem-tra-dung-luong-usb",       // spark-capacity-tester-pro
+  "lam-sach-pc",                   // pc-cleanup-free (also pc-cleanup)
+]);
+const freeGuideAds = (slug) => FREE_PRODUCT_GUIDE_SLUGS.has(slug)
+  ? `${monetagIppMeta()}${monetagVignetteMeta()}`
+  : "";
 import { assetUrl } from "./lib/assets.mjs";
 import { inlineBlogStyles } from "./lib/inline-styles.mjs";
 
@@ -458,7 +472,7 @@ export function renderBlogPost(post, lang = "vi") {
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-vietnamese.woff2')}" crossorigin>
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
-${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${monetagIppMeta()}${monetagVignetteMeta()}
+${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${freeGuideAds(post.slug)}
 </head>
 <body>
   <nav class="blog-lang">
@@ -592,7 +606,7 @@ export function renderBlogIndex(posts, lang = "vi") {
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-vietnamese.woff2')}" crossorigin>
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
-${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${monetagIppMeta()}${monetagVignetteMeta()}
+${analyticsMeta()}${adsenseMeta()}${monetagMeta()}
 </head>
 <body>
   <nav class="blog-lang">

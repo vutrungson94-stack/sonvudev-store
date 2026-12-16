@@ -49,6 +49,24 @@ test('promo gắn link Google Play khi app đã phát hành, mặc định khôn
   }
 });
 
+test('Monetag chỉ ở sản phẩm free, /free và blog liên quan free', async () => {
+  const originalIpp = env.site.monetagIppZoneId;
+  const originalVignette = env.site.monetagVignetteZoneId;
+  env.site.monetagIppZoneId = '12488493';
+  env.site.monetagVignetteZoneId = '12488500';
+  const ads = (html) => html.includes('/monetag-ipp.js') || html.includes('/monetag-vignette.js');
+  assert.equal(ads(await (await fetch(`${base}/`)).text()), false, 'trang chủ sạch quảng cáo');
+  assert.equal(ads(await (await fetch(`${base}/about`)).text()), false, 'trang giới thiệu sạch quảng cáo');
+  assert.equal(ads(await (await fetch(`${base}/free?product=pc-cleanup-free`)).text()), true, '/free có quảng cáo');
+  assert.equal(ads(await (await fetch(`${base}/product/pc-cleanup-free`)).text()), true, 'sản phẩm free có quảng cáo');
+  assert.equal(ads(await (await fetch(`${base}/product/pc-cleanup`)).text()), false, 'sản phẩm trả phí không có');
+  assert.equal(ads(await (await fetch(`${base}/blog/lam-sach-pc`)).text()), true, 'blog liên quan sản phẩm free có quảng cáo');
+  assert.equal(ads(await (await fetch(`${base}/blog/ramcleaner-personal`)).text()), false, 'blog sản phẩm trả phí không có');
+  assert.equal(ads(await (await fetch(`${base}/blog`)).text()), false, 'trang index blog không có');
+  env.site.monetagIppZoneId = originalIpp;
+  env.site.monetagVignetteZoneId = originalVignette;
+});
+
 test('trang chủ vi có promo, trang chủ en và trang sản phẩm trả phí không có', async () => {
   const home = await (await fetch(`${base}/`)).text();
   assert.match(home, /Bé làm toán lớp 1/);
