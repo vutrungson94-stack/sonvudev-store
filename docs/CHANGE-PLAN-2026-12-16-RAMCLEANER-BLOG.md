@@ -31,4 +31,5 @@ Bài blog RAMCleaner trước đây không có ảnh chụp thật; 4 GIF của 
 
 ## verified
 - targeted 31/31, lint 334, audit 36/0, case 524.
-- (cập nhật sau deploy) blog `/blog/tang-toc-han-ram` chứa 4 ảnh; 4 GIF trả 200 `image/gif`.
+- (cập nhật sau deploy) blog `/blog/tang-toc-han-ram` chứa 4 ảnh `/img/ramcleaner/RC1.jpg`…`RC4.jpg`; cả 4 trả 200 trên `sonvudev.com` (Fly/Render/GCP).
+- Commit `a51586d9` ban đầu bị CI đỏ ở `artifact:budget` (shipped assets 7329,8 KiB > 6570 KiB). Đã convert GIF → JPEG 640px/quality75 (tổng ~269 KB) trong commit `f3d8a1a5`; `npm run artifact:budget` PASS (shipped 6474 KiB).

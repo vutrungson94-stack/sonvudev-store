@@ -35,4 +35,5 @@ Chủ shop thấy AI-SEO “không hoạt động”: luồng cũ chỉ tạo b�
 ## verified
 - `npm run seo:auto` dry-run trên dữ liệu hiện tại: không có patch vì query “dọn ram máy tính” đã có trong title → idempotent đúng.
 - targeted 8/8 (seo-ai-report + seo-auto); (cập nhật sau) full suite xanh, `npm run workflow` parse sạch.
-- (sau push) dispatch `seo demand report` để xác nhận job auto-apply chạy được trên CI.
+- (sau push) dispatch `seo demand report` run `49740220202`: **completed/success** — bước auto-apply, `ops:seo:apply` và commit chạy trọn vẹn. Lần đầu (`49738645453`) fail do `git add data/products.json` bị `.gitignore` chặn trên CI; đã sửa `git add -f` trong commit `2385994e`.
+- `slo-monitor` run `49674585477` fail do Cloudflare GraphQL timeout; rerun **success** — lỗi mạng tạm thời, không phải code.
