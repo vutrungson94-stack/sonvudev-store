@@ -3227,11 +3227,12 @@ const renderReleasePreview = (product, lang, buyHref, buyLabel) => {
     || String(product.fileKey || product.file_key || '').split('/').pop()
     || product.slug + '.zip');
   const members = Array.isArray(product.files) ? product.files.filter(Boolean) : [];
+  const ext = (archive.split('.').pop() || 'zip').toUpperCase();
   const rows = members.map((member) => `<li>${RP_ICON.file}<span>${esc(member)}</span></li>`);
   if (!members.length) {
     if (count > 0) rows.push(`<li>${RP_ICON.file}<span>${esc(t.files)}: ${count}</span></li>`);
     if (size) rows.push(`<li>${RP_ICON.zip}<span>${esc(t.size)}: ${esc(formatBytes(size))}</span></li>`);
-    rows.push(`<li>${RP_ICON.zip}<span>${esc(t.format)}: ZIP</span></li>`);
+    rows.push(`<li>${RP_ICON.zip}<span>${esc(t.format)}: ${esc(ext)}</span></li>`);
   }
   // Native details/summary: expands on click, collapses on the second click,
   // works with no JavaScript. The download action is the same CTA as the

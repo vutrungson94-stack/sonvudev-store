@@ -44,7 +44,14 @@
     "seoDescriptionEn": "Portable PC cleaner for Windows, macOS and Linux: temp files, browser cache, npm/NuGet cache and OS update cache. No installation, nothing running in the background.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
     "fileSize": 131034598,
-    "itemGroupId": "pc-cleanup"
+    "itemGroupId": "pc-cleanup",
+    "fileName": "1797332700812-PC-Cleanup-Pro-1.1.0-all-platforms.zip",
+    "files": [
+      "win-x64/PC-Cleanup.exe",
+      "osx-x64/PC-Cleanup",
+      "linux-x64/PC-Cleanup",
+      "README.txt"
+    ]
   },
   {
     "id": "de28bc14-50b4-4213-b128-1684787fd706",
@@ -92,7 +99,12 @@
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
     "itemGroupId": "pc-cleanup",
     "fileSize": 44106932,
-    "free": true
+    "free": true,
+    "fileName": "1797332714251-PC-Cleanup-Free-1.1.0-win-x64.zip",
+    "files": [
+      "PC-Cleanup.exe",
+      "README.txt"
+    ]
   },
   {
     "id": "mousewheel-vba",
@@ -150,7 +162,20 @@
     "seoDescriptionEn": "Mouse scroll wheel not scrolling in a VBA ListBox, ComboBox, Frame or UserForm? One .bas file and two lines of code fix it. Free download for Excel, Access, Word, PowerPoint and SolidWorks macros.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Excel, Access, Word, PowerPoint, VBA là thương hiệu của Microsoft Corporation.",
     "free": true,
-    "fileSize": 68224
+    "fileSize": 68224,
+    "fileName": "1796543313806-MouseWheel-for-VBA-v1.0.0.zip",
+    "files": [
+      "MouseWheel-for-VBA-v1.0.0/DemoFrameSink.cls",
+      "MouseWheel-for-VBA-v1.0.0/DemoInnerSink.cls",
+      "MouseWheel-for-VBA-v1.0.0/DemoListSink.cls",
+      "MouseWheel-for-VBA-v1.0.0/MouseWheel-Demo.xlsm",
+      "MouseWheel-for-VBA-v1.0.0/MouseWheel.bas",
+      "MouseWheel-for-VBA-v1.0.0/MouseWheelDemo.bas",
+      "MouseWheel-for-VBA-v1.0.0/MouseWheelSelfTest.bas",
+      "MouseWheel-for-VBA-v1.0.0/product.json",
+      "MouseWheel-for-VBA-v1.0.0/README.md",
+      "MouseWheel-for-VBA-v1.0.0/StubListBox.cls"
+    ]
   },
   {
     "id": "721383af-e2ca-41a6-8f7b-b175fe288f9e",
@@ -201,7 +226,15 @@
     "seoDescriptionEn": "Intelligent memory cleaner for Windows. Frees standby/modified memory, compresses RAM, cleans temp files. Personal license, 1 device, lifetime updates.",
     "itemGroupId": "ramcleaner",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 71073
+    "fileSize": 71073,
+    "fileName": "1797473251888-RamCleaner-2.1.0-personal-win-x64.zip",
+    "files": [
+      "license.key",
+      "LICENSE.txt",
+      "RamCleaner.exe",
+      "README.md",
+      "config/RamCleaner.config.ini"
+    ]
   },
   {
     "id": "e2df7b07-010f-4cbe-8110-762c8b94811b",
@@ -250,7 +283,15 @@
     "seoDescriptionEn": "RAMCleaner Early Bird edition for RAMCleaner Personal. Includes standby cleanup, memory compression, and temp cleaning; terms and updates as described on the product page.",
     "itemGroupId": "ramcleaner",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 71075
+    "fileSize": 71075,
+    "fileName": "1797473258886-RamCleaner-2.1.0-earlybird-win-x64.zip",
+    "files": [
+      "license.key",
+      "LICENSE.txt",
+      "RamCleaner.exe",
+      "README.md",
+      "config/RamCleaner.config.ini"
+    ]
   },
   {
     "id": "7495919e-31e0-4f3d-86a2-2be4ba30c0dd",
@@ -298,7 +339,15 @@
     "seoDescriptionEn": "Enterprise memory cleaner for up to 10 devices. Centralized deployment, shared config, priority support. Optimize RAM across your team.",
     "itemGroupId": "ramcleaner",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 71075
+    "fileSize": 71075,
+    "fileName": "1797473260046-RamCleaner-2.1.0-business-win-x64.zip",
+    "files": [
+      "license.key",
+      "LICENSE.txt",
+      "RamCleaner.exe",
+      "README.md",
+      "config/RamCleaner.config.ini"
+    ]
   },
   {
     "id": "b2507fa1-55a0-4a9a-b8d1-2b5493fb2c06",
@@ -355,7 +404,8 @@
     "seoDescriptionEn": "Install the .NET SDK on machines with no admin rights. Sets DOTNET_ROOT and PATH, verifies SHA-512, prunes old SDKs. No system-wide changes.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. .NET, .NET SDK là thương hiệu của Microsoft Corporation.",
     "free": true,
-    "fileSize": 60416
+    "fileSize": 60416,
+    "fileName": "DotnetSdkPortableUpdater.exe"
   },
   {
     "id": "19524885-1453-486e-9f20-4d157b63089e",
@@ -421,7 +471,20 @@
     "seoTitleEn": "Excel Trusted Locations Setup — Fix Blocked Excel Macros | SonVuDev",
     "seoDescriptionEn": "Add folders to Excel Trusted Locations to unblock macros in .xlsm files v4.5. Dry-run preview, undo, audit log, live trusted-locations list. Cross-platform, no hardcoded branding.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Excel và Windows là thương hiệu của Microsoft Corporation.",
-    "fileSize": 32318
+    "fileSize": 32318,
+    "fileName": "1797485389058-trusted_locations_excel_v4.5.zip",
+    "files": [
+      ".gitignore",
+      "HUONG-DAN.txt",
+      "README.md",
+      "run_excel_trusted_locations",
+      "run_excel_trusted_locations.bat",
+      "run_excel_trusted_locations.command",
+      "trusted_locations_excel_safe.bat",
+      "trusted_locations_excel_safe.ini",
+      "trusted_locations_excel_safe.ps1",
+      "trusted_locations_excel_safe.sh"
+    ]
   },
   {
     "id": "369294db-2a75-40a5-b5ee-e6ce76dc9c35",
@@ -474,7 +537,13 @@
     "seoDescriptionEn": "Fake capacity tester: check real USB/SD capacity by writing, reading and probing boundaries. Detect fake USB/flash drives, 5 test modes, PASS/FAIL, TCT_CERT. Windows 10/11 x64, free.",
     "disclaimer": "SonVuDev là công cụ độc lập, không được bảo trợ, tài trợ hoặc liên kết với Microsoft Corporation. Windows là thương hiệu của Microsoft Corporation.",
     "fileSize": 47731837,
-    "free": true
+    "free": true,
+    "fileName": "1794592131984-TrueCapacityTester-1.5.0-20261114.zip",
+    "files": [
+      "HDSD.txt",
+      "README.txt",
+      "SparkCapacityTester.exe"
+    ]
   },
   {
     "id": "14774c73-2018-433b-a7f9-081b84984c28",
@@ -524,7 +593,13 @@
     "seoTitleEn": "Save As Files Auto — Macro Save As File for SolidWorks (STEP, PDF, DWG) | SonVuDev",
     "seoDescriptionEn": "SolidWorks save as file automation: a VBA macro opens every file in a folder and saves it as STEP, PDF or DWG, forces lightweight assemblies to load resolved, verifies each output and reports failures per file.",
     "disclaimer": "SonVuDev là nhà phát triển độc lập. Sản phẩm không liên kết với, không được bảo trợ, tài trợ hoặc xác nhận bởi Dassault Systèmes. SOLIDWORKS là nhãn hiệu của Dassault Systèmes hoặc các chi nhánh của hãng tại Hoa Kỳ và các quốc gia khác.",
-    "fileSize": 163263
+    "fileSize": 163263,
+    "fileName": "1796811733889-SaveAsFiles-Auto-SolidWorks-x64.zip",
+    "files": [
+      "SaveAsFiles-Auto-SolidWorks-x64/README.txt",
+      "SaveAsFiles-Auto-SolidWorks-x64/sld_macro_SaveAsFiles_x64_byTrungSon.swp",
+      "SaveAsFiles-Auto-SolidWorks-x64/Icon/SaveAs.ico"
+    ]
   },
   {
     "id": "660848f4-28c6-45d3-a3f9-09874d03f27a",
@@ -576,7 +651,7 @@
     "disclaimer": "SonVuDev là nhà phát triển độc lập. Sản phẩm không liên kết với, không được bảo trợ, tài trợ hoặc xác nhận bởi Dassault Systèmes. SOLIDWORKS là nhãn hiệu của Dassault Systèmes hoặc các chi nhánh của hãng tại Hoa Kỳ và các quốc gia khác.",
     "fileSize": 435302,
     "fileCount": 2,
-    "fileName": "CountPart-Assembly-SolidWorks-x64.zip",
+    "fileName": "1797506416758-CountPart-Assembly-SolidWorks-x64.zip",
     "files": [
       "README.txt",
       "sld_macro_CountPart_x64_byTrungSon.swp"

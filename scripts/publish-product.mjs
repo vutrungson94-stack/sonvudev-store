@@ -72,6 +72,36 @@ const contentTypeFor = (name) => (/\.zip$/i.test(name) ? "application/zip"
     : /\.7z$/i.test(name) ? "application/x-7z-compressed"
       : "application/vnd.microsoft.portable-executable");
 
+/**
+ * Member names of a local zip, read from its central directory - no
+ * decompression, no dependency. A non-zip release (an .exe installer) has no
+ * entries to list, so it returns an empty array.
+ */
+const zipEntries = (filePath) => {
+  if (!/\.zip$/i.test(filePath)) return [];
+  const buf = fs.readFileSync(filePath);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= 0; i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error(`Không đọc được central directory của ${filePath}`);
+  const count = buf.readUInt16LE(eocd + 10);
+  const cdSize = buf.readUInt32LE(eocd + 12);
+  const cdOffset = buf.readUInt32LE(eocd + 16);
+  const cd = buf.subarray(cdOffset, cdOffset + cdSize);
+  const names = [];
+  let p = 0;
+  for (let n = 0; n < count; n++) {
+    if (cd.readUInt32LE(p) !== 0x02014b50) throw new Error(`Central directory hỏng tại entry ${n}`);
+    const nameLen = cd.readUInt16LE(p + 28);
+    const extraLen = cd.readUInt16LE(p + 30);
+    const commentLen = cd.readUInt16LE(p + 32);
+    names.push(cd.subarray(p + 46, p + 46 + nameLen).toString("utf8"));
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return names;
+};
+
 async function resolveProduct() {
   const slug = flagValue("--slug");
   const id = flagValue("--id");
@@ -130,7 +160,12 @@ async function main() {
   // file_size rides along: without it the row keeps the previous release's
   // size (or 0 for a first publish) and every size display — admin list,
   // product page — understates or omits the download.
-  const patch = { file_key: key, file_size: stat.size, status: "active", version, updated_at: new Date().toISOString() };
+  // fileName/files come from the archive itself (central directory, no
+  // decompression): the product page preview then lists the real members and
+  // never has to open the file in R2 to answer "what is inside".
+  const fileName = path.basename(filePath);
+  const files = zipEntries(filePath);
+  const patch = { file_key: key, file_size: stat.size, status: "active", version, file_name: fileName, files, updated_at: new Date().toISOString() };
   const [updated] = await supabase(`products?id=eq.${encodeURIComponent(product.id)}`, {
     method: "PATCH",
     body: JSON.stringify(patch),
@@ -150,6 +185,8 @@ async function main() {
     row.fileKey = key;
     row.fileSize = stat.size;
     row.version = version;
+    row.fileName = fileName;
+    row.files = files;
     fs.writeFileSync(repoFile, `${JSON.stringify(catalogue, null, 2)}\n`);
     console.log(`Repo OK : data/products.json fileKey/fileSize/version đã khớp bản phát hành này (đừng quên commit).`);
   } else {
