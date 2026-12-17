@@ -163,7 +163,6 @@ async function main() {
   // fileName/files come from the archive itself (central directory, no
   // decompression): the product page preview then lists the real members and
   // never has to open the file in R2 to answer "what is inside".
-  const fileName = path.basename(filePath);
   const files = zipEntries(filePath);
   const patch = { file_key: key, file_size: stat.size, status: "active", version, file_name: fileName, files, updated_at: new Date().toISOString() };
   const [updated] = await supabase(`products?id=eq.${encodeURIComponent(product.id)}`, {
