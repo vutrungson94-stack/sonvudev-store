@@ -90,8 +90,9 @@ export async function measureArtifactBytes(root) {
  *   shell           measured 2976 KiB (all of public/+src/+assets that is
  *                   not a product cover or blog media) -> 3100
  *   og covers       measured avg 49.2 KiB/file -> 60
- *   square covers   measured avg 73.9 KiB/file -> 85 (paid products only —
- *                   the generator skips free ones, see make-product-images)
+ *   square covers   measured avg 73.9 KiB/file -> 85 (every product since
+ *                   owner decision 2026-12-17; the generator used to skip
+ *                   free ones, see make-product-images)
  *   blog media      pooled 1778 KiB / 9 posts ≈ 198 KiB/post -> 230
  * The total replaces a hand-raised ceiling (5000 -> 5250 -> 5450 -> 5750 ->
  * 5850 across 2026-12-07..09, each raise a recorded re-baseline): the budget
@@ -109,8 +110,8 @@ export const SHIPPED_BUDGET_FORMULA = Object.freeze({
 
 /**
  * Compute the shipped-assets budget from the catalogue inventory:
- * shell + (products + shop-wide og.png) og covers + paid square covers +
- * blog media per post. Throws when the catalogue cannot be read — a budget
+ * shell + (products + shop-wide og.png) og covers + square covers (every
+ * product) + blog media per post. Throws when the catalogue cannot be read — a budget
  * computed from invented counts would be the self-certifying metric this
  * repo forbids.
  *
@@ -120,6 +121,10 @@ export async function computeShippedBudgetKB(root) {
   const products = JSON.parse(await readFile(path.join(root, 'data', 'products.json'), 'utf8'));
   if (!Array.isArray(products)) throw new Error('[budget] data/products.json is not a product array');
   const paidCount = products.filter((p) => Number(p.price) > 0 && p.free !== true).length;
+  // Square covers are generated for every product (owner decision
+  // 2026-12-17), so the allowance follows the whole catalogue, not the
+  // paid subset the GMC feed filters to.
+  const squareCount = products.length;
   let blogPosts = 0;
   try {
     blogPosts = (await readdir(path.join(root, 'src', 'blog-posts'))).filter((f) => f.endsWith('.json')).length;
@@ -129,12 +134,12 @@ export async function computeShippedBudgetKB(root) {
   const parts = {
     shellKB: SHIPPED_BUDGET_FORMULA.shellKB,
     ogKB: (products.length + 1) * SHIPPED_BUDGET_FORMULA.ogCoverKB,
-    squareKB: paidCount * SHIPPED_BUDGET_FORMULA.squareCoverKB,
+    squareKB: squareCount * SHIPPED_BUDGET_FORMULA.squareCoverKB,
     blogMediaKB: blogPosts * SHIPPED_BUDGET_FORMULA.blogMediaPerPostKB,
   };
   return {
     totalKB: Object.values(parts).reduce((sum, v) => sum + v, 0),
-    counts: { products: products.length, paid: paidCount, ogCovers: products.length + 1, blogPosts },
+    counts: { products: products.length, paid: paidCount, squares: squareCount, ogCovers: products.length + 1, blogPosts },
     allowances: { ...SHIPPED_BUDGET_FORMULA },
     parts,
   };

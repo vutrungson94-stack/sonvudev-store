@@ -650,7 +650,7 @@ const productCovers = () => {
 
 /**
  * The square 1200x1200 covers (public/img/products/<slug>.png) the same
- * generator writes for paid products, read once for the same reason as
+ * generator writes for every product, read once for the same reason as
  * productCovers above. Merchant Center's quality score only counts an image
  * as high resolution above the 1200x630 share card, and from 2027-01-31
  * Google requires every product image to be at least 500x500 — the square
@@ -691,8 +691,9 @@ const productImage = (product) => {
  * 1200x1200 cover is main (the high-resolution image the quality score
  * counts, and the size Google requires from 2027-01-31) and the wide /og/
  * cover is additional, so every paid item carries two different images
- * instead of one. Free products have no square (generator skips them), so
- * they keep the single cover they had.
+ * instead of one. Every product carries a square since owner decision
+ * 2026-12-17 (free ones included); the feed itself still lists paid items
+ * only, so a free square serves the product page and its JSON-LD, not GMC.
  */
 const productFeedImages = (product) => {
   const slug = String(product.slug || "").trim();

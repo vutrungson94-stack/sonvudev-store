@@ -19,15 +19,16 @@
 // admin panel gets a cover without editing this script. The seed file is the
 // fallback for an offline machine and for CI, where the shop is not reachable.
 //
-// Paid products ALSO get a square 1200x1200 cover in public/img/products/.
+// Every product ALSO gets a square 1200x1200 cover in public/img/products/.
 // Merchant Center's quality score awards "high resolution image" only above
 // the 1200x630 share card (0.76 MP, 630px short side), and from 2027-01-31
 // Google requires every product image to be at least 500x500. The square is
 // drawn at native resolution by the same drawCard (not an upscale of /og/),
 // and renderMerchantFeed uses it as image_link with the /og/ cover as
-// additional_image_link. Free products get no square: they are excluded from
-// the GMC feed (price must be > 0), so a square file would be shipped bytes
-// nothing reads.
+// additional_image_link. Owner decision 2026-12-17: free products get a
+// square too, so their product pages and JSON-LD carry the same hi-res image
+// pair as paid ones; the GMC feed itself still lists paid items only
+// (price must be > 0), so a free square never enters the feed.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -216,14 +217,13 @@ for (const product of products) {
   await savePng(drawCard(product), path.join(outDir, `${slug}.png`));
   written += 1;
   console.log(`[cover] public/og/${slug}.png`);
-  // Square hi-res cover for Merchant Center — paid products only, matching
-  // renderMerchantFeed's filter (positive price; free products never enter
-  // the GMC feed, so their square would be shipped bytes nothing reads).
-  if (Number(product.price) > 0) {
-    await savePng(drawCard(product, 1200, 1200), path.join(squareDir, `${slug}.png`));
-    squares += 1;
-    console.log(`[square] public/img/products/${slug}.png`);
-  }
+  // Square hi-res cover for every product (owner decision 2026-12-17): the
+  // GMC feed uses it as image_link for paid items (its positive-price filter
+  // is unchanged), and product pages/JSON-LD pick it up by file existence,
+  // so free products carry the same hi-res pair.
+  await savePng(drawCard(product, 1200, 1200), path.join(squareDir, `${slug}.png`));
+  squares += 1;
+  console.log(`[square] public/img/products/${slug}.png`);
 }
 
 console.log(`Wrote ${written} product cover(s) at ${W}x${H} and ${squares} square cover(s) at 1200x1200.`);

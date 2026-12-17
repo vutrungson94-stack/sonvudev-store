@@ -34,7 +34,7 @@ const result = checkArtifactBudget(measured, budget);
 console.log(
   `[artifact] shipped budget formula: shell ${shippedFormula.parts.shellKB}`
   + ` + og ${shippedFormula.counts.ogCovers}×${shippedFormula.allowances.ogCoverKB}`
-  + ` + square ${shippedFormula.counts.paid}×${shippedFormula.allowances.squareCoverKB}`
+  + ` + square ${shippedFormula.counts.squares}×${shippedFormula.allowances.squareCoverKB}`
   + ` + blog ${shippedFormula.counts.blogPosts}×${shippedFormula.allowances.blogMediaPerPostKB}`
   + ` = ${shippedFormula.totalKB} KiB (${shippedFormula.counts.products} products, ${shippedFormula.counts.paid} paid)`,
 );
