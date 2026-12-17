@@ -391,7 +391,7 @@
     ],
     "requirements": "Windows 10/11, Microsoft Excel đã cài. Không cần quyền Administrator. Phải thoát hoàn toàn Excel trước khi chạy.",
     "status": "active",
-    "fileKey": "products/excel-trusted-locations-setup/4.5/1797483997652-trusted_locations_excel_v4.5.zip",
+    "fileKey": "products/excel-trusted-locations-setup/4.5/1797485111251-trusted_locations_excel_v4.5.zip",
     "featured": false,
     "nameEn": "Excel Trusted Locations Setup",
     "shortDescriptionEn": "Excel blocking macros in .xlsm files? Adds the folders you pick to Trusted Locations, with dry-run preview, undo, audit log, and live trusted-locations list. No hardcoded branding, cross-platform launchers, no admin rights needed.",
