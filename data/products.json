@@ -525,5 +525,61 @@
     "seoDescriptionEn": "SolidWorks save as file automation: a VBA macro opens every file in a folder and saves it as STEP, PDF or DWG, forces lightweight assemblies to load resolved, verifies each output and reports failures per file.",
     "disclaimer": "SonVuDev là nhà phát triển độc lập. Sản phẩm không liên kết với, không được bảo trợ, tài trợ hoặc xác nhận bởi Dassault Systèmes. SOLIDWORKS là nhãn hiệu của Dassault Systèmes hoặc các chi nhánh của hãng tại Hoa Kỳ và các quốc gia khác.",
     "fileSize": 163263
+  },
+  {
+    "id": "660848f4-28c6-45d3-a3f9-09874d03f27a",
+    "slug": "count-part-from-assembly",
+    "name": "Count Part From Assembly for SolidWorks",
+    "shortDescription": "Macro VBA (.swp) cho SOLIDWORKS trên Windows x64: đếm số lần xuất hiện và số file duy nhất của từng linh kiện trong assembly, cây sub-assembly mở rộng từng dòng, xuất CSV để lên đơn vật tư.",
+    "description": "Count Part From Assembly là macro VBA (.swp) chạy trong SOLIDWORKS trên Windows, đếm linh kiện của một assembly chỉ trong một lần bấm thay vì dò tay trên cây FeatureManager.\n\nHai panel độc lập: chi tiết trực tiếp (TOP-LEVEL PARTS) và cây sub-assembly mở rộng được từng dòng. Ba chế độ đếm — chỉ chi tiết, chỉ cụm lắp, hoặc cả hai — và tùy chọn tính cả thành phần bị nén. Mỗi dòng gom theo file: cột Qty là số lần xuất hiện, kèm nhãn Virtual cho linh kiện ảo. Dòng tổng kết ghi số lần xuất hiện, số file duy nhất và tổng số mục đếm.\n\nTrong panel sub-assembly: bấm mũi tên ►/▼ để mở/thu, bấm chữ để chọn dòng; chọn nhiều dòng bằng Ctrl+click hoặc kéo chuột rồi Expand selected / Collapse selected áp cho tất cả các dòng đang chọn, hoặc Expand all / Collapse all cho toàn bộ. Chương trình đếm assembly đang active; muốn chỉ định file khác thì gõ đường dẫn hoặc bấm Browse.\n\nKết quả xuất ra CSV (<tên assembly>_CountPart.csv) để đưa thẳng vào Excel khi lên đơn vật tư.",
+    "category": "Công cụ",
+    "platform": "Windows (SOLIDWORKS x64)",
+    "version": "1.0.0",
+    "price": 249000,
+    "priceUsd": 9.58,
+    "currency": "VND",
+    "badge": "",
+    "features": [
+      "Đếm số lần xuất hiện và số file duy nhất của từng linh kiện trong assembly",
+      "Hai panel: chi tiết trực tiếp và cây sub-assembly mở rộng từng dòng",
+      "Ba chế độ đếm: Parts only, Sub-assemblies only, Both",
+      "Tùy chọn tính cả thành phần bị nén (Include suppressed)",
+      "Bấm mũi tên ►/▼ để mở/thu cụm, bấm chữ chỉ để chọn dòng",
+      "Expand/Collapse selected áp cho mọi dòng đang chọn; Expand all / Collapse all cho toàn bộ",
+      "Chọn dòng bằng chuột, Ctrl+click hoặc kéo chuột như ListBox",
+      "Xuất kết quả ra CSV để lên đơn vật tư trong Excel",
+      "Đếm đúng assembly đang active khi mở nhiều assembly cùng lúc"
+    ],
+    "requirements": "Windows 10/11 64-bit và SOLIDWORKS x64. Macro là file .swp chạy trực tiếp trong SolidWorks; giữ đường dẫn ngắn (giới hạn 260 ký tự của Windows) và không mở/đóng file trong lúc macro đang đếm.",
+    "status": "active",
+    "fileKey": "products/count-part-from-assembly/1.0.0/1797506416758-CountPart-Assembly-SolidWorks-x64.zip",
+    "featured": false,
+    "nameEn": "Count Part From Assembly for SolidWorks",
+    "shortDescriptionEn": "A VBA macro (.swp) for SolidWorks on Windows x64: counts occurrences and unique files per part in an assembly, expandable sub-assembly tree, CSV export for material lists.",
+    "descriptionEn": "Count Part From Assembly is a VBA macro (.swp) running inside SOLIDWORKS on Windows that counts the parts of an assembly in one click instead of walking the FeatureManager tree by hand.\n\nTwo independent panels: direct parts (TOP-LEVEL PARTS) and a sub-assembly tree expandable row by row. Three counting modes — parts only, sub-assemblies only, or both — plus an option to include suppressed components. Every row is grouped by file: Qty is the occurrence count, with a Virtual flag for virtual components. The summary line lists occurrences, unique files and the total item count.\n\nIn the sub-assembly panel: click the ►/▼ arrow to expand/collapse, click the text to select a row; select several rows with Ctrl+click or a drag, then Expand selected / Collapse selected covers every selected row, or Expand all / Collapse all for everything. The program counts the active assembly; type a path or use Browse to pick another one.\n\nThe result exports to CSV (<assembly name>_CountPart.csv), ready for Excel when you build the material list.",
+    "requirementsEn": "Windows 10/11 64-bit and SOLIDWORKS x64. The macro is a .swp file running directly inside SolidWorks; keep paths short (the Windows 260-character limit) and do not open or close files while the macro is counting.",
+    "featuresEn": [
+      "Counts occurrences and unique files per part in an assembly",
+      "Two panels: direct parts and a sub-assembly tree expandable row by row",
+      "Three counting modes: Parts only, Sub-assemblies only, Both",
+      "Option to include suppressed components",
+      "Click the ►/▼ arrow to expand/collapse a group, click the text to only select the row",
+      "Expand/Collapse selected acts on every selected row; Expand all / Collapse all on everything",
+      "Select rows with the mouse, Ctrl+click or a drag, ListBox-style",
+      "Exports the result to CSV for Excel material lists",
+      "Counts the active assembly correctly when several assemblies are open"
+    ],
+    "seoTitle": "Count Part From Assembly — đếm linh kiện SolidWorks | SonVuDev",
+    "seoDescription": "Macro đếm linh kiện trong assembly SolidWorks: số lần xuất hiện, số file duy nhất, cây sub-assembly mở rộng, xuất CSV. Chạy trong SolidWorks.",
+    "seoTitleEn": "Count Part From Assembly — SolidWorks counting macro | SonVuDev",
+    "seoDescriptionEn": "SolidWorks assembly counting macro: occurrences and unique files per part, expandable sub-assembly tree, CSV export. Runs inside SolidWorks.",
+    "disclaimer": "SonVuDev là nhà phát triển độc lập. Sản phẩm không liên kết với, không được bảo trợ, tài trợ hoặc xác nhận bởi Dassault Systèmes. SOLIDWORKS là nhãn hiệu của Dassault Systèmes hoặc các chi nhánh của hãng tại Hoa Kỳ và các quốc gia khác.",
+    "fileSize": 435302,
+    "fileCount": 2,
+    "fileName": "CountPart-Assembly-SolidWorks-x64.zip",
+    "files": [
+      "README.txt",
+      "sld_macro_CountPart_x64_byTrungSon.swp"
+    ]
   }
 ]

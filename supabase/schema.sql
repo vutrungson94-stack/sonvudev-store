@@ -307,3 +307,9 @@ alter table public.orders enable row level security;
 
 -- Intentionally no public policies. Public product reads can be exposed later
 -- with a read-only policy; all writes and order reads stay server-side.
+
+-- Package preview facts shown on the product page (archive name + member
+-- list). Written at publish time from the release zip; the page itself never
+-- opens the zip in R2, so the preview costs no download traffic.
+alter table public.products add column if not exists file_name text;
+alter table public.products add column if not exists files jsonb not null default '[]'::jsonb;

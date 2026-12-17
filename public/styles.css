@@ -592,6 +592,24 @@ body.modal-open{overflow:hidden}
 .buy-points{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:7px}
 .buy-points li{font-size:12px;color:#4b6159;padding-left:18px;position:relative}
 .buy-points li::before{content:'✓';position:absolute;left:0;color:var(--green);font-weight:700}
+/* Goi tai: khung xem truoc mo/thu bang details/summary (khong can JS) */
+.release-preview{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.release-preview .rp-head{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;list-style:none;background:linear-gradient(180deg,var(--brand-wash),#fff);flex-wrap:wrap}
+.release-preview .rp-head::-webkit-details-marker{display:none}
+.release-preview .rp-name{display:flex;align-items:center;gap:6px;min-width:0;flex:1;color:var(--brand-deep);font-weight:700;font-size:12px}
+.release-preview .rp-name>svg{flex:none;color:var(--brand-ink)}
+.release-preview .rp-name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.release-preview .rp-size{flex:none;font-weight:600;color:#4b6159;background:var(--brand-wash);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px}
+.release-preview .rp-toggle{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:700;color:#b3402a;background:#fff4ef;border:1px solid rgba(255,118,91,.4)}
+.release-preview .rp-toggle svg{transition:transform .15s ease}
+.release-preview[open] .rp-toggle svg{transform:rotate(90deg)}
+.release-preview .rp-download{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:700;color:var(--brand-mist);background:linear-gradient(135deg,var(--brand-ink),var(--brand-deep));box-shadow:0 6px 14px rgba(18,54,46,.18)}
+.release-preview .rp-download:hover{background:linear-gradient(135deg,var(--brand),var(--brand-ink))}
+.release-preview .rp-files{list-style:none;margin:0;padding:6px 10px 8px;display:grid;gap:1px}
+.release-preview .rp-files li{display:flex;align-items:center;gap:7px;padding:5px 4px;font-size:12px;color:#33544a;border-top:1px dashed rgba(18,54,46,.08)}
+.release-preview .rp-files li:first-child{border-top:0}
+.release-preview .rp-files svg{flex:none;color:var(--brand-ink)}
+@media(max-width:520px){.release-preview .rp-toggle span{display:none}}
 .detail-block{margin:0 0 44px}
 .detail-block h2{font:600 22px 'Space Grotesk','Space Grotesk Fallback';letter-spacing:-.02em;margin:0 0 18px}
 .detail-block.disclaimer{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 20px;border-left:4px solid var(--green)}

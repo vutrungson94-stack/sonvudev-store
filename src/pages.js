@@ -3198,6 +3198,53 @@ export const localised = (value, map, fallback = "") => {
  * time — the two things a price must never depend on. Conversion now happens
  * only at checkout, where the buyer sees the exact charge before confirming.
  */
+// Package preview labels, one short table per locale (the same inline-map
+// pattern COUNT_WORD uses). The preview never opens the release zip: the file
+// list, count and size are catalogue facts written at publish time, so
+// expanding it costs no R2 traffic.
+const PREVIEW_COPY = {
+  vi: { toggle: "Mở rộng/Thu gọn", files: "Số file trong gói", size: "Dung lượng", format: "Định dạng" },
+  en: { toggle: "Expand/collapse", files: "Files in the package", size: "Size", format: "Format" },
+  de: { toggle: "Ein-/Ausklappen", files: "Dateien im Paket", size: "Größe", format: "Format" },
+  es: { toggle: "Expandir/contraer", files: "Archivos en el paquete", size: "Tamaño", format: "Formato" },
+  fr: { toggle: "Développer/réduire", files: "Fichiers dans le paquet", size: "Taille", format: "Format" },
+  ja: { toggle: "展開/折りたたみ", files: "パッケージ内のファイル数", size: "サイズ", format: "形式" },
+  ko: { toggle: "펼치기/접기", files: "패키지 내 파일 수", size: "크기", format: "형식" },
+  "zh-CN": { toggle: "展开/折叠", files: "包内文件数", size: "大小", format: "格式" },
+};
+// Inline SVG icons so the widget costs no image request and inherits color.
+const RP_ICON = {
+  zip: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg>',
+  caret: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+  download: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M5 20h14"/></svg>',
+  file: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>',
+};
+const renderReleasePreview = (product, lang, buyHref, buyLabel) => {
+  const t = PREVIEW_COPY[lang] || PREVIEW_COPY.en;
+  const size = product.fileSize || product.file_size;
+  const count = Number(product.fileCount || product.file_count || 0);
+  const archive = String(product.fileName
+    || String(product.fileKey || product.file_key || '').split('/').pop()
+    || product.slug + '.zip');
+  const members = Array.isArray(product.files) ? product.files.filter(Boolean) : [];
+  const rows = members.map((member) => `<li>${RP_ICON.file}<span>${esc(member)}</span></li>`);
+  if (!members.length) {
+    if (count > 0) rows.push(`<li>${RP_ICON.file}<span>${esc(t.files)}: ${count}</span></li>`);
+    if (size) rows.push(`<li>${RP_ICON.zip}<span>${esc(t.size)}: ${esc(formatBytes(size))}</span></li>`);
+    rows.push(`<li>${RP_ICON.zip}<span>${esc(t.format)}: ZIP</span></li>`);
+  }
+  // Native details/summary: expands on click, collapses on the second click,
+  // works with no JavaScript. The download action is the same CTA as the
+  // page's own - never a path around payment for a paid product.
+  return `<details class="release-preview">
+<summary class="rp-head">
+<span class="rp-name">${RP_ICON.zip}<span class="rp-name-text" title="${esc(archive)}">${esc(archive)}</span>${size ? `<span class="rp-size">${esc(formatBytes(size))}</span>` : ''}</span>
+<span class="rp-toggle">${RP_ICON.caret}<span>${esc(t.toggle)}</span></span>
+<a class="rp-download" href="${esc(buyHref)}" rel="nofollow">${RP_ICON.download}<span>${esc(buyLabel)}</span></a>
+</summary>
+<ul class="rp-files">${rows.join("")}</ul>
+</details>`;
+};
 export function renderProductPage(rawProduct, lang = "vi", reviews = [], related = []) {
   const product = localize(rawProduct, lang);
   const url = absolute(productUrl(product.slug, lang));
@@ -3303,6 +3350,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 ${isFreeProduct(product) ? `<p class="buy-note">${esc(freeBuyNote(lang))}</p>` : `<p class="buy-note">${esc(copy.buyNote)}</p>`}
 <a class="button button-primary button-wide buy-btn" href="${esc(buyHref)}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(buyLabel)} <span>→</span></a>
 ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang))}</li></ul>` : `<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>`}
+${renderReleasePreview(product, lang, buyHref, buyLabel)}
 </div>
 </header>
 ${renderProductGuideLink(product, lang, homePrefix)}

@@ -173,12 +173,14 @@ const JSON_TO_API_FIELDS = [
   "requirementsEn",
   "fileKey",
   "fileSize",
+  "fileName",
   "seoTitle",
   "seoDescription",
   "seoTitleEn",
   "seoDescriptionEn",
   "features",
   "featuresEn",
+  "files",
   "price",
   "status",
 ];
@@ -197,7 +199,7 @@ function toApiPayload(product) {
   for (const key of JSON_TO_API_FIELDS) {
     if (product[key] === undefined) continue;
     // Arrays (features / featuresEn) must be arrays of non-empty strings.
-    if (key === "features" || key === "featuresEn") {
+    if (key === "features" || key === "featuresEn" || key === "files") {
       const arr = Array.isArray(product[key])
         ? product[key].map((v) => String(v || "").trim()).filter(Boolean)
         : [];

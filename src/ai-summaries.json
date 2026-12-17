@@ -88,5 +88,14 @@
     "fr": "Save As Files Auto est une macro SolidWorks qui convertit en lot les dessins en PDF/DWG et les pièces et assemblages en STEP. Elle force le chargement complet des assemblages, vérifie chaque fichier de sortie sur le disque et signale les échecs fichier par fichier.",
     "ja": "Save As Files Auto は、SolidWorks のマクロで、図面を PDF/DWG に、パーツとアセンブリを STEP に一括変換します。アセンブリを完全に解決して読み込み、出力ファイルをディスク上で確認し、ファイルごとの失敗を報告します。",
     "zh-CN": "Save As Files Auto 是 SolidWorks 宏，可批量将图纸转换为 PDF/DWG、零件和装配体转换为 STEP。它强制装配体完全解析加载，验证磁盘上的每个输出文件，并逐个报告失败文件。"
-  }
+  },
+  "count-part-from-assembly": {
+      "vi": "Count Part From Assembly là macro VBA chạy trong SOLIDWORKS trên Windows để đếm linh kiện: mỗi chi tiết xuất hiện bao nhiêu lần và có bao nhiêu file duy nhất, kèm cây sub-assembly mở rộng từng dòng và xuất CSV để lên đơn vật tư.",
+      "en": "Count Part From Assembly is a VBA macro running inside SOLIDWORKS on Windows that counts parts: how many times each one occurs and how many unique files there are, with a sub-assembly tree expandable row by row and CSV export for material lists.",
+      "de": "Count Part From Assembly ist ein VBA-Makro in SOLIDWORKS unter Windows zum Zählen von Bauteilen: wie oft jedes vorkommt und wie viele eindeutige Dateien es gibt – mit zeilenweise aufklappbarem Unterbaugruppen-Baum und CSV-Export für Stücklisten.",
+      "es": "Count Part From Assembly es una macro VBA que se ejecuta en SOLIDWORKS sobre Windows para contar piezas: cuántas veces aparece cada una y cuántos archivos únicos hay, con un árbol de subensamblajes desplegable fila a fila y exportación CSV para listas de materiales.",
+      "fr": "Count Part From Assembly est une macro VBA exécutée dans SOLIDWORKS sous Windows pour compter les pièces : combien de fois chacune apparaît et combien de fichiers uniques, avec un arbre de sous-assemblages dépliable ligne par ligne et l'export CSV pour les nomenclatures.",
+      "ja": "Count Part From Assembly は Windows 上の SOLIDWORKS で動作する VBA マクロで、部品を集計します。各ファイルの出現回数とユニークなファイル数を行ごとに展開できるサブアセンブリ ツリーで表示し、部品表用に CSV 出力できます。",
+      "zh-CN": "Count Part From Assembly 是运行在 Windows 上 SOLIDWORKS 中的 VBA 宏，用于统计零件：每个文件出现多少次、有多少唯一文件，带可逐行展开的子装配体树，并可导出 CSV 用于物料清单。"
+    }
 }

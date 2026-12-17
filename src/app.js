@@ -2138,7 +2138,7 @@ app.post("/api/admin/products", admin, json, async (req, res) => {
     const item = await createProduct({
       slug, name,
       shortDescription: text(req.body.shortDescription, 180), description: text(req.body.description, 2000), category: text(req.body.category, 50) || "Khác", platform: text(req.body.platform, 50) || "Windows", version: text(req.body.version, 30) || "1.0.0", price, currency: text(req.body.currency, 8) || "VND",
-      features: Array.isArray(req.body.features) ? req.body.features.map((v) => text(v, 120)).filter(Boolean) : [], featuresEn: Array.isArray(req.body.featuresEn) ? req.body.featuresEn.map((v) => text(v, 200)).filter(Boolean) : [], shortDescriptionEn: text(req.body.shortDescriptionEn, 180), descriptionEn: text(req.body.descriptionEn, 4000), requirements: text(req.body.requirements, 240), requirementsEn: text(req.body.requirementsEn, 240), seoTitle: seoText(req.body.seoTitle, 70), seoDescription: seoText(req.body.seoDescription, 175), seoTitleEn: seoText(req.body.seoTitleEn, 70), seoDescriptionEn: seoText(req.body.seoDescriptionEn, 175), status: text(req.body.fileKey, 500) ? (req.body.status === "draft" ? "draft" : "active") : "draft", fileKey: text(req.body.fileKey, 500), badge: text(req.body.badge, 40) || null,
+      features: Array.isArray(req.body.features) ? req.body.features.map((v) => text(v, 120)).filter(Boolean) : [], featuresEn: Array.isArray(req.body.featuresEn) ? req.body.featuresEn.map((v) => text(v, 200)).filter(Boolean) : [], shortDescriptionEn: text(req.body.shortDescriptionEn, 180), descriptionEn: text(req.body.descriptionEn, 4000), requirements: text(req.body.requirements, 240), requirementsEn: text(req.body.requirementsEn, 240), seoTitle: seoText(req.body.seoTitle, 70), seoDescription: seoText(req.body.seoDescription, 175), seoTitleEn: seoText(req.body.seoTitleEn, 70), seoDescriptionEn: seoText(req.body.seoDescriptionEn, 175), status: text(req.body.fileKey, 500) ? (req.body.status === "draft" ? "draft" : "active") : "draft", fileKey: text(req.body.fileKey, 500), fileName: text(req.body.fileName, 200), files: Array.isArray(req.body.files) ? req.body.files.map((v) => text(v, 200)).filter(Boolean) : [], badge: text(req.body.badge, 40) || null,
     });
     // Publishing a product is the one event a crawler cannot guess at: the
     // sitemap is only re-read on its own schedule, so without this a new page
@@ -2174,14 +2174,14 @@ app.patch("/api/admin/products/:id", admin, json, async (req, res) => {
     const caps = {
       name: 120, slug: 80, shortDescription: 180, description: 2000, shortDescriptionEn: 180,
       descriptionEn: 4000, category: 50, platform: 50, version: 30, currency: 8,
-      badge: 40, requirements: 240, requirementsEn: 240, fileKey: 500, fileSize: 20,
+      badge: 40, requirements: 240, requirementsEn: 240, fileKey: 500, fileSize: 20, fileName: 200,
       seoTitle: 70, seoDescription: 175, seoTitleEn: 70, seoDescriptionEn: 175,
     };
     const patch = {};
     for (const [field, cap] of Object.entries(caps)) {
       if (req.body[field] !== undefined) patch[field] = SEO_FIELDS.has(field) ? seoText(req.body[field], cap) : text(req.body[field], cap);
     }
-    for (const field of ["features", "featuresEn"]) {
+    for (const field of ["features", "featuresEn", "files"]) {
       if (req.body[field] !== undefined) {
         patch[field] = Array.isArray(req.body[field])
           ? req.body[field].map((v) => text(v, field === "features" ? 120 : 200)).filter(Boolean) : [];
