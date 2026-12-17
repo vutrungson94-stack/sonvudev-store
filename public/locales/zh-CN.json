@@ -522,11 +522,7 @@
   "product.copy.ramcleaner-business.name": "RAMCleaner 企业版",
   "product.copy.ramcleaner-business.requirements": "Windows 10/11 (x64)、Linux (glibc 2.31+)、macOS 10.15+ |需要管理员/root 权限才能使用激进模式",
   "product.copy.ramcleaner-business.shortDescription": "企业级内存清理——10 台设备、集中部署、优先支持。",
-  "product.copy.ramcleaner-earlybird.description": "RAMCleaner Personal 完整功能、终身更新，支持 Windows 10/11 (x64)、Linux (glibc 2.31+) 和 macOS 10.15+。",
-  "product.copy.ramcleaner-earlybird.features": "RAMCleaner Personal 完整功能、终身更新、支持 Windows 10/11 (x64)、Linux (glibc 2.31+)、macOS 10.15+",
   "product.copy.ramcleaner-earlybird.name": "RAMCleaner 早鸟版",
-  "product.copy.ramcleaner-earlybird.requirements": "Windows 10/11 (x64)、Linux (glibc 2.31+)、macOS 10.15+ |需要管理员/root 才能使用激进模式",
-  "product.copy.ramcleaner-earlybird.shortDescription": "RAMCleaner Personal – 完整功能、终身更新、跨平台支持。",
   "product.copy.ramcleaner-personal.description": "RAMCleaner Personal 可释放待机/修改过的 RAM、压缩内存并清理临时文件，以实现更流畅的游戏和繁重的工作负载。便携式运行 - 无需安装，基本模式无需管理员权限。支持 Windows 10/11 (x64)。",
   "product.copy.ramcleaner-personal.features": [
     "自动清理待机/已修改/列表内存",
@@ -535,7 +531,8 @@
     "游戏与虚拟机运行更流畅",
     "终身免费更新",
     "越南语/英语界面",
-    "便携单文件 exe，无需安装"
+    "便携单文件 exe，无需安装",
+    "激进模式（清空修改页列表）"
   ],
   "product.copy.ramcleaner-personal.name": "RAMCleaner 个人版",
   "product.copy.ramcleaner-personal.requirements": "Windows 10/11 (x64)、Linux (glibc 2.31+)、macOS 10.15+ |需要管理员/root 才能使用激进模式",

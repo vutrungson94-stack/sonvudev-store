@@ -522,11 +522,7 @@
   "product.copy.ramcleaner-business.name": "RAMCleaner-Geschäft",
   "product.copy.ramcleaner-business.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Benötigt Administrator-/Root-Berechtigungen für den aggressiven Modus",
   "product.copy.ramcleaner-business.shortDescription": "Speicherbereinigung für Unternehmen – 10 Geräte, zentralisierte Bereitstellung, vorrangiger Support.",
-  "product.copy.ramcleaner-earlybird.description": "RAMCleaner Personal mit allen Funktionen, lebenslangen Updates und Unterstützung für Windows 10/11 (x64), Linux (glibc 2.31+) und macOS 10.15+.",
-  "product.copy.ramcleaner-earlybird.features": "Alle RAMCleaner Personal-Funktionen, lebenslange Updates, Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+",
   "product.copy.ramcleaner-earlybird.name": "RAMCleaner Early Bird",
-  "product.copy.ramcleaner-earlybird.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Für den aggressiven Modus ist Admin/Root erforderlich",
-  "product.copy.ramcleaner-earlybird.shortDescription": "RAMCleaner Personal – alle Funktionen, lebenslange Updates, plattformübergreifend.",
   "product.copy.ramcleaner-personal.description": "RAMCleaner Personal gibt Standby-/modifizierten RAM frei, komprimiert Speicher und bereinigt temporäre Dateien für flüssigeres Spielen und hohe Arbeitslasten. Läuft portabel – keine Installation, keine Administratorrechte für den Basismodus erforderlich. Unterstützt Windows 10/11 (x64).",
   "product.copy.ramcleaner-personal.features": [
     "Automatische Bereinigung des Standby-/Geänderten-/Listenspeichers",
@@ -535,7 +531,8 @@
     "Reibungslosere Spiele- und VM-Leistung",
     "Lebenslange kostenlose Updates",
     "Vietnamesisch/Englisch-Schnittstelle",
-    "Tragbare Einzelexe – keine Installation"
+    "Tragbare Einzelexe – keine Installation",
+    "Aggressiver Modus (Modified Page List leeren)"
   ],
   "product.copy.ramcleaner-personal.name": "RAMCleaner Personal",
   "product.copy.ramcleaner-personal.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Für den aggressiven Modus ist Admin/Root erforderlich",

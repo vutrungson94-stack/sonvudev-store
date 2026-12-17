@@ -522,11 +522,7 @@
   "product.copy.ramcleaner-business.name": "RAMCleaner ビジネス",
   "product.copy.ramcleaner-business.requirements": "Windows 10/11 （ x 64 ）、Linux （ glibc 2.31以降）、macOS 10.15以降|アグレッシブモードには管理者/ルートが必要です",
   "product.copy.ramcleaner-business.shortDescription": "企業向けメモリクリーナー — 10 台、一括展開、優先サポート。",
-  "product.copy.ramcleaner-earlybird.description": "RAMCleaner Personal の全機能、生涯アップデート、Windows 10/11 (x64)、Linux (glibc 2.31+)、macOS 10.15+ に対応。",
-  "product.copy.ramcleaner-earlybird.features": "RAMCleaner Personal の全機能、生涯アップデート、Windows 10/11 (x64)、Linux (glibc 2.31+)、macOS 10.15+ 対応",
   "product.copy.ramcleaner-earlybird.name": "RAMCleaner アーリーバード",
-  "product.copy.ramcleaner-earlybird.requirements": "Windows 10/11 （ x 64 ）、Linux （ glibc 2.31以降）、macOS 10.15以降|アグレッシブモードには管理者/ルートが必要です",
-  "product.copy.ramcleaner-earlybird.shortDescription": "RAMCleaner Personal – 全機能、生涯アップデート、クロスプラットフォーム対応。",
   "product.copy.ramcleaner-personal.description": "RAMCleaner Personalは、スタンバイ/変更されたRAMを解放し、メモリを圧縮し、一時ファイルをクリーンアップして、よりスムーズなゲームと重いワークロードを実現します。ポータブルで実行-基本モードにはインストールや管理者権限は必要ありません。Windows 10/11 （ x 64 ）に対応しています。",
   "product.copy.ramcleaner-personal.features": [
     "スタンバイ/修正/リストメモリの自動クリーンアップ",
@@ -535,7 +531,8 @@
     "ゲームや仮想マシンの動作が滑らかに",
     "生涯無料アップデート",
     "ベトナム語/英語インターフェース",
-    "インストール不要のポータブル単体 exe"
+    "インストール不要のポータブル単体 exe",
+    "アグレッシブモード（変更済みページリストのフラッシュ）"
   ],
   "product.copy.ramcleaner-personal.name": "RAMCleaner パーソナル",
   "product.copy.ramcleaner-personal.requirements": "Windows 10/11 （ x 64 ）、Linux （ glibc 2.31以降）、macOS 10.15以降|アグレッシブモードには管理者/ルートが必要です",

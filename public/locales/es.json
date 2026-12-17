@@ -522,11 +522,7 @@
   "product.copy.ramcleaner-business.name": "RAMCleaner Negocio",
   "product.copy.ramcleaner-business.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Necesita permisos de administrador/root para el modo agresivo",
   "product.copy.ramcleaner-business.shortDescription": "Limpiador de memoria empresarial: 10 dispositivos, implementación centralizada, soporte prioritario.",
-  "product.copy.ramcleaner-earlybird.description": "RAMCleaner Personal con todas las funciones, actualizaciones de por vida y soporte para Windows 10/11 (x64), Linux (glibc 2.31+) y macOS 10.15+.",
-  "product.copy.ramcleaner-earlybird.features": "Todas las funciones de RAMCleaner Personal, actualizaciones de por vida, Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+",
   "product.copy.ramcleaner-earlybird.name": "RAMCleaner reserva anticipada",
-  "product.copy.ramcleaner-earlybird.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Necesita administrador/root para el modo agresivo",
-  "product.copy.ramcleaner-earlybird.shortDescription": "RAMCleaner Personal – todas las funciones, actualizaciones de por vida, multiplataforma.",
   "product.copy.ramcleaner-personal.description": "RAMCleaner Personal libera RAM en espera/modificada, comprime la memoria y limpia archivos temporales para juegos más fluidos y cargas de trabajo pesadas. Se ejecuta de forma portátil: no se necesitan instalaciones ni derechos de administrador para el modo básico. Compatible con Windows 10/11 (x64).",
   "product.copy.ramcleaner-personal.features": [
     "Limpieza automática de memoria en espera/modificada/de lista",
@@ -535,7 +531,8 @@
     "Rendimiento de juegos y VM más fluido",
     "Actualizaciones gratuitas de por vida",
     "Interfaz vietnamita/inglés",
-    "exe único portátil: sin instalación"
+    "exe único portátil: sin instalación",
+    "Modo agresivo (vaciar la lista de páginas modificadas)"
   ],
   "product.copy.ramcleaner-personal.name": "Limpiador de RAM personal",
   "product.copy.ramcleaner-personal.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Necesita administrador/root para el modo agresivo",

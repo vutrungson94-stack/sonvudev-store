@@ -522,11 +522,7 @@
   "product.copy.ramcleaner-business.name": "Entreprise RAMCleaner",
   "product.copy.ramcleaner-business.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Nécessite des autorisations administrateur/root pour le mode agressif",
   "product.copy.ramcleaner-business.shortDescription": "Nettoyeur de mémoire d'entreprise - 10 appareils, déploiement centralisé, support prioritaire.",
-  "product.copy.ramcleaner-earlybird.description": "RAMCleaner Personal avec toutes les fonctionnalités, mises à jour à vie et prise en charge de Windows 10/11 (x64), Linux (glibc 2.31+) et macOS 10.15+.",
-  "product.copy.ramcleaner-earlybird.features": "Toutes les fonctionnalités de RAMCleaner Personal, mises à jour à vie, Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+",
   "product.copy.ramcleaner-earlybird.name": "RAMCleaner pour les lève-tôt",
-  "product.copy.ramcleaner-earlybird.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Besoin d'administrateur/root pour le mode agressif",
-  "product.copy.ramcleaner-earlybird.shortDescription": "RAMCleaner Personal – toutes les fonctionnalités, mises à jour à vie, multiplateforme.",
   "product.copy.ramcleaner-personal.description": "RAMCleaner Personal libère la RAM de veille/modifiée, compresse la mémoire et nettoie les fichiers temporaires pour des jeux plus fluides et des charges de travail lourdes. Fonctionne de manière portable - aucune installation, aucun droit d'administrateur requis pour le mode de base. Prend en charge Windows 10/11 (x64).",
   "product.copy.ramcleaner-personal.features": [
     "Nettoyage automatique de la mémoire en veille/modifiée/liste",
@@ -535,7 +531,8 @@
     "Des performances de jeu et de VM plus fluides",
     "Mises à jour gratuites à vie",
     "Interface vietnamien/anglais",
-    "Exe unique portable - pas d'installation"
+    "Exe unique portable - pas d'installation",
+    "Mode agressif (vider la liste des pages modifiées)"
   ],
   "product.copy.ramcleaner-personal.name": "RAMCleaner Personnel",
   "product.copy.ramcleaner-personal.requirements": "Windows 10/11 (x64), Linux (glibc 2.31+), macOS 10.15+ | Besoin d'administrateur/root pour le mode agressif",
