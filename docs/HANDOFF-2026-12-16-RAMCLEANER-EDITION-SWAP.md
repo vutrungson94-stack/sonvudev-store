@@ -1,6 +1,6 @@
 # Bàn giao — 2026-12-16 — Đảo ma trận edition RAMCleaner + giá mới
 
-> Trạng thái: **ĐÃ HOÀN THÀNH ngày 17/12** (RAMCleaner 2.1.0 build + publish, store cập nhật, deploy). Còn lại: chụp lại 4 ảnh blog (RCP1, RCP3, RCE1, RCE2) từ bản 2.1.0 khi chủ shop sẵn sàng.
+> Trạng thái: **ĐÃ HOÀN THÀNH ngày 17/12** (RAMCleaner 2.1.0 build + publish, store cập nhật, deploy; đủ 9 ảnh blog 2.1.0 đã áp lên 3 blog và kiểm chứng trên apex — commit `cc0a6c8c`, chi tiết ở `docs/CHANGE-PLAN-2026-12-17-RAMCLEANER-BLOG-IMAGES-V210.md`).
 > Quyết định của chủ shop (16/12): đảo tính năng Early Bird ↔ Personal; giá theo hướng kéo khách mới.
 
 ## Quyết định đã chốt
