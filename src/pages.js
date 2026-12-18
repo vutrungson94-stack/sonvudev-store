@@ -3213,14 +3213,14 @@ export const localised = (value, map, fallback = "") => {
 // list, count and size are catalogue facts written at publish time, so
 // expanding it costs no R2 traffic.
 const PREVIEW_COPY = {
-  vi: { toggle: "Mở rộng/Thu gọn", files: "Số file trong gói", size: "Dung lượng", format: "Định dạng" },
-  en: { toggle: "Expand/collapse", files: "Files in the package", size: "Size", format: "Format" },
-  de: { toggle: "Ein-/Ausklappen", files: "Dateien im Paket", size: "Größe", format: "Format" },
-  es: { toggle: "Expandir/contraer", files: "Archivos en el paquete", size: "Tamaño", format: "Formato" },
-  fr: { toggle: "Développer/réduire", files: "Fichiers dans le paquet", size: "Taille", format: "Format" },
-  ja: { toggle: "展開/折りたたみ", files: "パッケージ内のファイル数", size: "サイズ", format: "形式" },
-  ko: { toggle: "펼치기/접기", files: "패키지 내 파일 수", size: "크기", format: "형식" },
-  "zh-CN": { toggle: "展开/折叠", files: "包内文件数", size: "大小", format: "格式" },
+  vi: { expand: "Mở rộng", collapse: "Thu gọn", files: "Số file trong gói", size: "Dung lượng", format: "Định dạng" },
+  en: { expand: "Expand", collapse: "Collapse", files: "Files in the package", size: "Size", format: "Format" },
+  de: { expand: "Ausklappen", collapse: "Einklappen", files: "Dateien im Paket", size: "Größe", format: "Format" },
+  es: { expand: "Expandir", collapse: "Contraer", files: "Archivos en el paquete", size: "Tamaño", format: "Formato" },
+  fr: { expand: "Développer", collapse: "Réduire", files: "Fichiers dans le paquet", size: "Taille", format: "Format" },
+  ja: { expand: "展開", collapse: "折りたたむ", files: "パッケージ内のファイル数", size: "サイズ", format: "形式" },
+  ko: { expand: "펼치기", collapse: "접기", files: "패키지 내 파일 수", size: "크기", format: "형식" },
+  "zh-CN": { expand: "展开", collapse: "折叠", files: "包内文件数", size: "大小", format: "格式" },
 };
 // Inline SVG icons so the widget costs no image request and inherits color.
 const RP_ICON = {
@@ -3250,7 +3250,7 @@ const renderReleasePreview = (product, lang, buyHref, buyLabel) => {
   return `<details class="release-preview">
 <summary class="rp-head">
 <span class="rp-name">${RP_ICON.zip}<span class="rp-name-text" title="${esc(archive)}">${esc(archive)}</span>${size ? `<span class="rp-size">${esc(formatBytes(size))}</span>` : ''}</span>
-<span class="rp-toggle">${RP_ICON.caret}<span>${esc(t.toggle)}</span></span>
+<span class="rp-toggle">${RP_ICON.caret}<span class="rp-toggle-expand">${esc(t.expand)}</span><span class="rp-toggle-collapse">${esc(t.collapse)}</span></span>
 <a class="rp-download" href="${esc(buyHref)}" rel="nofollow">${RP_ICON.download}<span>${esc(buyLabel)}</span></a>
 </summary>
 <ul class="rp-files">${rows.join("")}</ul>

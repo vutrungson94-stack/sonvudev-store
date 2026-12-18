@@ -191,8 +191,14 @@ test('/free?product=<slug> hiện bảng chi tiết gói tải cho sản phẩm 
 
   const en = await get('/en/free?product=mousewheel-vba');
   const enWidget = en.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';
-  assert.ok(widget.includes('Mở rộng/Thu gọn'), 'nhãn tiếng Việt của khung');
-  assert.ok(enWidget.includes('Expand/collapse'), 'nhãn khung phải theo ngôn ngữ của trang');
+  assert.match(widget, /<span class="rp-toggle-expand">Mở rộng<\/span>/, 'khi đang thu gọn nút phải ghi Mở rộng');
+  assert.match(widget, /<span class="rp-toggle-collapse">Thu gọn<\/span>/, 'khi đang mở rộng nút phải ghi Thu gọn');
+  assert.match(enWidget, /<span class="rp-toggle-expand">Expand<\/span><span class="rp-toggle-collapse">Collapse<\/span>/, 'nhãn khung phải theo ngôn ngữ của trang');
+  const css = await fs.readFile(path.join(process.cwd(), 'public', 'styles.css'), 'utf8');
+  assert.match(css, /\.release-preview \.rp-toggle-collapse\{display:none\}/, 'CSS ẩn nhãn Thu gọn khi details đang thu gọn');
+  assert.match(css, /\.release-preview\[open\] \.rp-toggle-expand\{display:none\}/, 'CSS ẩn nhãn Mở rộng khi details đang mở rộng');
+  assert.match(css, /\.release-preview\[open\] \.rp-toggle-collapse\{display:inline\}/, 'CSS hiện nhãn Thu gọn khi details đang mở rộng');
+  assert.match(css, /@media\(max-width:520px\)\{[^}]*\.release-preview\[open\] \.rp-toggle span\{display:none\}/, 'mobile vẫn ẩn nhãn chữ cả khi đang mở rộng');
 
   const bare = await get('/free');
   const bareWidget = bare.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';
