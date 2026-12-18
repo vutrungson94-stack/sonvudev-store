@@ -620,6 +620,16 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$GCP_SSH_KEY" > ~/.ssh/gcp_ci
           chmod 600 ~/.ssh/gcp_ci
+          # Two quick pushes race the same VM: deploy-latest.sh always ships the
+          # VM's origin/main, so an older run can never match its own sha after a
+          # newer one deployed first (run 50233057189 failed exactly so). When
+          # main has already moved past this run, leave the deploy to the newer
+          # run instead of failing this one.
+          head_sha="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ -n "$head_sha" ] && [ "$head_sha" != "${{ github.sha }}" ]; then
+            echo "::notice::main da tien toi $head_sha - run ${{ github.sha }} da bi thay the, bo qua deploy GCP (run moi hon se verify)"
+            exit 0
+          fi
           # Prune BEFORE the build, best-effort AND single-flight: the VM disk
           # is 10GB (docs/THIRD-ORIGIN-GCP.md) and every deploy left a dangling
           # image behind until run 47533638780 died mid-build with ENOSPC.
@@ -652,7 +662,7 @@ jobs:
           mkdir -p /tmp/sonvudev-locks 2>/dev/null || echo "::warning::khong tao duoc thu muc khoa"
           chmod 777 /tmp/sonvudev-locks 2>/dev/null || echo "::warning::khong chmod duoc thu muc khoa (co the da dung quyen)"
           touch /tmp/sonvudev-locks/deploy.lock; chmod 666 /tmp/sonvudev-locks/deploy.lock 2>/dev/null || echo "::warning::khong chmod duoc lock file (co the da dung quyen 666)"
-          avail_kb=$(df --output=avail -k / | tail -1 | tr -d ' ')
+          avail_kb=$(df --output=avail -k / | tail -1 | tr -d " ")
           if [ "$avail_kb" -gt 3145728 ]; then echo "disk ok (${avail_kb}KB free) — bo qua prune de giu layer/build cache"; else if flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af --keep-storage 2GB; then echo prune-ok; elif flock -n /tmp/sonvudev-locks/deploy.lock docker system prune -af; then echo prune-ok-plain; else echo "::warning::prune skipped (deploy dang chay hoac thieu quyen docker), tiep tuc"; fi; fi
           deployed=""
           for attempt in $(seq 1 16); do
