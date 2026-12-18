@@ -45,17 +45,25 @@ const LIGHTHOUSE_VERSION = "13.6.0";
 
 // The thresholds. They start where the site actually is and are meant to be
 // raised, not defended: a threshold that is never reached is a comment.
+//
+// Ratchet 18/12/2026. The CI measurement of the packaged artifact was
+// performance 98, LCP 1060 ms, CLS 0.005, TBT 0 - against thresholds of
+// 0.85/2500/0.1/300, so a regression of twelve points would still have passed
+// silently while the owner watched the mobile number fall in DevTools. The
+// new numbers keep a margin for runner variance (about six points / one
+// second) instead of pinning the exact measurement, which would flake.
+// Raise again only with a recorded measurement that beats them.
 const THRESHOLDS = {
   scores: {
-    performance: 0.85,
+    performance: 0.92,
     accessibility: 0.9,
     "best-practices": 0.9,
     seo: 0.9,
   },
   metrics: {
-    "largest-contentful-paint": 2500,
-    "cumulative-layout-shift": 0.1,
-    "total-blocking-time": 300,
+    "largest-contentful-paint": 2000,
+    "cumulative-layout-shift": 0.05,
+    "total-blocking-time": 200,
   },
   // First-party assets. These are the site's own bytes and the site's own
   // promise about them.
