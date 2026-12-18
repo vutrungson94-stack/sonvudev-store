@@ -263,7 +263,7 @@ jobs:
       - name: pack coverage
         run: tar -czf "v8-coverage-${{ matrix.shard }}.tar.gz" -C coverage-v8 .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: v8-coverage-${{ matrix.shard }}
           path: v8-coverage-${{ matrix.shard }}.tar.gz
