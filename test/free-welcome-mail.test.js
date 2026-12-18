@@ -55,6 +55,27 @@ test('email chào mừng tiếng Anh gắn locale đúng vào link sản phẩm'
   assert.match(body, /\/en\/product\/dotnet-sdk-portable-updater/, 'link sản phẩm EN phải giữ locale');
 });
 
+test('email chào mừng nói ngôn ngữ của khách trong 7 ngôn ngữ trang web, ngoài ra dùng tiếng Anh', async () => {
+  const de = await notifyFreeLead('de-lead@example.com', 'pc-cleanup-free', 'de');
+  assert.equal(de.sent, true, JSON.stringify(de));
+  const deBody = await outboxBodyFor('free-pc-cleanup-free-welcome');
+  assert.match(deBody, /Danke, dass Sie PC Cleanup Free bei SonVuDev heruntergeladen haben/, 'khách Đức phải nhận nội dung tiếng Đức');
+  assert.match(deBody, /\/de\/product\/pc-cleanup-free/, 'link sản phẩm phải giữ locale de');
+
+  const zh = await notifyFreeLead('zh-lead@example.com', 'spark-capacity-tester-pro', 'zh-CN');
+  assert.equal(zh.sent, true, JSON.stringify(zh));
+  const zhBody = await outboxBodyFor('free-spark-capacity-tester-pro-welcome');
+  assert.match(zhBody, /感谢您从 SonVuDev 下载/, 'khách Trung phải nhận nội dung tiếng Trung');
+  assert.match(zhBody, /\/zh-CN\/product\/spark-capacity-tester-pro/, 'link sản phẩm phải giữ locale zh-CN');
+
+  const unsupported = await notifyFreeLead('pt-lead@example.com', 'dotnet-sdk-portable-updater', 'pt-BR');
+  assert.equal(unsupported.sent, true, JSON.stringify(unsupported));
+  const ptBody = await outboxBodyFor('free-dotnet-sdk-portable-updater-welcome');
+  assert.match(ptBody, /Thanks for downloading/, 'ngôn ngữ ngoài danh sách phải nhận bản tiếng Anh');
+  assert.match(ptBody, /\/en\/product\/dotnet-sdk-portable-updater/, 'fallback tiếng Anh dùng link /en');
+  assert.doesNotMatch(ptBody, /Cảm ơn/, 'không được rơi về tiếng Việt');
+});
+
 test('slug chung "free" vẫn gửi bản generic, không bịa sản phẩm', async () => {
   const result = await notifyFreeLead('generic-lead@example.com', 'free', 'vi');
   assert.equal(result.sent, true, JSON.stringify(result));

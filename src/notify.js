@@ -4,6 +4,7 @@ import path from "node:path";
 import { env, isConfigured } from "./config.js";
 import { projectRoot, updateOrder, getProductBySlug } from "./store.js";
 import { esc as escapeHtml, money } from "./format.js";
+import { LOCALE_CODES } from "./i18n-registry.mjs";
 
 // Order mail is the only outbound mail the store sends. Resend is used because
 // it is a plain REST API: no dependency, no SMTP server, and its free tier
@@ -362,6 +363,71 @@ export async function notifyOrder(order, template, key = template) {
 }
 
 /**
+ * Welcome copy, one entry per language the shop serves. Short sentences on
+ * purpose: they are read on a phone right after a download, not before a
+ * purchase. English is also the fallback for a language the shop does not
+ * serve - never Vietnamese by accident.
+ */
+const FREE_WELCOME_COPY = {
+  vi: {
+    freeTool: "công cụ miễn phí",
+    subject: (tool) => (tool ? `Cảm ơn bạn đã tải ${tool}` : "Cảm ơn bạn đã tải công cụ miễn phí"),
+    thanks: (tool) => `Cảm ơn bạn đã tải ${tool} từ SonVuDev. Mở file vừa tải, làm theo hướng dẫn trong README và chạy thử trên dữ liệu mẫu trước khi dùng cho công việc thật.`,
+    productPage: (url) => `Trang sản phẩm: ${url}`,
+    otherTools: (url) => `Xem các tiện ích khác tại ${url}.`,
+    help: "Trả lời email này nếu bạn cần trợ giúp.",
+  },
+  en: {
+    freeTool: "free tool",
+    subject: (tool) => (tool ? `Your free tool ${tool} is ready` : "Your free tool is ready"),
+    thanks: (tool) => `Thanks for downloading ${tool} from SonVuDev. Open the file you just downloaded, follow the README and try it on sample data first.`,
+    productPage: (url) => `Product page: ${url}`,
+    otherTools: (url) => `See the other utilities at ${url}.`,
+    help: "Reply to this email if you need help.",
+  },
+  de: {
+    freeTool: "kostenloses Tool",
+    subject: (tool) => (tool ? `Ihr kostenloses Tool ${tool} ist bereit` : "Ihr kostenloses Tool ist bereit"),
+    thanks: (tool) => `Danke, dass Sie ${tool} bei SonVuDev heruntergeladen haben. Öffnen Sie die heruntergeladene Datei, folgen Sie der README und testen Sie zuerst mit Beispieldaten.`,
+    productPage: (url) => `Produktseite: ${url}`,
+    otherTools: (url) => `Weitere Werkzeuge: ${url}.`,
+    help: "Antworten Sie auf diese E-Mail, wenn Sie Hilfe brauchen.",
+  },
+  es: {
+    freeTool: "herramienta gratuita",
+    subject: (tool) => (tool ? `Tu herramienta gratuita ${tool} está lista` : "Tu herramienta gratuita está lista"),
+    thanks: (tool) => `Gracias por descargar ${tool} de SonVuDev. Abre el archivo descargado, sigue el README y pruébalo primero con datos de ejemplo.`,
+    productPage: (url) => `Página del producto: ${url}`,
+    otherTools: (url) => `Otras utilidades en ${url}.`,
+    help: "Responde a este correo si necesitas ayuda.",
+  },
+  fr: {
+    freeTool: "outil gratuit",
+    subject: (tool) => (tool ? `Votre outil gratuit ${tool} est prêt` : "Votre outil gratuit est prêt"),
+    thanks: (tool) => `Merci d’avoir téléchargé ${tool} sur SonVuDev. Ouvrez le fichier téléchargé, suivez le README et testez-le d’abord sur des données d’exemple.`,
+    productPage: (url) => `Page du produit : ${url}`,
+    otherTools: (url) => `Autres utilitaires : ${url}.`,
+    help: "Répondez à cet e-mail si vous avez besoin d’aide.",
+  },
+  ja: {
+    freeTool: "無料ツール",
+    subject: (tool) => (tool ? `無料ツール ${tool} のご準備ができました` : "無料ツールのご準備ができました"),
+    thanks: (tool) => `${tool} を SonVuDev からダウンロードいただきありがとうございます。ダウンロードしたファイルを開き、README の手順に従って、まずサンプル データで試してください。`,
+    productPage: (url) => `製品ページ: ${url}`,
+    otherTools: (url) => `その他のツール: ${url}`,
+    help: "ご不明な点はこのメールに返信してください。",
+  },
+  "zh-CN": {
+    freeTool: "免费工具",
+    subject: (tool) => (tool ? `您的免费工具 ${tool} 已就绪` : "您的免费工具已就绪"),
+    thanks: (tool) => `感谢您从 SonVuDev 下载 ${tool}。请打开刚下载的文件，按 README 操作，并先用示例数据试运行。`,
+    productPage: (url) => `产品页面：${url}`,
+    otherTools: (url) => `其他工具：${url}`,
+    help: "如需帮助，请直接回复这封邮件。",
+  },
+};
+
+/**
  * The only non-order mail the store sends: a thank-you for the free tool with
  * the download steps and one honest next suggestion. It reuses the same
  * delivery path (Resend when configured, outbox otherwise) so a missing key
@@ -369,7 +435,13 @@ export async function notifyOrder(order, template, key = template) {
  */
 export async function notifyFreeLead(email, slug, lang = "vi") {
   if (!email || !slug) return { sent: false, reason: "not-applicable" };
-  const isVi = lang === "vi";
+  // The welcome speaks the site's language when the visitor's does, and English
+  // for anything else (owner rule 18/12/2026) - a half-translated or Vietnamese
+  // mail to a German reader is worse than English. The set comes from the same
+  // registry the pages use, so adding a language never needs a second list here.
+  const wanted = String(lang || "").trim().toLowerCase();
+  const code = LOCALE_CODES.find((entry) => entry.toLowerCase() === wanted) || "en";
+  const copy = FREE_WELCOME_COPY[code] || FREE_WELCOME_COPY.en;
   // Name the tool just downloaded. The caller passes the resolved product
   // slug; the legacy generic slug ("free") and any lookup miss fall back to
   // the old generic wording instead of inventing a product.
@@ -379,27 +451,18 @@ export async function notifyFreeLead(email, slug, lang = "vi") {
     const product = await getProductBySlug(slug).catch(() => null);
     if (product) {
       productName = String(product.name || "");
-      const prefix = lang === "vi" ? "" : `/${lang}`;
+      const prefix = code === "vi" ? "" : `/${code}`;
       productUrl = `${env.appUrl}${prefix}/product/${encodeURIComponent(String(slug))}`;
     }
   }
-  const toolVi = productName || "công cụ miễn phí";
-  const toolEn = productName || "free tool";
+  const tool = productName || copy.freeTool;
   const message = {
-    subject: isVi
-      ? (productName ? `Cảm ơn bạn đã tải ${productName}` : "Cảm ơn bạn đã tải công cụ miễn phí")
-      : (productName ? `Your free tool ${productName} is ready` : "Your free tool is ready"),
-    text: isVi
-      ? [
-          `Cảm ơn bạn đã tải ${toolVi} từ SonVuDev. Mở file vừa tải, làm theo hướng dẫn trong README và chạy thử trên dữ liệu mẫu trước khi dùng cho công việc thật.`,
-          productUrl ? `Trang sản phẩm: ${productUrl}` : `Xem các tiện ích khác tại ${env.appUrl}.`,
-          "Trả lời email này nếu bạn cần trợ giúp.",
-        ].join("\n")
-      : [
-          `Thanks for downloading ${toolEn} from SonVuDev. Open the file you just downloaded, follow the README and try it on sample data first.`,
-          productUrl ? `Product page: ${productUrl}` : `See the other utilities at ${env.appUrl}.`,
-          "Reply to this email if you need help.",
-        ].join("\n"),
+    subject: copy.subject(productName),
+    text: [
+      copy.thanks(tool),
+      productUrl ? copy.productPage(productUrl) : copy.otherTools(env.appUrl),
+      copy.help,
+    ].join("\n"),
     html: "",
   };
   message.html = `<p>${escapeHtml(message.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</p>`;
@@ -412,7 +475,7 @@ export async function notifyFreeLead(email, slug, lang = "vi") {
   // welcomes are distinct requests, while retrying the exact same welcome stays
   // idempotent.
   const recipientKey = createHash("sha256")
-    .update(`${String(email).trim().toLowerCase()}\n${slug}\n${lang}`)
+    .update(`${String(email).trim().toLowerCase()}\n${slug}\n${code}`)
     .digest("hex")
     .slice(0, 24);
   try {
