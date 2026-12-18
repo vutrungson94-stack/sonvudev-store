@@ -265,6 +265,29 @@ test('meta bài viết dài bị cắt ở ranh giới từ và trong giới h�
   assert.ok(!/\s…$/.test(description), 'không để khoảng trắng trước dấu chấm lửng');
 });
 
+test('bài blog có dữ liệu có cấu trúc BlogPosting + BreadcrumbList theo ngôn ngữ trang', () => {
+  const post = getBlogPostBySlug('kiem-tra-dung-luong-usb');
+  const parse = (html) => {
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    assert.equal(blocks.length, 1, 'đúng một khối ld+json');
+    return JSON.parse(blocks[0][1])['@graph'];
+  };
+  const graph = parse(renderBlogPost(post, 'vi'));
+  const article = graph.find((node) => node['@type'] === 'BlogPosting');
+  assert.ok(article, 'phải có BlogPosting');
+  assert.equal(article.headline, post.titleVi);
+  assert.equal(article.inLanguage, 'vi');
+  assert.equal(article.datePublished, new Date(post.published).toISOString());
+  assert.equal(article.mainEntityOfPage['@id'], absolute(`/blog/${post.slug}`));
+  assert.ok(!graph.some((node) => node['@type'] === 'FAQPage'), 'không khai FAQPage khi bài không có FAQ có cấu trúc');
+  const crumbs = graph.find((node) => node['@type'] === 'BreadcrumbList').itemListElement;
+  assert.deepEqual(crumbs.map((item) => item.position), [1, 2, 3]);
+  assert.equal(crumbs[1].item, absolute('/blog'));
+  const de = parse(renderBlogPost(post, 'de')).find((node) => node['@type'] === 'BlogPosting');
+  assert.equal(de.inLanguage, 'de');
+  assert.equal(de.headline, post.titleDe);
+});
+
 test('homepage card render bài hướng dẫn USB ngay trong HTML', () => {
   const html = renderHomeBlogCards(loadBlogPosts(), 'vi');
   assert.match(html, /class="blog-card"/);

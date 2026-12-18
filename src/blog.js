@@ -177,8 +177,7 @@ const blogLanguageCombobox = (slug, currentLang, languageLabel = "Language") => 
   </div>
 </div>`;
 };
-const BLOG_SUFFIX = { vi: 'Vi', en: 'En', de: 'De', es: 'Es', fr: 'Fr', ja: 'Ja', 'zh-CN': 'ZhCN' };
-const blogSuffix = (lang) => BLOG_SUFFIX[lang] || 'En';
+const BLOG_SUFFIX = { vi: 'Vi', en: 'En', de: 'De', es: 'Es', fr: 'Fr', ja: 'Ja', 'zh-CN': 'ZhCN' };const blogSuffix = (lang) => BLOG_SUFFIX[lang] || 'En';
 const blogField = (post, lang, base) => {
   const key = base + blogSuffix(lang);
   if (post[key]) return post[key];
@@ -352,6 +351,41 @@ const insertBeforeH2 = (html, snippet, index) => {
 };
 
 // Render a single blog post as a full HTML document.
+// Structured data for a guide post.
+//
+// Every blog page was shipping with none: a search engine had to infer the
+// headline, the dates, the language and the author from markup, and a
+// breadcrumb from the URL. The product pages already speak schema.org, so the
+// guides now say the same things explicitly - the facts printed on the page,
+// nothing extra. `<` is escaped because a title is owner-written text and must
+// never be able to close the script element early.
+const blogStructuredData = (lang, title, description, url, published, modified) => {
+  const graph = [
+    {
+      "@type": "BlogPosting",
+      "@id": `${url}#article`,
+      headline: title,
+      ...(description ? { description } : {}),
+      image: absolute("/og.png"),
+      datePublished: published,
+      dateModified: modified,
+      inLanguage: lang,
+      mainEntityOfPage: { "@type": "WebPage", "@id": url },
+      author: { "@id": `${absolute("/")}#organization` },
+      publisher: { "@id": `${absolute("/")}#organization` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: env.brand.name, item: lang === "vi" ? absolute("/") : absolute(`/${lang}/`) },
+        { "@type": "ListItem", position: 2, name: "Blog", item: absolute(blogUrl("", lang)) },
+        { "@type": "ListItem", position: 3, name: title, item: url },
+      ],
+    },
+  ];
+  return `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c")}</script>`;
+};
+
 export function renderBlogPost(post, lang = "vi") {
   const ui = blogUi(lang);
   const isVi = lang === "vi";
@@ -467,6 +501,7 @@ export function renderBlogPost(post, lang = "vi") {
   <meta name="twitter:description" content="${esc(description)}">
   ${blogLocaleCodesForPost(post).map((code) => `<link rel="alternate" hreflang="${code}" href="${esc(absolute(blogUrl(post.slug, code)))}">`).join("\n  ")}
   <link rel="alternate" hreflang="x-default" href="${esc(viUrl)}">
+  ${blogStructuredData(lang, title, description, url, published, modified)}
   <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/be-vietnam-pro-latin.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/be-vietnam-pro-vietnamese.woff2')}" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="${assetUrl('/fonts/space-grotesk-latin.woff2')}" crossorigin>
