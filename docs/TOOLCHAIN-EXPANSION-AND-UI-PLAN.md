@@ -60,23 +60,23 @@ AppImage/deb trên Linux) trong GitHub Actions của repo UI mới. Ký số ins
 
 | # | Project | Nguồn engine | Tên sản phẩm | Vai trò |
 |---|---|---|---|---|
-| 1 | `probe` | `_Tests` | **SonVuDev Probe** | Chạy test, đọc kết quả, coverage, self-test |
-| 2 | `forge` | `_Build` | **SonVuDev Forge** | Build, cache, SBOM/security, log pipeline |
-| 3 | `relay` | `_Sync` | **SonVuDev Relay** | Đồng bộ đa repo, trạng thái, config |
-| 4 | `suite` | cả 3 | **SonVuDev Suite** | Một app gộp 3 module, điều hướng giữa Probe/Forge/Relay |
+| 1 | `gtest` | `_Tests` | **GTest** | Kiểm thử project: chạy test, đọc kết quả, coverage, self-test |
+| 2 | `gbuild` | `_Build` | **GBuild** | Build project: build, cache, SBOM/security, log pipeline |
+| 3 | `gsync` | `_Sync` | **GSync** | Đồng bộ GitHub: đa repo, trạng thái, config |
+| 4 | `gtoolchain` | cả 3 | **GToolchain** | Quy trình kết hợp cả 3: một app gộp GTest/GBuild/GSync |
 
-Tên chung là từ đơn tiếng Anh ngắn, đọc là hiểu: Probe (dò/kiểm tra), Forge (rèn/tạo bản dựng),
-Relay (chuyển tiếp đồng bộ), Suite (bộ phần mềm - hiểu ngay khi đứng một mình). 3 app lẻ dùng chung thư viện UI + Engine;
-Suite chỉ là shell gộp, không viết lại logic.
+Tên giữ đúng chữ gốc của engine (gtest/gbuild/gsync) để khách nối được lệnh CLI với app,
+và `GToolchain` cho bản gộp. 3 app lẻ dùng chung thư viện UI + Engine;
+GToolchain chỉ là shell gộp, không viết lại logic.
 
 ```
 SonVuDev-Toolchain/
   src/Engine            ProcessRunner (pwsh/powershell, timeout, cancel, stream)
   src/Ui                component dùng chung (log view, config form, status card)
-  apps/probe            UI cho _Tests
-  apps/forge            UI cho _Build
-  apps/relay            UI cho _Sync
-  apps/suite            shell gộp 3 app
+  apps/gtest            UI cho _Tests
+  apps/gbuild           UI cho _Build
+  apps/gsync            UI cho _Sync
+  apps/gtoolchain       shell gộp 3 app
   tests/                unit test view-model + parser output
 ```
 
@@ -93,6 +93,6 @@ sống và exit code; đóng app không để process treo; build ra file cài �
 
 - Chốt tên 4 project và cấu trúc dùng chung (§3), ghi vào tài liệu này.
 - Kế hoạch này được commit vào repo `sonvudev-store` (docs) để máy nào cũng đọc được.
-- Đã scaffold `apps/probe` (Avalonia 12 + ProcessRunner + màn hình chạy `gtest -SelfTest`) tại
+- Đã scaffold `apps/gtest` (Avalonia 12 + ProcessRunner + màn hình chạy `gtest -SelfTest`) tại
   `G:\TRUNG SON\backup\SonVuDev-Toolchain`; build 0 warning / 0 error.
 - Việc code kế tiếp: tóm tắt đa repo cho `_Sync`.
