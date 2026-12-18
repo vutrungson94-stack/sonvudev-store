@@ -38,5 +38,11 @@ risk:
 verified:
   - cmd: "so khớp thẻ, attribute, URL giữa contentVi và 5 bản dịch"
     result: "PASS — tags OK, attrs OK, urls OK ở cả 5 ngôn ngữ"
-  - cmd: "targeted tests + full gates + build + _Build + live smoke"
-    result: "chờ chạy"
+  - cmd: "targeted blog + foreign-script + guide-links + seo"
+    result: "PASS 70/70 (sau khi thêm JSON-LD của bài MouseWheel); audit 36 nhóm PASS"
+  - cmd: "full npm test + npm run build"
+    result: "PASS 1060/1060 (164 file); build PASS 311 deploy files"
+  - cmd: "_Build/gbuild.ps1 -Project G:\\TRUNG SON\\backup\\SonVuDev-Upload -NonInteractive"
+    result: "PASS exit 0 trên commit 4557aac1 (cây sạch)"
+  - cmd: "live smoke sau deploy"
+    result: "PASS — /de|es|fr|ja|zh-CN/blog/dem-linh-kien-assembly-solidworks trả 200 với tiêu đề đúng ngôn ngữ trên cả 3 origin (gcp/render/fly); 7 figure, src không có dấu cách"
