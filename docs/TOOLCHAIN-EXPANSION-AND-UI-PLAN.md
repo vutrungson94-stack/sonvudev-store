@@ -100,6 +100,9 @@ sống và exit code; đóng app không để process treo; build ra file cài �
 
 - Chốt tên 4 project và cấu trúc dùng chung (§3), ghi vào tài liệu này.
 - Kế hoạch này được commit vào repo `sonvudev-store` (docs) để máy nào cũng đọc được.
-- Đã scaffold `apps/gtest` (Avalonia 12 + ProcessRunner + màn hình chạy `gtest -SelfTest`) tại
-  `G:\TRUNG SON\backup\SonVuDev-Toolchain`; build 0 warning / 0 error.
-- Việc code kế tiếp: tóm tắt đa repo cho `_Sync`.
+- GTest đã thành repo riêng `vutrungson94-stack/GTest` (private) tại máy: `G:\TRUNG SON\backup\GTest`.
+  UI 2 tab (chạy kiểm thử + cài đặt), ProcessRunner, CI riêng ubuntu/windows, README bàn giao.
+- Engine C# bước đầu (`Engine/`): nhận diện 8 loại project + parser output 7 họ runner + 22 test xunit.
+- Đã xong mục tóm tắt đa repo cho `_Sync` (commit `57b154d` trong repo _Sync).
+- Việc code kế tiếp: nối UI GTest vào engine C#, rồi scaffold `GBuild`/`GSync`/`GToolchain` mỗi cái
+  một repo riêng (xem README của GTest mục "Việc tiếp theo").
