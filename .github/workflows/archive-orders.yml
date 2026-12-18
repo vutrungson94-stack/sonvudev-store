@@ -43,7 +43,7 @@ jobs:
       GCP_ENV_FILE: ${{ secrets.GCP_ENV_FILE }}
       GCP_DEPLOY_SCRIPT: ${{ secrets.GCP_DEPLOY_SCRIPT }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: read the current admin token from Render
         env:
           KEY: ADMIN_API_TOKEN

@@ -46,7 +46,7 @@ jobs:
       # so the oversize signal is accepted as-is (no per-platform slugs).
       GROWTH_REVIEWED: expansion:baos,expansion:file-copy-accelerator,expansion:usb-format-utility,oversize-file:pc-cleanup
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: install dependencies
         run: npm ci
       - name: evaluate growth plan
