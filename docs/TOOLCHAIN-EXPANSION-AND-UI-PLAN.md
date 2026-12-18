@@ -69,16 +69,23 @@ Tên giữ đúng chữ gốc của engine (gtest/gbuild/gsync) để khách n�
 và `GToolchain` cho bản gộp. 3 app lẻ dùng chung thư viện UI + Engine;
 GToolchain chỉ là shell gộp, không viết lại logic.
 
+Mỗi project là **một repo riêng, chạy độc lập** như "cha" của nó (chủ shop chốt
+18/12: không gom vào một repo tổng):
+
 ```
-SonVuDev-Toolchain/
-  src/Engine            ProcessRunner (pwsh/powershell, timeout, cancel, stream)
-  src/Ui                component dùng chung (log view, config form, status card)
-  apps/gtest            UI cho _Tests
-  apps/gbuild           UI cho _Build
-  apps/gsync            UI cho _Sync
-  apps/gtoolchain       shell gộp 3 app
-  tests/                unit test view-model + parser output
+GTest/          repo riêng  - UI cho _Tests (đã tạo private + push 18/12)
+  Services/     ProcessRunner (pwsh/powershell, timeout, cancel, stream), AppSettings, Strings
+  ViewModels/   MainViewModel (tab chạy + cài đặt)
+  Views/        MainWindow.axaml
+GBuild/         repo riêng  - UI cho _Build
+GSync/          repo riêng  - UI cho _Sync
+GToolchain/     repo riêng  - app gộp, tham chiếu 3 project trên
 ```
+
+Ba app lẻ tự chứa mọi thứ chúng cần; `GToolchain` chỉ là shell gộp qua project/NuGet
+reference, không viết lại logic. Component dùng chung (log view, config form, status card)
+nằm trong từng repo con, tách thành package khi thật sự cần - đúng nguyên tắc độc lập
+của bộ ba engine.
 
 **Phases:**
 1. Scaffold Avalonia + ProcessRunner + một màn hình chạy `gtest -SelfTest` trên Windows.
