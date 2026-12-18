@@ -50,6 +50,6 @@ verified:
   - cmd: "npm run build"
     result: "PASS — 89 required files, 338 JS, audit/case/metrics/provenance PASS, 311 deploy files"
   - cmd: "_Build/gbuild.ps1 -Project G:\\TRUNG SON\\backup\\SonVuDev-Upload -NonInteractive"
-    result: "chờ chạy trên cây đã commit"
+    result: "PASS exit 0 trên commit 4ed89f14 (cây sạch) — npm run build + npm test, security Pass=True (0 critical/high, 4 medium), supply-chain/SAST/policy PASS"
   - cmd: "live smoke sau deploy"
     result: "chờ CI/deploy"
