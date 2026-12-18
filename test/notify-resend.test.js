@@ -26,7 +26,7 @@ process.env.EMAIL_FROM = 'SonVuDev <no-reply@mail-fixture.example>';
 process.env.SUPPORT_EMAIL = 'support@mail-fixture.example';
 
 const { ensureSeed } = await import('../src/store.js');
-const { notifyOrder, notifyMode, previewMessage } = await import('../src/notify.js');
+const { notifyOrder, notifyMode, previewMessage, notifyFreeLead } = await import('../src/notify.js');
 await ensureSeed();
 
 const sent = [];
@@ -98,6 +98,52 @@ test('gửi lại cùng một thư sau khi phản hồi rơi thì không thành 
   assert.equal(second.sent, false);
   assert.equal(second.reason, 'already-sent');
   assert.equal(sent.length, 1, 'chỉ một thư được gửi');
+});
+
+test('mail chào mừng miễn phí có khoá idempotency riêng cho từng người nhận, không bị Resend chặn/khử trùng', async () => {
+  // Resend keeps an Idempotency-Key for 24h: same key + different payload → 409,
+  // same key + same payload → cached response, no new email. Sharing one key
+  // across every lead of a product silently stopped the welcome mail for all
+  // later recipients (and for the owner retrying the form). This fake enforces
+  // those documented rules so a regression fails here.
+  const previousFetch = globalThis.fetch;
+  const seen = new Map();
+  const delivered = [];
+  globalThis.fetch = async (url, options = {}) => {
+    assert.equal(String(url), 'https://api.resend.com/emails');
+    const key = options.headers?.['Idempotency-Key'];
+    assert.ok(key, 'request phải có Idempotency-Key');
+    const body = JSON.parse(options.body || '{}');
+    const payload = JSON.stringify(body);
+    if (seen.has(key)) {
+      const previous = seen.get(key);
+      if (previous.payload !== payload) {
+        return { ok: false, status: 409, text: async () => '{"statusCode":409,"name":"invalid_idempotent_request"}' };
+      }
+      return { ok: true, status: 200, json: async () => ({ id: previous.id }), text: async () => '' };
+    }
+    const id = `mail-${delivered.length + 1}`;
+    seen.set(key, { payload, id });
+    delivered.push({ key, body });
+    return { ok: true, status: 200, json: async () => ({ id }), text: async () => '' };
+  };
+  try {
+    const first = await notifyFreeLead('lead-one@example.com', 'mousewheel-vba', 'vi');
+    const second = await notifyFreeLead('lead-two@example.com', 'mousewheel-vba', 'vi');
+    assert.equal(first.sent, true, JSON.stringify(first));
+    assert.equal(second.sent, true, `lead thứ hai cùng tool cũng phải nhận được mail: ${JSON.stringify(second)}`);
+    assert.equal(delivered.length, 2, 'hai người nhận khác nhau phải là hai mail riêng');
+    assert.notEqual(delivered[0].key, delivered[1].key, 'khoá idempotency phải khác nhau giữa hai người nhận');
+    assert.deepEqual(delivered[0].body.to, ['lead-one@example.com']);
+    assert.deepEqual(delivered[1].body.to, ['lead-two@example.com']);
+    // Cùng một người nhận bấm lại cùng tool + cùng ngôn ngữ trong 24h thì
+    // giữ nguyên khoá để Resend khử trùng thay vì gửi trùng.
+    const retry = await notifyFreeLead('lead-one@example.com', 'mousewheel-vba', 'vi');
+    assert.equal(retry.sent, true, JSON.stringify(retry));
+    assert.equal(delivered.length, 2, 'gửi lại cùng welcome không được thành mail thứ ba');
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });
 
 test('Resend từ chối thì ghi nhận lỗi và không làm hỏng đơn hàng', async () => {

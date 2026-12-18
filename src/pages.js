@@ -12,6 +12,7 @@ import { env } from "./config.js";
 import { vndPerUsd } from "./rates.js";
 import { sponsorForDay, sponsorHref, sponsorPicks, sponsorSlotFor } from "./lib/sponsors.mjs";
 import { isSellable } from "./store.js";
+import { FREE_MAGNET } from "./freebies.mjs";
 import { esc, money, formatBytes, initials, truncateAtWord } from "./format.js";
 
 // The non-VI product page shows the VND shelf price converted once at process
@@ -316,20 +317,29 @@ export const renderFreeHero = (products, lang = DEFAULT_LOCALE, selectedSlug = "
   const pick = (key, vi) => String((json && json[key]) || vi);
   const free = (products || []).filter(isSellable).filter(isFreeProduct);
   const selected = selectedSlug ? free.find((item) => item.slug === selectedSlug) : null;
+  // The package preview belongs on the download surface too (owner report
+  // 2026-12-18): /free?product=<slug> is where the free CTA lands, yet only the
+  // product page rendered the file list. Plain /free downloads the default
+  // magnet, so preview that product there as well when it is in the catalogue.
+  const preview = (product) => (product
+    ? renderReleasePreview(product, lang, "#free-form", pick("free.cta", "Tải miễn phí"))
+    : "");
   if (selected) {
     const shown = localize(selected, lang);
     const name = String(shown.name || selected.name || "");
     const lead = String(shown.shortDescription || shown.description || selected.shortDescription || "").replace(/\s+/g, " ").trim();
     const benefits = (shown.features || []).slice(0, 2).map((item) => String(item || "").trim()).filter(Boolean);
-    return `<h1>${esc(name)}</h1>${lead ? `<p>${esc(lead)}</p>` : ""}${benefits.length ? `<ul>${benefits.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : ""}`;
+    return `<h1>${esc(name)}</h1>${lead ? `<p>${esc(lead)}</p>` : ""}${benefits.length ? `<ul>${benefits.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : ""}${preview(selected)}`;
   }
   const benefits = [
     pick("free.benefit1", "Năm chế độ test, từ nhanh đến Full, kết quả PASS/FAIL rõ ràng."),
     pick("free.benefit2", "Kèm chứng nhận để bạn dùng làm bằng chứng đổi trả hoặc bảo hành."),
   ].filter(Boolean);
+  const magnet = free.find((item) => item.slug === FREE_MAGNET.productSlug);
   return `<h1>${esc(pick("free.h1", "Kiểm tra dung lượng thật của USB"))}</h1>`
     + `<p>${esc(pick("free.lead", "USB 128 GB nhưng chỉ lưu được 8 GB? Công cụ này ghi và đọc lại dữ liệu để nói thẳng dung lượng thật. Miễn phí, chạy offline trên Windows, không cần tài khoản."))}</p>`
-    + `<ul>${benefits.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`;
+    + `<ul>${benefits.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>`
+    + preview(magnet);
 };
 import { commitHash } from "./lib/git.mjs";
 import { assetUrl } from "./lib/assets.mjs";

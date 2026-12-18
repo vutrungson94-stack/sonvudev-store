@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { env, isConfigured } from "./config.js";
 import { projectRoot, updateOrder, getProductBySlug } from "./store.js";
@@ -402,8 +403,20 @@ export async function notifyFreeLead(email, slug, lang = "vi") {
     html: "",
   };
   message.html = `<p>${escapeHtml(message.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>')}</p>`;
+  // Resend keeps an Idempotency-Key for 24h and answers 409 when the same key
+  // arrives with a different payload, while a repeated key with the same
+  // payload is deduplicated without sending again. A key of just
+  // `free-<slug>-welcome` is shared by every recipient of that tool: the first
+  // welcome went out, then every later lead (and any retry by the same person)
+  // silently got no mail. Key by recipient + tool + language instead: distinct
+  // welcomes are distinct requests, while retrying the exact same welcome stays
+  // idempotent.
+  const recipientKey = createHash("sha256")
+    .update(`${String(email).trim().toLowerCase()}\n${slug}\n${lang}`)
+    .digest("hex")
+    .slice(0, 24);
   try {
-    const { via } = await deliver(email, message, { id: `free-${slug}` }, "welcome");
+    const { via } = await deliver(email, message, { id: `free-${slug}` }, `welcome-${recipientKey}`);
     console.log(`[notify] free welcome -> ${slug} (${via})`);
     return { sent: true, via };
   } catch (error) {

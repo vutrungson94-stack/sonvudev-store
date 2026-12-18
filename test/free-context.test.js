@@ -39,6 +39,9 @@ test.before(async () => {
     shortDescription: 'Kiểm tra dung lượng thật của USB',
     features: ['Năm chế độ test', 'Chứng nhận PASS/FAIL'],
     fileKey: 'products/spark-capacity-tester-pro/1.0.0/test.zip',
+    fileName: '1794592131984-TrueCapacityTester-1.5.0-20261114.zip',
+    fileSize: 47731837,
+    files: ['HDSD.txt', 'README.txt', 'SparkCapacityTester.exe'],
   });
   await createProduct({
     slug: 'mousewheel-vba', name: 'MouseWheel for VBA', status: 'active',
@@ -46,6 +49,9 @@ test.before(async () => {
     shortDescription: 'Bật con lăn chuột cho ListBox, ComboBox, Frame và UserForm trong VBA',
     features: ['Chỉ 1 file .bas, thêm 2 dòng là dùng được', 'Hỗ trợ Office 64-bit và 32-bit'],
     fileKey: 'products/mousewheel-vba/1.0.0/test.zip',
+    fileName: 'MouseWheel-for-VBA-v1.0.0.zip',
+    fileSize: 68224,
+    files: ['MouseWheel-for-VBA-v1.0.0/MouseWheel.bas', 'MouseWheel-for-VBA-v1.0.0/README.md'],
   });
 });
 test.after(async () => { await closeTest(server, tempDir); });
@@ -171,6 +177,43 @@ test('/go chỉ redirect tới URL sponsor đã cấu hình, URL lạ bị 404 v
     assert.ok(!log.includes('evil.example'), 'click bị từ chối không được ghi như click hợp lệ');
   } finally {
     env.sponsors = original;
+  }
+});
+
+test('/free?product=<slug> hiện bảng chi tiết gói tải cho sản phẩm miễn phí, kèm nút tới form', async () => {
+  const html = await get('/free?product=mousewheel-vba');
+  const widget = html.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';
+  assert.ok(widget, '/free?product=… phải có khung chi tiết gói tải như trang sản phẩm');
+  assert.ok(widget.includes('MouseWheel-for-VBA-v1.0.0.zip'), 'phải hiện tên file nén');
+  assert.ok(widget.includes('MouseWheel-for-VBA-v1.0.0/MouseWheel.bas'), 'phải liệt kê danh sách file trong gói');
+  assert.ok(widget.includes('href="#free-form"'), 'nút tải phải nhảy tới form email trên trang');
+  assert.ok(html.indexOf(widget) < html.indexOf('id="free-form"'), 'bảng chi tiết nằm trước form để đọc trước khi tải');
+
+  const en = await get('/en/free?product=mousewheel-vba');
+  const enWidget = en.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';
+  assert.ok(widget.includes('Mở rộng/Thu gọn'), 'nhãn tiếng Việt của khung');
+  assert.ok(enWidget.includes('Expand/collapse'), 'nhãn khung phải theo ngôn ngữ của trang');
+
+  const bare = await get('/free');
+  const bareWidget = bare.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';
+  assert.ok(bareWidget.includes('SparkCapacityTester.exe'), '/free mặc định (magnet Spark) cũng phải có bảng chi tiết gói');
+});
+
+test('bảng chi tiết file tải áp dụng cho cả sản phẩm trả phí lẫn miễn phí', () => {
+  const fixture = {
+    id: 'paid-preview', slug: 'paid-preview', name: 'Paid Preview', version: '1.0.0',
+    shortDescription: 'Mô tả', description: 'Mô tả đầy đủ.',
+    category: 'Công cụ', platform: 'Windows', price: 249000, currency: 'VND',
+    status: 'active', fileKey: 'products/paid-preview/1.0.0/paid-preview.zip',
+    fileName: 'Paid-Preview-1.0.0-x64.zip', fileSize: 2048, files: ['Paid-Preview.exe', 'README.txt'],
+  };
+  const paid = renderProductPage(fixture, 'vi', [], []);
+  const free = renderProductPage({ ...fixture, price: 0, free: true }, 'vi', [], []);
+  for (const [label, html] of [['trả phí', paid], ['miễn phí', free]]) {
+    const widget = html.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';
+    assert.ok(widget, `sản phẩm ${label} phải có bảng chi tiết gói tải`);
+    assert.ok(widget.includes('Paid-Preview-1.0.0-x64.zip'));
+    assert.ok(widget.includes('Paid-Preview.exe') && widget.includes('README.txt'));
   }
 });
 
