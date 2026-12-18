@@ -117,6 +117,11 @@ test('trang /free đặt khối AdSense khi đã cấu hình và phát /ads.txt 
     assert.ok(mouse.includes('data-ad-slot="1234567890"'), 'unit mang slot id');
     assert.ok(mouse.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1234567890123456'),
       'script AdSense được nạp ở head khi đã cấu hình');
+    const csp = (await fetch(`${base}/free?product=mousewheel-vba`)).headers.get('content-security-policy') || '';
+    assert.match(csp, /script-src[^;]*https:\/\/fundingchoicesmessages\.google\.com/,
+      'CSP phải mở fundingchoicesmessages.google.com cho script consent của Google');
+    assert.match(csp, /frame-src[^;]*https:\/\/fundingchoicesmessages\.google\.com/,
+      'khung consent của Google cũng phải được mở ở frame-src');
     assert.ok(!mouse.includes('class="sponsor-card-title"'), 'không còn card affiliate nào (CSS thuần nhắc tên class nên kiểm tra phần tử đã render)');
     assert.ok(!mouse.includes('s.shopee.vn'), 'không còn link affiliate Shopee');
     const spark = await get('/free?product=spark-capacity-tester-pro');
@@ -131,6 +136,10 @@ test('trang /free đặt khối AdSense khi đã cấu hình và phát /ads.txt 
     env.site.adsenseClient = originalClient;
     env.site.adsenseSlot = originalSlot;
   }
+  // Negative control: with no publisher id the consent host must not be opened.
+  const strict = (await fetch(`${base}/free`)).headers.get('content-security-policy') || '';
+  assert.ok(!strict.includes('fundingchoicesmessages.google.com'),
+    'chưa cấu hình AdSense thì CSP không được mở host consent');
 });
 
 test('trang trả phí không nạp script AdSense dù đã cấu hình (loader cũng cấm, không chỉ unit)', async () => {

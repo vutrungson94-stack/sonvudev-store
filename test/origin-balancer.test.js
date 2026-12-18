@@ -11,7 +11,7 @@ import {
   isDown, markDown, markUp,
   pickOrigin, orderOrigins,
   isCacheable, isSuspension, staleKey,
-  clientAddress, apexRedirect,
+  clientAddress, apexRedirect, secureRedirect,
   localeOf, maintenanceUntil, retryAfterSeconds, formatReturnDate,
   maintenancePage, rateLimitPage, isRateLimited, browserNavigation,
   languagePathRedirect, isBotUserAgent, upstreamTimeoutMs,
@@ -85,6 +85,16 @@ test('www redirects to the apex before the upstream host is rewritten', () => {
   assert.equal(apexRedirect(`${apex}/`, `www.${host}`), `${apex}/`);
   assert.equal(apexRedirect(`${apex}/`, 'www.evil.example'), null, 'a spoofed Host must not redirect');
   assert.equal(apexRedirect(`${apex}/`, host), null);
+});
+
+test('http is upgraded to https in one permanent redirect', () => {
+  const apex = process.env.APP_URL.replace(/\/$/, '');
+  const host = new URL(apex).hostname;
+  assert.equal(secureRedirect(`http://${host}/free?x=1`), `https://${host}/free?x=1`);
+  assert.equal(secureRedirect(`http://www.${host}/`), `https://www.${host}/`);
+  assert.equal(secureRedirect(`${apex}/`), null, 'https must pass through untouched');
+  // The two redirects compose: http+www lands on the https apex in one hop.
+  assert.equal(apexRedirect(secureRedirect(`http://www.${host}/a?b=1`), `www.${host}`), `${apex}/a?b=1`);
 });
 
 test('the routing identity uses the edge header, never a forged forwarded chain', () => {

@@ -233,6 +233,19 @@ const withHeader = (response, name, value) => {
   });
 };
 
+/** http → https, decided before anything else.
+ *
+ *  Cloudflare serves the zone on both schemes; without this the Worker proxied
+ *  plain http and answered 200 with a canonical tag pointing at https (owner's
+ *  GSC "Đang chờ" list, 18/12/2026). Canonical hides the duplicate from search,
+ *  but the request itself stays unencrypted. 308 keeps the method and the path. */
+export const secureRedirect = (value) => {
+  const url = new URL(value);
+  if (url.protocol !== "http:") return null;
+  url.protocol = "https:";
+  return url.toString();
+};
+
 /** www → apex, decided before the upstream Host is rewritten.
  *
  *  The app has the same redirect (src/app.js), but by the time it runs the
@@ -261,6 +274,10 @@ export const clientAddress = (headers) => String(
 
 export default {
   async fetch(request, env, ctx) {
+    // One permanent redirect for both problems: http is upgraded and www is
+    // folded into the apex in the same hop, so a crawler sees one canonical URL.
+    const secure = secureRedirect(request.url);
+    if (secure) return Response.redirect(apexRedirect(secure, request.headers.get("host")) || secure, 308);
     const redirect = apexRedirect(request.url, request.headers.get("host"));
     if (redirect) return Response.redirect(redirect, 308);
 

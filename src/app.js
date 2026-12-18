@@ -476,10 +476,14 @@ app.use((req, res, next) => {
   // only when a publisher id is configured. With it unset no ad script loads
   // anywhere and this header is byte-identical to the no-ads policy.
   if (/^ca-pub-\d+$/.test(String(env.site.adsenseClient || "").trim())) {
-    scriptSrc.push("https://pagead2.googlesyndication.com");
+    // fundingchoicesmessages is Google's consent message (Privacy & messaging):
+    // AdSense loads its script on pages with an ad unit, and without the host the
+    // browser refused it (owner's DevTools, 18/12/2026) - the consent dialog could
+    // not show and the ad script kept running anyway.
+    scriptSrc.push("https://pagead2.googlesyndication.com", "https://fundingchoicesmessages.google.com");
     connectSrc.push("https://pagead2.googlesyndication.com", "https://www.google.com");
     imgSrc.push("https://pagead2.googlesyndication.com", "https://googleads.g.doubleclick.net");
-    frameSrc.push("https://googleads.g.doubleclick.net", "https://tpc.googlesyndication.com");
+    frameSrc.push("https://googleads.g.doubleclick.net", "https://tpc.googlesyndication.com", "https://fundingchoicesmessages.google.com");
   }
   // Monetag (ADR-0005, opt-in như AdSense): SDK chỉ được phép tải khi có zone
   // id hợp lệ. Khi env trống header này byte-identical với chính sách không ads.
