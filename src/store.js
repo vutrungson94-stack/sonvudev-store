@@ -199,6 +199,31 @@ const toProduct = (p) => { const { shortDescription, fileKey, fileSize, fileName
 const toOrder = (o) => { const { orderNumber, accessTokenHash, providerOrderId, customerEmail, customerName, paymentProvider, paidAt, expiresAt, cancelledAt, cancelReason, deliveredAt, paidCount, paidAmount, paidProviderAmount, paidProviderCurrency, refundedAt, refundReason, refundedCount, refundedAmount, refundedProviderAmount, idempotencyKey, notifications, reviews, createdAt, updatedAt, ...columns } = o; return { ...columns, ...(orderNumber !== undefined ? { order_number: orderNumber } : {}), ...(accessTokenHash !== undefined ? { access_token_hash: accessTokenHash } : {}), ...(providerOrderId !== undefined ? { provider_order_id: providerOrderId } : {}), ...(customerEmail !== undefined ? { customer_email: customerEmail } : {}), ...(customerName !== undefined ? { customer_name: customerName } : {}), ...(paymentProvider !== undefined ? { payment_provider: paymentProvider } : {}), ...(paidAt !== undefined ? { paid_at: paidAt } : {}), ...(expiresAt !== undefined ? { expires_at: expiresAt } : {}), ...(cancelledAt !== undefined ? { cancelled_at: cancelledAt } : {}), ...(cancelReason !== undefined ? { cancel_reason: cancelReason } : {}), ...(deliveredAt !== undefined ? { delivered_at: deliveredAt } : {}), ...(paidCount !== undefined ? { paid_count: paidCount } : {}), ...(paidAmount !== undefined ? { paid_amount: paidAmount } : {}), ...(paidProviderAmount !== undefined ? { paid_provider_amount: paidProviderAmount } : {}), ...(paidProviderCurrency !== undefined ? { paid_provider_currency: paidProviderCurrency } : {}), ...(refundedAt !== undefined ? { refunded_at: refundedAt } : {}), ...(refundReason !== undefined ? { refund_reason: refundReason } : {}), ...(refundedCount !== undefined ? { refunded_count: refundedCount } : {}), ...(refundedAmount !== undefined ? { refunded_amount: refundedAmount } : {}), ...(refundedProviderAmount !== undefined ? { refunded_provider_amount: refundedProviderAmount } : {}), ...(idempotencyKey !== undefined ? { idempotency_key: idempotencyKey } : {}), ...(notifications !== undefined ? { notifications } : {}), ...(reviews !== undefined ? { reviews } : {}), ...(createdAt !== undefined ? { created_at: createdAt } : {}), ...(updatedAt !== undefined ? { updated_at: updatedAt } : {}) }; };
 let local = !isConfigured.supabase;
 
+// The public catalogue is read on every uncached page render and every API
+// list call. Cloudflare in front of Supabase returned 526 for hours on
+// 18/12/2026 and each read became a 500. Keep the active products table for a
+// minute; when a refresh fails, serve the last known catalogue and log it.
+// Orders and checkout are never served from here - they stay fail-closed.
+const CATALOGUE_TTL_MS = 60_000;
+const catalogueCache = { rows: null, at: 0 };
+export const invalidateCatalogue = () => { catalogueCache.rows = null; catalogueCache.at = 0; };
+const fetchActiveCatalogue = () => supabase("products?select=*&status=eq.active&order=created_at.desc");
+async function activeCatalogue() {
+  if (catalogueCache.rows && Date.now() - catalogueCache.at < CATALOGUE_TTL_MS) return catalogueCache.rows;
+  try {
+    const rows = await fetchActiveCatalogue();
+    catalogueCache.rows = rows;
+    catalogueCache.at = Date.now();
+    return rows;
+  } catch (error) {
+    if (catalogueCache.rows) {
+      console.error(`[store] catalogue refresh failed; serving cached catalogue from ${new Date(catalogueCache.at).toISOString()}: ${error.message}`);
+      return catalogueCache.rows;
+    }
+    throw error;
+  }
+}
+
 /**
  * Whether a product can actually be bought.
  *
@@ -227,6 +252,9 @@ export const isSellable = (product) => Boolean(product)
 export async function listProducts({ includeDrafts = false, q = "", status = "" } = {}) {
   const needle = String(q || "").toLowerCase();
   if (!local) {
+    if (!includeDrafts && !status && !needle) {
+      return (await activeCatalogue()).map(fromProduct).map(withCanonicalCategory);
+    }
     const params = ["select=*"];
     if (status) params.push(`status=eq.${encodeURIComponent(status)}`);
     else if (!includeDrafts) params.push("status=eq.active");
@@ -305,9 +333,41 @@ export async function getProduct(id) { if (!local) return fromProduct((await sup
 // Product pages are addressed by slug because it is what goes in a URL and in
 // the sitemap. Slugs are unique, so an ambiguous match is a data problem worth
 // surfacing rather than silently picking one.
-export async function getProductBySlug(slug) { if (!local) return fromProduct((await supabase(`products?slug=eq.${encodeURIComponent(slug)}&select=*&limit=2`))[0] || null); return (await readJson(files.products, [])).find((p) => p.slug === slug) || null; }
-export async function createProduct(product) { if (!local) return fromProduct((await supabase("products", { method: "POST", body: JSON.stringify(toProduct({ ...product, id: product.id || crypto.randomUUID() })) }))[0]); const items = await readJson(files.products, []); const item = { ...product, id: product.id || crypto.randomUUID(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }; await writeJson(files.products, [item, ...items]); return item; }
-export async function updateProduct(id, patch) { if (!local) return fromProduct((await supabase(`products?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(toProduct(patch)) }))[0]); const items = await readJson(files.products, []); const item = items.find((p) => p.id === id); if (!item) return null; Object.assign(item, patch, { updatedAt: new Date().toISOString() }); await writeJson(files.products, items); return item; }
+export async function getProductBySlug(slug) {
+  if (!local) {
+    // Active products come from the same short-lived catalogue cache as
+    // listProducts; a slug absent from it (draft, or added since the snapshot)
+    // still goes to the database so admin slug-collision checks stay exact.
+    const cached = (catalogueCache.rows || []).find((product) => product.slug === slug);
+    if (cached) return fromProduct(cached);
+    return fromProduct((await supabase(`products?slug=eq.${encodeURIComponent(slug)}&select=*&limit=2`))[0] || null);
+  }
+  return (await readJson(files.products, [])).find((p) => p.slug === slug) || null;
+}
+export async function createProduct(product) {
+  if (!local) {
+    const created = fromProduct((await supabase("products", { method: "POST", body: JSON.stringify(toProduct({ ...product, id: product.id || crypto.randomUUID() })) }))[0]);
+    invalidateCatalogue();
+    return created;
+  }
+  const items = await readJson(files.products, []);
+  const item = { ...product, id: product.id || crypto.randomUUID(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  await writeJson(files.products, [item, ...items]);
+  return item;
+}
+export async function updateProduct(id, patch) {
+  if (!local) {
+    const updated = fromProduct((await supabase(`products?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(toProduct(patch)) }))[0]);
+    invalidateCatalogue();
+    return updated;
+  }
+  const items = await readJson(files.products, []);
+  const item = items.find((p) => p.id === id);
+  if (!item) return null;
+  Object.assign(item, patch, { updatedAt: new Date().toISOString() });
+  await writeJson(files.products, items);
+  return item;
+}
 
 /**
  * How many orders were ever placed for one product.
@@ -339,7 +399,11 @@ export async function countOrdersForProduct(productId) {
  * download away from a customer who paid. Orphaned bytes are the cheaper mistake.
  */
 export async function deleteProduct(id) {
-  if (!local) return fromProduct((await supabase(`products?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }))[0] || null);
+  if (!local) {
+    const removed = fromProduct((await supabase(`products?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }))[0] || null);
+    invalidateCatalogue();
+    return removed;
+  }
   const items = await readJson(files.products, []);
   const item = items.find((p) => p.id === id);
   if (!item) return null;
@@ -624,7 +688,9 @@ export async function findOrderByIdempotencyKey(key) { if (!key) return null; re
 export async function createOrder(order) {
   if (!local) {
     try {
-      return fromOrder((await supabase("orders", { method: "POST", body: JSON.stringify(toOrder(order)) }))[0]);
+      // Safe to retry: the unique idempotency_key makes a repeated POST answer
+      // 23505, which the catch below turns back into the one existing order.
+      return fromOrder((await supabase("orders", { method: "POST", body: JSON.stringify(toOrder(order)), retries: 3 }))[0]);
     } catch (error) {
       if (error.code !== "23505" || !order.idempotencyKey || !/idempotency/i.test(error.details || "")) throw error;
       return findOrderByIdempotencyKey(order.idempotencyKey);
