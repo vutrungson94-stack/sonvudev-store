@@ -127,7 +127,7 @@ Chưa xác định được (ghi rõ để lần sau không lặp lại việc �
 | --- | --- | --- | --- | --- |
 | Thêm cảnh báo khi availability 24h < 99,7% hoặc 5xx theo giờ vượt ngưỡng sớm của SLO.md, gửi về kênh chủ shop đang dùng | Phát hiện | Chủ shop | 2026-12-18 | **Đã xong (13/12)**: commit `daff211` đưa cột cảnh báo sớm của SLO.md vào `scripts/lib/slo.mjs` (`evaluateSloEarlyWarnings`) và trường `earlyWarnings` trong `metrics-slo.json` hằng ngày; commit `bd987b6` nối phần gửi vào email Resend hiện có qua `scripts/growth-mail.mjs` trong workflow `growth-operator` (chủ shop chọn kênh này 13/12) — chỉ mức `critical` mới gửi mail, mức `warning` chỉ nằm trong `metrics-slo.json` để tránh spam |
 | Lưu giữ access log origin tối thiểu 30 ngày (export định kỳ khỏi Render/GCP) để truy nguyên nhân khi có cửa sổ lỗi mới | Phát hiện | Chủ shop | 2026-12-25 | Hoãn theo quyết định chủ shop 13/12: dùng Cloudflare GraphQL (giữ 30 ngày, phân rã theo ngày/giờ/path trong một truy vấn) khi có đợt lỗi mới, chưa dựng hạ tầng lưu log origin |
-| Để metrics-trends ingest hằng ngày tới khi coverage ≥ 30 ngày, chỉ khi đó mới kết luận SLO tháng (giữ nguyên trạng partial cho tới lúc đó) | Đo lường | Bot hằng ngày + chủ shop đối soát cuối tháng | 2026-12-17 (dự kiến đủ cửa sổ) | Đang chạy |
+| Để metrics-trends ingest hằng ngày tới khi coverage ≥ 30 ngày, chỉ khi đó mới kết luận SLO tháng (giữ nguyên trạng partial cho tới lúc đó) | Đo lường | Bot hằng ngày + chủ shop đối soát cuối tháng | 2026-12-17 (dự kiến đủ cửa sổ) | Đã đủ cửa sổ 18/12/2026 (xem phụ lục 18/12): cửa sổ quan sát 29,986 ngày đạt ngưỡng đủ của `slo.mjs`; kết luận tháng là breach đã chứng nhận cho cửa sổ 18/11–18/12 do hai đợt tháng 11 |
 | Viết postmortem hồi cứu này từ dữ liệu Cloudflare thật | Ứng phó | Agent + chủ shop duyệt | 2026-12-11 | Đã xong |
 
 ## Bài học
@@ -161,6 +161,23 @@ Chưa xác định được (ghi rõ để lần sau không lặp lại việc �
   tự hồi phục nếu chuỗi sạch lỗi tiếp tục — kết luận SLO tháng chỉ được rút
   khi coverage đủ, đúng kỷ luật `slo-partial-window`. Kế hoạch thay đổi:
   `docs/CHANGE-PLAN-2026-12-13-SLO-POSTMORTEM-UPDATE.md`.
+- Cập nhật 2026-12-18 (lượt wakeup #16, ingest thật + khoan theo ngày ×
+  edge × origin): 164.450 request, 6.130 lỗi 5xx, availability 96,2724%,
+  errorRate 3,7276%, coverage 29,986 ngày (18/11/2026T01:50Z–18/12/2026T01:30Z)
+  — đạt ngưỡng cửa sổ đủ 95% (28,5 ngày) trong `scripts/lib/slo.mjs` nên hai
+  chỉ số thành breach đã chứng nhận. Phân rã: 502 ← origin 0 ngày 25–28/11
+  (1.480+1.300+1.290+630, cộng 20 ngày 24/11), 503 ← origin 503 ngày 18–19/11
+  (660+510), 500 ngày 20/11 (240); **0 lỗi 5xx từ 29/11 đến 18/12/2026 —
+  20 ngày sạch liên tiếp**, không có đợt lỗi mới. Trước khi đăng ký corrective,
+  `npm run slo:check` exit 1 (`BREACH: availability, errorRate`) — snapshot
+  bot cuối cùng trong git là 15/12, khớp thời điểm coverage vượt ngưỡng đủ.
+  Đã đăng ký corrective cho availability/errorRate trong
+  `metrics-slo-corrective.json` (trỏ về bản postmortem này và issue #16);
+  `slo:check` về exit 0 ở trạng thái degraded và `metrics-slo.json` vẫn giữ
+  nguyên giá trị breach). Kế hoạch thay đổi:
+  `docs/CHANGE-PLAN-2026-12-18-SLO-AVAILABILITY.md`. Cụm 503 ra khỏi cửa sổ
+  30 ngày từ 18–20/12 và cụm 502 từ 25–28/12; nếu chuỗi sạch lỗi tiếp tục,
+  cửa sổ đo được sẽ tự hồi phục — chỉ kết luận khi số đo thật tới.
 - Release đang chạy tại thời điểm sự cố: không xác định được hồi cứu
   (không còn log deploy tháng 11 trên máy phân tích).
 - `deploy/canary.sh status` tại thời điểm sự cố: không ghi nhận.

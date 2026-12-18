@@ -1,12 +1,8 @@
 {
-  "generatedAt": "2026-12-15T22:29:14.116Z",
+  "generatedAt": "2026-12-18T01:35:33.563Z",
   "overall": "degraded",
   "gaps": [
-    "availability",
-    "errorRate",
     "latencyP95",
-    "testPassRate",
-    "buildSuccessRate",
     "deploySuccessRate"
   ],
   "observedMisses": [
@@ -18,22 +14,22 @@
     {
       "id": "availability",
       "level": "critical",
-      "value": 95.6202,
+      "value": 96.2724,
       "unit": "%",
       "threshold": 99,
       "criticalThreshold": 99,
-      "partialWindow": true,
-      "message": "availability 95.6202% crossed the critical threshold 99% (docs/SLO.md)"
+      "partialWindow": false,
+      "message": "availability 96.2724% crossed the critical threshold 99% (docs/SLO.md)"
     },
     {
       "id": "errorRate",
       "level": "warning",
-      "value": 4.3798,
+      "value": 3.7276,
       "unit": "%",
       "threshold": 2,
       "criticalThreshold": 5,
-      "partialWindow": true,
-      "message": "errorRate 4.3798% crossed the early-warning threshold 2% (docs/SLO.md)"
+      "partialWindow": false,
+      "message": "errorRate 3.7276% crossed the early-warning threshold 2% (docs/SLO.md)"
     }
   ],
   "measurements": {
@@ -48,16 +44,16 @@
       "source": "logs/last-availability.json — edge request window from the configured source (windowDays/coverageDays recorded in the file)",
       "owner": "platform-team",
       "remediation": "Check the deploy history and the incident log; runbook at docs/RUNBOOK.md",
-      "value": 95.6202,
-      "status": "unknown",
-      "breached": false,
-      "sampleSize": 155260,
-      "coverageDays": 28.49652777777778,
+      "value": 96.2724,
+      "status": "breach",
+      "breached": true,
+      "sampleSize": 164450,
+      "coverageDays": 29.98611111111111,
       "windowDays": 30,
-      "observedFrom": "2026-11-17T10:25:00.000Z",
-      "observedTo": "2026-12-15T22:20:00.000Z",
-      "partialWindow": true,
-      "measuredAt": "2026-12-15T22:29:14.117Z"
+      "observedFrom": "2026-11-18T01:50:00.000Z",
+      "observedTo": "2026-12-18T01:30:00.000Z",
+      "partialWindow": false,
+      "measuredAt": "2026-12-18T01:35:33.565Z"
     },
     "errorRate": {
       "id": "errorRate",
@@ -70,16 +66,16 @@
       "source": "logs/last-error-report.json",
       "owner": "backend-team",
       "remediation": "Check /api/health failures; roll back if the rate holds for 15 minutes",
-      "value": 4.3798,
-      "status": "unknown",
-      "breached": false,
-      "sampleSize": 155260,
-      "coverageDays": 28.49652777777778,
+      "value": 3.7276,
+      "status": "breach",
+      "breached": true,
+      "sampleSize": 164450,
+      "coverageDays": 29.98611111111111,
       "windowDays": 30,
-      "observedFrom": "2026-11-17T10:25:00.000Z",
-      "observedTo": "2026-12-15T22:20:00.000Z",
-      "partialWindow": true,
-      "measuredAt": "2026-12-15T22:29:14.117Z"
+      "observedFrom": "2026-11-18T01:50:00.000Z",
+      "observedTo": "2026-12-18T01:30:00.000Z",
+      "partialWindow": false,
+      "measuredAt": "2026-12-18T01:35:33.565Z"
     },
     "latencyP95": {
       "id": "latencyP95",
@@ -96,7 +92,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-15T22:29:14.117Z"
+      "measuredAt": "2026-12-18T01:35:33.565Z"
     },
     "testPassRate": {
       "id": "testPassRate",
@@ -109,11 +105,11 @@
       "source": "test_output.log",
       "owner": "engineering-team",
       "remediation": "A red test must block the merge; fix it before the next deploy",
-      "value": null,
-      "status": "unknown",
+      "value": 100,
+      "status": "ok",
       "breached": false,
-      "sampleSize": 0,
-      "measuredAt": "2026-12-15T22:29:14.117Z"
+      "sampleSize": 513,
+      "measuredAt": "2026-12-18T01:35:33.565Z"
     },
     "buildSuccessRate": {
       "id": "buildSuccessRate",
@@ -126,11 +122,11 @@
       "source": "build-reports/web-build.json — the outcome of the last build, not a rate",
       "owner": "platform-team",
       "remediation": "A failed build blocks the deploy; read the CI log",
-      "value": null,
-      "status": "unknown",
+      "value": 100,
+      "status": "ok",
       "breached": false,
-      "sampleSize": 0,
-      "measuredAt": "2026-12-15T22:29:14.117Z"
+      "sampleSize": 1,
+      "measuredAt": "2026-12-18T01:35:33.565Z"
     },
     "deploySuccessRate": {
       "id": "deploySuccessRate",
@@ -147,7 +143,7 @@
       "status": "unknown",
       "breached": false,
       "sampleSize": 0,
-      "measuredAt": "2026-12-15T22:29:14.117Z"
+      "measuredAt": "2026-12-18T01:35:33.566Z"
     },
     "escapeRate": {
       "id": "escapeRate",
@@ -164,7 +160,7 @@
       "status": "breach",
       "breached": true,
       "sampleSize": 3,
-      "measuredAt": "2026-12-15T22:29:14.118Z"
+      "measuredAt": "2026-12-18T01:35:33.566Z"
     }
   },
   "unresolvedBreachCount": 0

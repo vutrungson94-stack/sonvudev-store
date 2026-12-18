@@ -6,5 +6,19 @@
     "action": "Ghi nhãn defect thật trong 24h khi phát hiện (escaped khi đã ra đầu ra người dùng, caught khi bắt trước khi deploy); mọi nguồn dữ liệu mới phải probe + đối chiếu đơn vị/scale trên dữ liệu thật trước khi tính chỉ báo; rà soát tỉ lệ hằng tháng, mục tiêu <=5% khi mẫu đủ lớn.",
     "dueDate": "2026-12-25",
     "openedAt": "2026-12-11"
+  },
+  "availability": {
+    "owner": "platform-team",
+    "issue": "https://github.com/vutrungson94-stack/sonvudev-store/issues/16",
+    "action": "Su co thang 11/2026 da co postmortem docs/incidents/2026-12-11-slo-availability.md (INC-20261117-01: 503 ngay 17-20/11 + 502 ngay 25-28/11 trong giai doan chuyen doi nhieu origin). Canh bao som da xong 13/12 (commit daff211 + bd987b6); luu log origin 30 ngay do chu shop hoan 13/12, dung Cloudflare GraphQL khi co dot loi moi (han trong postmortem 2026-12-25). Drill 18/12/2026: 0 loi 5xx tu 29/11 den 18/12/2026; gia tri breach van hien trong metrics-slo.json, khong ha nguong.",
+    "dueDate": "2026-12-25",
+    "openedAt": "2026-12-18"
+  },
+  "errorRate": {
+    "owner": "backend-team",
+    "issue": "https://github.com/vutrungson94-stack/sonvudev-store/issues/16",
+    "action": "Cung mot su co INC-20261117-01 voi availability (errorRate = ti le 5xx cua cung cua so, xem postmortem docs/incidents/2026-12-11-slo-availability.md). Drill 18/12/2026 theo ngay x edge status x origin status: moi loi nam o 18-28/11/2026, 0 loi tu 29/11/2026. Canh bao som errorRate da co trong evaluateSloEarlyWarnings (13/12); gia tri breach van hien trong metrics-slo.json.",
+    "dueDate": "2026-12-25",
+    "openedAt": "2026-12-18"
   }
 }
