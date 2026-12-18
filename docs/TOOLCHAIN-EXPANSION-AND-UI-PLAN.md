@@ -60,23 +60,23 @@ AppImage/deb trên Linux) trong GitHub Actions của repo UI mới. Ký số ins
 
 | # | Project | Nguồn engine | Tên sản phẩm | Vai trò |
 |---|---|---|---|---|
-| 1 | `verity` | `_Tests` | **SonVuDev Verity** | Chạy test, đọc kết quả, coverage, self-test |
+| 1 | `probe` | `_Tests` | **SonVuDev Probe** | Chạy test, đọc kết quả, coverage, self-test |
 | 2 | `forge` | `_Build` | **SonVuDev Forge** | Build, cache, SBOM/security, log pipeline |
 | 3 | `relay` | `_Sync` | **SonVuDev Relay** | Đồng bộ đa repo, trạng thái, config |
-| 4 | `triad` | cả 3 | **SonVuDev Triad** | Một app gộp 3 module, điều hướng giữa Verity/Forge/Relay |
+| 4 | `suite` | cả 3 | **SonVuDev Suite** | Một app gộp 3 module, điều hướng giữa Probe/Forge/Relay |
 
-Tên chung là từ đơn tiếng Anh có nghĩa: Verity (xác thực), Forge (rèn/tạo bản dựng),
-Relay (chuyển tiếp đồng bộ), Triad (bộ ba). 3 app lẻ dùng chung thư viện UI + Engine;
-Triad chỉ là shell gộp, không viết lại logic.
+Tên chung là từ đơn tiếng Anh ngắn, đọc là hiểu: Probe (dò/kiểm tra), Forge (rèn/tạo bản dựng),
+Relay (chuyển tiếp đồng bộ), Suite (bộ phần mềm - hiểu ngay khi đứng một mình). 3 app lẻ dùng chung thư viện UI + Engine;
+Suite chỉ là shell gộp, không viết lại logic.
 
 ```
 SonVuDev-Toolchain/
   src/Engine            ProcessRunner (pwsh/powershell, timeout, cancel, stream)
   src/Ui                component dùng chung (log view, config form, status card)
-  apps/verity           UI cho _Tests
+  apps/probe            UI cho _Tests
   apps/forge            UI cho _Build
   apps/relay            UI cho _Sync
-  apps/triad            shell gộp 3 app
+  apps/suite            shell gộp 3 app
   tests/                unit test view-model + parser output
 ```
 
@@ -93,5 +93,6 @@ sống và exit code; đóng app không để process treo; build ra file cài �
 
 - Chốt tên 4 project và cấu trúc dùng chung (§3), ghi vào tài liệu này.
 - Kế hoạch này được commit vào repo `sonvudev-store` (docs) để máy nào cũng đọc được.
-- Việc code kế tiếp: tóm tắt đa repo cho `_Sync`, rồi scaffold project `verity` (Avalonia +
-  ProcessRunner) theo §3.
+- Đã scaffold `apps/probe` (Avalonia 12 + ProcessRunner + màn hình chạy `gtest -SelfTest`) tại
+  `G:\TRUNG SON\backup\SonVuDev-Toolchain`; build 0 warning / 0 error.
+- Việc code kế tiếp: tóm tắt đa repo cho `_Sync`.
