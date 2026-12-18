@@ -41,7 +41,7 @@ jobs:
           # metrics-dora.json stayed at its 2026-11-16 snapshot for weeks —
           # nothing in this job regenerated it.
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
