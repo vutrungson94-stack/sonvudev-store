@@ -178,6 +178,23 @@ Chưa xác định được (ghi rõ để lần sau không lặp lại việc �
   `docs/CHANGE-PLAN-2026-12-18-SLO-AVAILABILITY.md`. Cụm 503 ra khỏi cửa sổ
   30 ngày từ 18–20/12 và cụm 502 từ 25–28/12; nếu chuỗi sạch lỗi tiếp tục,
   cửa sổ đo được sẽ tự hồi phục — chỉ kết luận khi số đo thật tới.
+- Cập nhật 2026-12-19 (lượt wakeup #16, ingest thật + khoan theo ngày ×
+  edge × origin): ingest Cloudflare 30 ngày ghi 172.640 request, 5.110 lỗi
+  5xx, availability 97,0401%, errorRate 2,9599%, coverage 29,990 ngày
+  (2026-11-19T05:25Z–2026-12-19T05:10Z) — vẫn là breach đã chứng nhận, cửa
+  sổ đủ. Drill chạy trước đó vài phút (cùng truy vấn; số đếm thích ứng có
+  nhiễu giữa các lần chạy) cho 172.140 request, 4.980 lỗi 5xx,
+  availability 97,1070%, phân rã: 503 ngày 19/11 (10), 500 ngày 20/11 (240),
+  502 origin=0 các ngày 24–28/11 (20+1.480+1.300+1.290+630), và một bucket
+  mẫu edge=503 origin=0 count=10 ngày 18/12/2026 — điểm khác duy nhất so
+  với drill 18/12, vốn kết thúc lúc 01:30Z nên chưa thấy bucket này. Ngoài
+  bucket mẫu 10 request đó, không có đợt lỗi mới: toàn bộ lỗi còn lại trong
+  cửa sổ đều thuộc hai đợt tháng 11; cụm 502 ra khỏi cửa sổ 30 ngày khoảng
+  25–28/12. `slo:check` exit 0 ở trạng thái degraded với corrective đã đăng
+  ký từ 18/12 — lượt này chỉ cập nhật câu drill trong
+  `metrics-slo-corrective.json` cho khớp số đo hôm nay và làm mới
+  `metrics-slo.json`; dueDate 2026-12-25 giữ nguyên. Kế hoạch thay đổi:
+  `docs/CHANGE-PLAN-2026-12-19-SLO-AVAILABILITY.md`.
 - Release đang chạy tại thời điểm sự cố: không xác định được hồi cứu
   (không còn log deploy tháng 11 trên máy phân tích).
 - `deploy/canary.sh status` tại thời điểm sự cố: không ghi nhận.
