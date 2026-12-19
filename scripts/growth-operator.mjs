@@ -77,7 +77,10 @@ const task = (id, priority, title, evidence, nextStep, approvalRequired = false)
  *   headSha, healthCommit          — repo HEAD vs what production serves
  *   products: [{slug, price, fileSize}]
  *   downloadTtlSeconds             — R2_DOWNLOAD_URL_TTL_SECONDS in effect
- *   slo: {availability, gaps[]}    — from metrics-slo.json (null = unmeasured)
+ *   slo: {availability, gaps[], availabilityManaged}
+ *                                  — from metrics-slo.json (null = unmeasured);
+ *                                    managed = availability breach already has a
+ *                                    corrective action (overall degraded, not breach)
  *   defectEscapeRate               — null = no tracker data yet
  *   spc: {sufficient, outOfControl[]}
  *   expansionReviewed: [id]
@@ -151,7 +154,9 @@ export function evaluateGrowthPlan(signals = {}) {
   }
   if (Number.isFinite(Number(slo.availability))) {
     const availability = Number(slo.availability);
-    if (availability < 99.5) {
+    // A breach with a corrective action on file is managed work (metrics-slo.json
+    // still shows it as degraded/breach); only an unmanaged breach re-queues here.
+    if (availability < 99.5 && !slo.availabilityManaged) {
       tasks.push(task('slo-below-target', 'P1',
         `Availability đo được ${availability}% dưới mục tiêu 99,5%`,
         `availability=${availability}`,
@@ -261,6 +266,10 @@ async function collectSignals(offline) {
     slo: {
       availability: sloRaw?.measurements?.availability?.value ?? null,
       gaps: Array.isArray(sloRaw?.gaps) ? sloRaw.gaps : [],
+      // summarizeSLOs forces overall 'breach' when any breach is unresolved, so
+      // status breach + overall degraded means availability has a corrective.
+      availabilityManaged: sloRaw?.measurements?.availability?.status === 'breach'
+        && sloRaw?.overall === 'degraded',
     },
     defectEscapeRate: defectRaw?.escapeRate ?? null,
     spc: {

@@ -70,6 +70,16 @@ test('growth: link tải ngắn hạn và SLO chưa đủ cửa sổ đều sinh
   assert.ok(!got.includes('spc-out-of-control'), 'thiếu mẫu thì không được kết luận out-of-control');
 });
 
+test('growth: availability dưới mục tiêu đã có corrective (managed) thì không sinh lại P1; chưa quản lý thì vẫn P1', () => {
+  const managed = { ...clean(), slo: { availability: 96.5292, gaps: [], availabilityManaged: true } };
+  assert.ok(!ids(evaluateGrowthPlan(managed)).includes('slo-below-target'),
+    'breach đã có corrective thì metrics-slo.json (degraded) là nơi quản lý, không xếp việc lại');
+
+  const unmanaged = { ...clean(), slo: { availability: 96.5292, gaps: [] } };
+  const taskSlo = evaluateGrowthPlan(unmanaged).find((t) => t.id === 'slo-below-target');
+  assert.ok(taskSlo && taskSlo.priority === 'P1', 'breach chưa quản lý vẫn là P1');
+});
+
 test('growth: SPC đủ mẫu và out-of-control thì leo P1; ứng viên mở rộng chưa duyệt quyền thì ở lại kế hoạch', () => {
   const signals = {
     ...clean(),
