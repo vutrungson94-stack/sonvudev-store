@@ -194,3 +194,26 @@ kế hoạch thay đổi, hoặc chạy thủ công — thư ghi rõ việc `[C�
 Quy tắc: mục **[xong]** được phép quay lại **[chưa]** bất cứ khi nào tín hiệu đo
 được xấu đi (ví dụ SLO tụt, gate đỏ lại) — growth-operator tự thêm lại việc
 mà không cần sửa tay.
+
+## 8. Cập nhật 2026-12-19 — trạng thái kế hoạch hiện tại
+
+- **Kế hoạch tự điều chỉnh (issue #16, bản 01:00 ICT 19/12):** P0=0; P1 `slo-below-target`
+  (availability 96,5292% — snapshot `metrics-slo.json` 18/12); P2 `expansion:toolchain-build`,
+  `expansion:toolchain-sync`, `expansion:toolchain-tests` (đều `approvalRequired` — chờ chủ shop duyệt)
+  và `spc-measuring` (đang tích luỹ); `slo-partial-window` đã rụng vì cửa sổ 30 ngày đã đủ.
+- **SLO availability:** coverage 29,997 ngày; dry-run Cloudflare 19/12: 172.190 request,
+  4.980 lỗi 5xx, availability **97,11%** (cửa sổ 19/11–19/12). 5xx giảm từ 6.800 (11/12) /
+  6.130 (18/12) khi cụm 503 tháng 11 ra khỏi cửa sổ; cụm 502 còn tới ~25/12. Drill 18/12:
+  0 lỗi 5xx từ 29/11. Breach đang được quản lý: `metrics-slo.json` 18/12 ghi availability
+  status=breach nhưng overall=degraded, unresolvedBreachCount=0; corrective INC-20261117-01
+  hạn 25/12 (quyết định lưu log ≥30 ngày phía chủ shop vẫn tới hạn này).
+- **Growth operator (commit `6ea81b6`):** breach đã có corrective trên file (`status=breach` +
+  `overall=degraded`) thì không xếp lại P1 `slo-below-target` mỗi lượt; breach chưa quản lý vẫn P1.
+  Với dữ liệu hiện tại, kế hoạch sau bản sửa còn **4 việc: P0=0, P1=0, P2=4**
+  (`expansion:toolchain-build/sync/tests`, `spc-measuring`), rụng `slo-below-target` +
+  `slo-partial-window`. Issue #16 sẽ tự làm mới ở lượt cron kế tiếp sau khi commit lên main.
+- **Toolchain:** đủ 4 repo private, khớp máy (21/21 repo GitHub ↔ máy): `GTest` (`8f4d41a`),
+  `GBuild` (đổi tên từ `gbuild-ui` 19/12, skeleton `a4544a5`), `GSync` (`e9c8be4`),
+  `GToolchain` (`27a15c8`). Thứ tự: **GTest trước** (nối UI vào engine C#), rồi mới tới
+  `GBuild`/`GSync`/`GToolchain` — 3 repo sau đang trong hàng đợi, chưa scaffold code
+  (xem `docs/TOOLCHAIN-EXPANSION-AND-UI-PLAN.md` §4).

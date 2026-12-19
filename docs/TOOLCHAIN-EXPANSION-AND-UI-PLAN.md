@@ -77,9 +77,9 @@ GTest/          repo riêng  - UI cho _Tests (đã tạo private + push 18/12)
   Services/     ProcessRunner (pwsh/powershell, timeout, cancel, stream), AppSettings, Strings
   ViewModels/   MainViewModel (tab chạy + cài đặt)
   Views/        MainWindow.axaml
-GBuild/         repo riêng  - UI cho _Build
-GSync/          repo riêng  - UI cho _Sync
-GToolchain/     repo riêng  - app gộp, tham chiếu 3 project trên
+GBuild/         repo riêng  - UI cho _Build (repo tạo 19/12, đổi tên từ gbuild-ui; chờ scaffold)
+GSync/          repo riêng  - UI cho _Sync (repo tạo 19/12, README hàng đợi)
+GToolchain/     repo riêng  - app gộp, tham chiếu 3 project trên (repo tạo 19/12, README hàng đợi)
 ```
 
 Ba app lẻ tự chứa mọi thứ chúng cần; `GToolchain` chỉ là shell gộp qua project/NuGet
@@ -106,3 +106,8 @@ sống và exit code; đóng app không để process treo; build ra file cài �
 - Đã xong mục tóm tắt đa repo cho `_Sync` (commit `57b154d` trong repo _Sync).
 - Việc code kế tiếp: nối UI GTest vào engine C#, rồi scaffold `GBuild`/`GSync`/`GToolchain` mỗi cái
   một repo riêng (xem README của GTest mục "Việc tiếp theo").
+- Cập nhật 19/12/2026 — đủ 4 repo private trên GitHub và khớp máy (21/21 repo GitHub ↔ máy):
+  `GBuild` là tên mới của repo `gbuild-ui` (đổi tên 19/12, giữ skeleton Avalonia `a4544a5` để sau
+  dùng làm vỏ UI `_Build`); `GSync` (`e9c8be4`) và `GToolchain` (`27a15c8`) đã tạo kèm README giữ chỗ,
+  **chưa scaffold code**. Thứ tự chủ shop chốt 19/12: **làm GTest trước** (nối UI vào engine C#),
+  xong mới tới `GBuild`, `GSync`, `GToolchain` — 3 repo này đang trong hàng đợi.
