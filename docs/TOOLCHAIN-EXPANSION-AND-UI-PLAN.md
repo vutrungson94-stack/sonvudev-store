@@ -111,3 +111,11 @@ sống và exit code; đóng app không để process treo; build ra file cài �
   dùng làm vỏ UI `_Build`); `GSync` (`e9c8be4`) và `GToolchain` (`27a15c8`) đã tạo kèm README giữ chỗ,
   **chưa scaffold code**. Thứ tự chủ shop chốt 19/12: **làm GTest trước** (nối UI vào engine C#),
   xong mới tới `GBuild`, `GSync`, `GToolchain` — 3 repo này đang trong hàng đợi.
+- Cập nhật 20/12/2026 — GTest: engine C# native hoàn tất (toàn bộ chức năng `_Tests` cộng
+  MkTest/Tester), UI 4 tab (Chạy kiểm thử với hàng đợi project/file chạy song song, Cài đặt
+  cuộn được kèm checkbox chế độ và OTLP endpoint/token do khách tự cấu hình, Hướng dẫn cấu
+  hình OTel, Giới thiệu/bản quyền), i18n đủ 7 locale kể cả About/Help, 92 test xunit và
+  self-test 7 gate PASS, CI ubuntu/windows xanh. Việc còn lại của GTest: test UI
+  (Avalonia.Headless) và đóng gói installer (Velopack; ký số vẫn hoãn theo §1).
+  `GBuild`/`GSync`/`GToolchain` vẫn chờ scaffold theo thứ tự đã chốt — thuộc nhóm
+  `expansion:toolchain-*` cần chủ shop duyệt trước khi bán riêng.
