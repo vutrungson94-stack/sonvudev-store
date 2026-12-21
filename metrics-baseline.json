@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-10T07:41:45.343Z",
+  "generatedAt": "2026-12-21T12:22:34.422Z",
   "measurements": {
     "tests": {
-      "value": 974,
+      "value": 1041,
       "direction": "up"
     },
     "testFiles": {
-      "value": 154,
+      "value": 164,
       "direction": "up"
     },
     "routes": {
-      "value": 51,
+      "value": 59,
       "direction": "up"
     },
     "dependencies": {
@@ -34,7 +34,7 @@
       "direction": "down"
     },
     "i18nKeys": {
-      "value": 1050,
+      "value": 1052,
       "direction": "up"
     },
     "indexablePages": {
@@ -54,19 +54,19 @@
       "direction": "down"
     },
     "deploymentFrequency": {
-      "value": 12.21,
+      "value": 23.02,
       "direction": "up"
     },
     "leadTimeDays": {
-      "value": 0.06,
+      "value": 0.05,
       "direction": "down"
     },
     "changeFailureRate": {
-      "value": 0.293,
+      "value": 0.3581,
       "direction": "down"
     },
     "escapeRate": {
-      "value": null,
+      "value": 0.3333333333333333,
       "direction": "down"
     },
     "sloBreachCount": {
