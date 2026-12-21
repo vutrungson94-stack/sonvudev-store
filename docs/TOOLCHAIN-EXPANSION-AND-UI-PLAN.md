@@ -123,6 +123,7 @@ sống và exit code; đóng app không để process treo; build ra file cài �
   JUnit/TRX/NUnit (`-ReportFile`, nút Nhập report ở tab Công cụ; 120 test), gộp coverage
   nhiều shard thành `coverage-merged.xml` (123 test), chạy theo shard `-Shard n/m` cho
   workspace lớn (135 test), quarantine flake tự động nối `flake-ledger.json` (139 test),
-  watch mode chạy lại khi file đổi (142 test) và allowlist plugin theo SHA-256 (147 test).
+  watch mode chạy lại khi file đổi (142 test), allowlist plugin theo SHA-256 (147 test)
+  và sinh changelog từ git log (152 test).
   `GSync`/`GToolchain` đã có repo private
   giữ chỗ từ 19/12 (README hàng đợi); `GBuild` đã dọn sạch working tree bằng `.gitignore`.
