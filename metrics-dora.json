@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T00:23:44.440Z",
+  "generatedAt": "2026-12-21T09:57:25.207Z",
   "windowDays": 90,
   "source": "git tags (one tag per release, created by CI after a deploy)",
   "sampleSize": 296,
