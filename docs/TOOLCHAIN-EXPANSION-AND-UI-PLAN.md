@@ -124,6 +124,9 @@ sống và exit code; đóng app không để process treo; build ra file cài �
   nhiều shard thành `coverage-merged.xml` (123 test), chạy theo shard `-Shard n/m` cho
   workspace lớn (135 test), quarantine flake tự động nối `flake-ledger.json` (139 test),
   watch mode chạy lại khi file đổi (142 test), allowlist plugin theo SHA-256 (147 test),
+  plugin SDK NuGet + template (156), cache theo hash (168), diff trực quan (160),
+  trình soạn config (161), toast (162), test headless mọi tab (163), test selection (178),
+  nhiều cửa sổ + plugin host (182), sửa SDK locator/NodeI18n/cmd (186 test).
   sinh changelog từ git log (152 test) và plugin SDK dạng NuGet + template `dotnet new` (156 test).
   `GSync`/`GToolchain` đã có repo private
   giữ chỗ từ 19/12 (README hàng đợi); `GBuild` đã dọn sạch working tree bằng `.gitignore`.
