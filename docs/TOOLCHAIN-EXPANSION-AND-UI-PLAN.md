@@ -120,6 +120,7 @@ sống và exit code; đóng app không để process treo; build ra file cài �
   `GBuild`/`GSync`/`GToolchain` vẫn chờ scaffold theo thứ tự đã chốt — thuộc nhóm
   `expansion:toolchain-*` cần chủ shop duyệt trước khi bán riêng.
 - Cập nhật 21/12/2026 — GTest mở rộng theo `GTest/docs/ROADMAP.md`: đọc report có sẵn
-  JUnit/TRX/NUnit (`-ReportFile`, nút Nhập report ở tab Công cụ; 120 test) và gộp coverage
-  nhiều shard thành `coverage-merged.xml` (123 test). `GSync`/`GToolchain` đã có repo private
+  JUnit/TRX/NUnit (`-ReportFile`, nút Nhập report ở tab Công cụ; 120 test), gộp coverage
+  nhiều shard thành `coverage-merged.xml` (123 test) và chạy theo shard `-Shard n/m` cho
+  workspace lớn (135 test). `GSync`/`GToolchain` đã có repo private
   giữ chỗ từ 19/12 (README hàng đợi); `GBuild` đã dọn sạch working tree bằng `.gitignore`.
