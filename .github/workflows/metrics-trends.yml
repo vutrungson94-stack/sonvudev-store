@@ -104,6 +104,11 @@ jobs:
         # Warns before the 90-day token silently kills the ingest above.
         run: npm run cf:token:check:30
       - name: commit the snapshot
+        # always(): a failing measurement gate must not throw away the snapshot
+        # that would have grown the series; the gate result stays visible in
+        # the job's red step, and the SPC fix (inventory counters excluded)
+        # removes the deadlock that made this necessary on 19-20/12.
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -14,7 +14,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mean, stdev, hasRunSameSide, hasSteadyTrend } from './lib/spc.mjs';
+import { mean, stdev, hasRunSameSide, hasSteadyTrend, NON_SPC_METRICS } from './lib/spc.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const trendsFile = path.join(root, 'metrics-trends.json');
@@ -29,10 +29,9 @@ const MIN_SAMPLE = 25;
 const trends = JSON.parse(await readFile(trendsFile, 'utf8'));
 const history = trends.history || [];
 
-// Inventory counters can grow intentionally; they still have a "must not go
-// down" check in metrics.mjs. SPC is for process stability, not for treating
-// every added route/product/locale as a special-cause regression.
-const NON_SPC_METRICS = new Set(['routes']);
+// Inventory counters are excluded from SPC in scripts/lib/spc.mjs
+// (NON_SPC_METRICS): they grow by design and metrics.mjs already gates their
+// direction. SPC charts only the process metrics.
 
 // Collect all metric keys from history.
 const allKeys = new Set();

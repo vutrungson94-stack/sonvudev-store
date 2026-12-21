@@ -2,6 +2,19 @@
 // Keeping them free of file I/O / process.exit means a negative control can
 // import and exercise the exact code the gate runs, not a copy of it.
 
+// Inventory/size counters: the first block of rows in scripts/metrics.mjs.
+// They grow (or stay fixed) by design and are already gated directionally
+// there — "up" must not fall, "down" must not rise. Run/trend rules on a
+// monotonic count fire permanently once n reaches 25 (tests 461 -> 1039
+// tripped eight-points-one-side and froze the series at the boundary), so
+// SPC charts only the process metrics metrics.mjs reads from the L5 gates.
+export const NON_SPC_METRICS = new Set([
+  'tests', 'testFiles', 'routes', 'dependencies',
+  'escCopies', 'moneyCopies', 'initialsCopies', 'sizeCopies',
+  'i18nKeys', 'indexablePages', 'productPageLocales', 'localizedPages',
+  'productPageRenderers',
+]);
+
 export const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 export const stdev = (xs) => {
   const m = mean(xs);

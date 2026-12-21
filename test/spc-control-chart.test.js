@@ -5,7 +5,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/env.mjs';
-import { mean, stdev, hasRunSameSide, hasSteadyTrend } from '../scripts/lib/spc.mjs';
+import { mean, stdev, hasRunSameSide, hasSteadyTrend, NON_SPC_METRICS } from '../scripts/lib/spc.mjs';
+
+// Inventory counters (the first block of rows in scripts/metrics.mjs) grow by
+// design; their direction is already gated there. Charting them made the run
+// rules fire permanently once n reached 25 - metrics-trends failed on 19/12
+// and 20/12 and the daily snapshot (the thing that grows the series) was lost.
+test('inventory counters are excluded from SPC', () => {
+  for (const key of ['tests', 'testFiles', 'routes', 'dependencies', 'i18nKeys', 'indexablePages', 'localizedPages']) {
+    assert.ok(NON_SPC_METRICS.has(key), `${key} phai bi loai khoi SPC`);
+  }
+});
+
+test('process metrics stay charted', () => {
+  for (const key of ['deploymentFrequency', 'changeFailureRate', 'leadTimeDays', 'duplicateFunctions', 'orphanModules']) {
+    assert.ok(!NON_SPC_METRICS.has(key), `${key} la chi so quy trinh, khong duoc loai`);
+  }
+});
 
 test('a perfectly flat series is NOT out of control', () => {
   const flat = [2, 2, 2, 2, 2, 2, 2, 2, 2];
