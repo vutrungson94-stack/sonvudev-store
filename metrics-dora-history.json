@@ -206,6 +206,25 @@
       "mttrDays": 0.13,
       "mttrBasis": "proxy: mean days from a failed tag (above) to the chronologically next tag",
       "mttrSamples": 45
+    },
+    {
+      "generatedAt": "2026-12-21T00:23:44.440Z",
+      "windowDays": 90,
+      "source": "git tags (one tag per release, created by CI after a deploy)",
+      "sampleSize": 296,
+      "deploymentFrequency": 23.02,
+      "deploymentsInWindow": 296,
+      "totalDeployments": 296,
+      "leadTimeDays": 0.05,
+      "leadTimeSamples": 293,
+      "leadTimeBasis": "needs-a-previous-tag",
+      "changeFailureRate": 0.3581,
+      "failedChanges": 106,
+      "totalChanges": 296,
+      "changeFailureRateBasis": "proxy: tagged commit or its parent matches ^(fix|hotfix|bug)(scope)?: — not a production-incident count",
+      "mttrDays": 0.1,
+      "mttrBasis": "proxy: mean days from a failed tag (above) to the chronologically next tag",
+      "mttrSamples": 106
     }
   ]
 }
