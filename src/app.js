@@ -1289,6 +1289,9 @@ app.get("/sitemap.xml", async (_req, res, next) => {
       urls.push(`<url><loc>${blogLoc(code)}</loc>${lastmod}<changefreq>monthly</changefreq><priority>${code === "vi" ? "0.6" : "0.5"}</priority>${alternates}</url>`);
     }
   }
+  // A crawler re-reads the sitemap on its own schedule; a short shared cache
+  // keeps a burst of fetches (and a Googlebot retry storm) off the origin.
+  res.set("Cache-Control", "public, max-age=600");
   res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>`);
   } catch (error) { next(error); }
 });

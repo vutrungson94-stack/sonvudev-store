@@ -146,8 +146,7 @@ test('robots.txt mở trang công khai và chặn trang chứa thông tin riêng
   assert.ok(body.includes('Allow: /'));
 });
 
-test('sitemap lấy sản phẩm từ dữ liệu sống, không phải danh sách gõ tay', async () => {
-  const body = await text('/sitemap.xml');
+test('sitemap lấy sản phẩm từ dữ liệu sống, không phải danh sách gõ tay', async () => {  const body = await text('/sitemap.xml');
   assert.ok(body.includes(`<loc>${ORIGIN}/product/${product.slug}</loc>`));
   await updateProduct(product.id, { price: 259000 });
   const updated = await text('/sitemap.xml');
@@ -155,6 +154,15 @@ test('sitemap lấy sản phẩm từ dữ liệu sống, không phải danh sá
   // forever, so it has to follow the product's own updatedAt, not a constant.
   const stamp = (await getProduct(product.id)).updatedAt.slice(0, 10);
   assert.ok(updated.includes(`<lastmod>${stamp}</lastmod>`), `lastmod phải theo ngày sửa sản phẩm (${stamp})`);
+});
+
+test('sitemap trả cache header để crawler không tìm nạp lại liên tục', async () => {
+  // GSC từng báo "Không thể tìm nạp" với HTTP 429; không có rate-limit nào cho
+  // /sitemap.xml trong app, nhưng cache ngắn vẫn giảm tải và số lần tìm nạp lại.
+  const res = await get('/sitemap.xml');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('cache-control') || '', /public/);
+  assert.match(res.headers.get('cache-control') || '', /max-age=600/);
 });
 
 test('sản phẩm không bán được không được lập chỉ mục', async () => {
