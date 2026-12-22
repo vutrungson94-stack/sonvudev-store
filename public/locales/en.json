@@ -525,5 +525,9 @@
   "finder.job.dotnet.title": "Install the .NET SDK without admin rights",
   "finder.job.dotnet.desc": "User-scope install: sets DOTNET_ROOT and PATH, verifies SHA-512 and prunes old SDKs.",
   "products.guideSuggestions": "Guides",
-  "api.err.trialClaimed": "This email already received the trial. Buy a license to keep using it."
+  "api.err.trialClaimed": "This email already received the trial. Buy a license to keep using it.",
+  "products.editions": "edition(s)",
+  "products.from": "from",
+  "products.freeEdition": "free edition available",
+  "products.viewEditions": "View editions of"
 }

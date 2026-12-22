@@ -680,5 +680,9 @@
   "why.text": "我们相信好软件不必复杂。每个功能都有其存在的理由。",
   "why.title1": "更少阻力，",
   "why.title2": "更多成果。",
-  "api.err.trialClaimed": "此邮箱已领取过试用版。购买许可证以继续使用。"
+  "api.err.trialClaimed": "此邮箱已领取过试用版。购买许可证以继续使用。",
+  "products.editions": "个版本",
+  "products.from": "起",
+  "products.freeEdition": "含免费版",
+  "products.viewEditions": "查看版本:"
 }

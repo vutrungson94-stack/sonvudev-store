@@ -360,7 +360,7 @@ function render() {
     // after boot. Assigning innerHTML tears down and rebuilds every card (style
     // + layout for the whole grid) even when the bytes are identical, so a
     // no-op has to stay a no-op.
-    const html = list.map((p) => card(localized(p))).join('');
+    const html = groupFamilies(list).map((g) => card(localized(g.representative), g)).join('');
     if (grid.innerHTML !== html) grid.innerHTML = html;
   }
   // L5 discoverability measurement hook (no PII beyond search intent term): lets owners
@@ -371,6 +371,16 @@ function render() {
   // RULE: clicking a product opens the purchase form (docs/PURCHASE-LINK-RULES.md).
   // Intercept in-card links so crawlable/no-JS hrefs never "jump away" for users.
   grid.querySelectorAll('.product-card').forEach((c) => {
+    // A family card navigates to the edition list instead of opening a purchase
+    // form for one arbitrary edition.
+    if (c.dataset.family) {
+      c.onclick = (ev) => {
+        if (ev.target.closest('a')) return; // the arrow is a real link
+        const link = c.querySelector('a[href*="/product/"]');
+        if (link) window.location.href = link.getAttribute('href');
+      };
+      return;
+    }
     c.onclick = () => openPurchaseForm(c.dataset.id);
     c.querySelectorAll('a').forEach((a) => a.addEventListener('click', (ev) => {
       ev.preventDefault();
@@ -404,10 +414,17 @@ function priceFor(p) {
   return money(p.price, p.currency);
 }
 
-function card(p) {
+function card(p, group) {
   const lp = localized(p);
   const art = esc(lp.category.toLowerCase().replace(/\s+/g, '-'));
-  return `<article class="product-card" data-id="${esc(lp.id)}">
+  // A family card is navigation, not a purchase: one edition cannot be bought
+  // on behalf of the others, so the arrow opens the edition list (the cheapest
+  // paid edition's page, which lists every edition).
+  const multi = group && group.members.length > 1;
+  const familyPrice = multi
+    ? `${group.members.length} ${T('products.editions')} · ${T('products.from')} ${money(group.minPaid, p.currency || 'VND')}${group.hasFree ? ` · ${T('products.freeEdition')}` : ''}`
+    : '';
+  return `<article class="product-card" data-id="${esc(lp.id)}"${multi ? ` data-family="${esc(group.family)}"` : ''}>
     <div class="product-art art-${art}">
       <span class="product-badge">${esc(lp.badge || T('products.new'))}</span>
       <div class="product-logo">${initials(lp.name)}</div>
@@ -420,11 +437,28 @@ function card(p) {
       <p>${esc(lp.shortDescription || lp.description || '')}</p>
       <ul>${(lp.features || []).slice(0, 2).map((f) => `<li>✓ ${esc(f)}</li>`).join('')}</ul>
       <div class="product-buy">
-        <strong>${priceFor(lp)}</strong>
-        <button class="round-arrow" aria-label="${esc(T('products.buyAria'))} ${esc(lp.name)}">↗</button>
+        <strong>${multi ? esc(familyPrice) : priceFor(lp)}</strong>
+        ${multi
+          ? `<a class="round-arrow" href="/product/${encodeURIComponent(lp.slug)}" aria-label="${esc(T('products.viewEditions'))} ${esc(lp.name)}">↗</a>`
+          : `<button class="round-arrow" aria-label="${esc(T('products.buyAria'))} ${esc(lp.name)}">↗</button>`}
       </div>
     </div>
   </article>`;
+}
+
+// Same grouping the server does: one card per product family (itemGroupId).
+function groupFamilies(list) {
+  const groups = new Map();
+  for (const p of list) {
+    const family = String(p.itemGroupId || p.slug || p.id);
+    if (!groups.has(family)) groups.set(family, []);
+    groups.get(family).push(p);
+  }
+  return [...groups.entries()].map(([family, members]) => {
+    const paid = members.filter((m) => !isFreeProduct(m));
+    const cheapest = [...paid].sort((a, b) => Number(a.price || 0) - Number(b.price || 0))[0];
+    return { family, members, representative: cheapest || members[0], minPaid: paid.length ? Math.min(...paid.map((m) => Number(m.price || 0))) : 0, hasFree: members.some(isFreeProduct) };
+  });
 }
 
 

@@ -491,6 +491,9 @@ try {
   // and not one internal link from the page a visitor lands on.
   const grid = one(home.body, /<div class="product-grid" id="product-grid">([\s\S]*?)<\/div>\s*<\/section>/i) || one(home.body, /id="product-grid">([\s\S]*?)<div class="empty-state">/i);
   const cards = (home.body.match(/class="product-card"/g) || []).length;
+  // The grid shows one card per product family (editions of the same product are
+  // grouped), so the expected number is the family count, not the product count.
+  const families = new Set(products.map((p) => String(p.itemGroupId || p.slug || p.id))).size;
   // The placeholder is a MARKUP question, and the markup has to be asked with
   // the markup's own words.
   //
@@ -502,7 +505,7 @@ try {
   // correctly. `class="loading-card"` is the markup; `.loading-card` is the
   // stylesheet, and only the first one is what a crawler is looking at.
   const skeleton = /class="loading-card"/.test(home.body);
-  record("Trang chủ có sản phẩm trong HTML", !skeleton && cards === products.length, `${cards} thẻ sản phẩm, cửa hàng bán ${products.length}`);
+  record("Trang chủ có sản phẩm trong HTML", !skeleton && cards === families, `${cards} thẻ sản phẩm, ${families} họ, cửa hàng bán ${products.length}`);
   record("Sản phẩm trên trang chủ có link thật", !cards || /href="[^"]*\/product\/[^"]+"/.test(home.body), cards ? `${cards} thẻ` : "không có thẻ nào");
 } catch (error) {
   record("Đọc danh mục sản phẩm", false, error.message);

@@ -680,5 +680,9 @@
   "why.text": "Wir glauben, dass gute Software nicht kompliziert sein muss. Jedes Feature hat seine Existenzberechtigung.",
   "why.title1": "Nur wenige Gräben abgenutzt.",
   "why.title2": "Viele Effekte.",
-  "api.err.trialClaimed": "Diese E-Mail hat die Testversion bereits erhalten. Kaufen Sie eine Lizenz, um sie weiter zu nutzen."
+  "api.err.trialClaimed": "Diese E-Mail hat die Testversion bereits erhalten. Kaufen Sie eine Lizenz, um sie weiter zu nutzen.",
+  "products.editions": "Edition(en)",
+  "products.from": "ab",
+  "products.freeEdition": "kostenlose Edition verfügbar",
+  "products.viewEditions": "Editionen ansehen von"
 }

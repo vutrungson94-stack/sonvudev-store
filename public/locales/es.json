@@ -680,5 +680,9 @@
   "why.text": "Creemos que un buen software no tiene por qué ser complicado. Cada característica tiene una razón de existir.",
   "why.title1": "Pocas trincheras desgastadas.",
   "why.title2": "Muchos efectos.",
-  "api.err.trialClaimed": "Este correo ya recibió la prueba. Compre una licencia para seguir usando el producto."
+  "api.err.trialClaimed": "Este correo ya recibió la prueba. Compre una licencia para seguir usando el producto.",
+  "products.editions": "edición(es)",
+  "products.from": "desde",
+  "products.freeEdition": "hay edición gratuita",
+  "products.viewEditions": "Ver ediciones de"
 }

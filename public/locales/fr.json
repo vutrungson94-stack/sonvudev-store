@@ -680,5 +680,9 @@
   "why.text": "Nous pensons qu'un bon logiciel n'a pas besoin d'être compliqué. Chaque fonctionnalité a une raison d’exister.",
   "why.title1": "Quelques tranchées usées.",
   "why.title2": "De nombreux effets.",
-  "api.err.trialClaimed": "Cet e-mail a déjà reçu l'essai. Achetez une licence pour continuer à l'utiliser."
+  "api.err.trialClaimed": "Cet e-mail a déjà reçu l'essai. Achetez une licence pour continuer à l'utiliser.",
+  "products.editions": "édition(s)",
+  "products.from": "à partir de",
+  "products.freeEdition": "édition gratuite disponible",
+  "products.viewEditions": "Voir les éditions de"
 }

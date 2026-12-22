@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, isFreeProduct, localizeStaticHtml, pageTokenValues, renderAppPromo, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, groupProductsByFamily, isFreeProduct, localizeStaticHtml, pageTokenValues, renderAppPromo, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
@@ -1121,7 +1121,9 @@ const productPage = (lang) => async (req, res) => {
       const reviews = await listReviewsForProduct(product.id);
       const products = await listProducts();
       const related = (products || []).filter((item) => item.id !== product.id && isSellable(item)).slice(0, 6);
-      return renderProductPage(product, lang, reviews, related);
+      // The family page is the product page itself: one edition lists its siblings.
+      const family = groupProductsByFamily(products || []).find((group) => group.family === String(product.itemGroupId || product.slug));
+      return renderProductPage(product, lang, reviews, related, family?.members || []);
     });
     if (html == null) return notFound(req, res);
     res.set("Cache-Control", PUBLIC_PAGE_CACHE).type("html").send(html);

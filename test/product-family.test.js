@@ -1,0 +1,49 @@
+// Product families: the homepage shows one card per family and the edition
+// pages list every sibling, so a nine-edition family stops being nine cards.
+import './helpers/env.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { groupProductsByFamily, renderIndexGrid, renderProductPage } from '../src/pages.js';
+
+const p = (slug, price, extra = {}) => ({
+  id: slug, slug, name: slug, nameEn: slug, shortDescription: 'x', description: 'x',
+  category: 'Công cụ', platform: 'Windows', version: '1.0', price, currency: 'VND',
+  status: 'active', fileKey: 'k', free: price === 0, itemGroupId: 'gtest', ...extra,
+});
+
+test('groupProductsByFamily gom theo itemGroupId và chọn bản đại diện rẻ nhất có trả phí', () => {
+  const groups = groupProductsByFamily([p('gtest-trial', 0), p('gtest-1m', 49000), p('gtest-3m', 129000), { ...p('solo', 99000), itemGroupId: '' }]);
+  const family = groups.find((g) => g.family === 'gtest');
+  assert.equal(family.members.length, 3);
+  assert.equal(family.representative.slug, 'gtest-1m');
+  assert.equal(family.minPaid, 49000);
+  assert.equal(family.hasFree, true);
+  assert.equal(groups.find((g) => g.family === 'solo').members.length, 1);
+});
+
+test('lưới trang chủ chỉ một thẻ cho mỗi họ, thẻ họ là điều hướng không phải mua', () => {
+  const html = renderIndexGrid([p('gtest-trial', 0), p('gtest-1m', 49000), p('gtest-3m', 129000), { ...p('solo', 99000), itemGroupId: '' }]);
+  assert.equal((html.match(/class="product-card"/g) || []).length, 2);
+  const familyCard = html.split('</article>').find((c) => c.includes('data-family="gtest"'));
+  assert.ok(familyCard, 'thẻ họ phải có data-family');
+  assert.match(familyCard, /3 bản · từ/);
+  assert.match(familyCard, /href="[^"]*\/product\/gtest-1m"/);
+  assert.doesNotMatch(familyCard, /data-buy-id/, 'thẻ họ không mở form mua của một bản tuỳ ý');
+  const soloCard = html.split('</article>').find((c) => c.includes('data-id="solo"'));
+  assert.match(soloCard, /data-buy-id/, 'sản phẩm lẻ vẫn mua trực tiếp');
+});
+
+test('trang sản phẩm liệt kê mọi bản trong họ', () => {
+  const flagship = p('gtest-3m', 129000);
+  const html = renderProductPage(flagship, 'vi', [], [], [p('gtest-trial', 0), p('gtest-1m', 49000), flagship]);
+  assert.match(html, /Các bản phát hành/);
+  assert.match(html, /free\?product=gtest-trial/, 'bản miễn phí dẫn về trang tải free');
+  assert.match(html, /\?buy=gtest-1m/, 'bản trả phí dẫn về form mua');
+  assert.match(html, /\(bản đang xem\)/);
+});
+
+test('họ một bản không hiện khối các bản phát hành', () => {
+  const only = { ...p('solo', 99000), itemGroupId: '' };
+  const html = renderProductPage(only, 'vi', [], [], [only]);
+  assert.doesNotMatch(html, /Các bản phát hành/);
+});

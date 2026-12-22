@@ -2312,13 +2312,43 @@ const meta = ({ title, description, url, image = absolute(OG_IMAGE_PATH), type =
  * JavaScript turned off.
 */
 /**
+ * Collapse the sellable catalogue into product families (itemGroupId, falling
+ * back to the product's own slug). The homepage shows one card per family: a
+ * family with nine editions used to be nine near-identical cards. The family
+ * card links to the cheapest paid edition, whose page lists every edition.
+ */
+export function groupProductsByFamily(products) {
+  const groups = new Map();
+  for (const product of (products || []).filter(isSellable)) {
+    const family = String(product.itemGroupId || product.slug || product.id);
+    if (!groups.has(family)) groups.set(family, []);
+    groups.get(family).push(product);
+  }
+  return [...groups.entries()].map(([family, members]) => {
+    const paid = members.filter((p) => !isFreeProduct(p));
+    const cheapestPaid = [...paid].sort((a, b) => Number(a.price || 0) - Number(b.price || 0))[0];
+    const free = members.filter(isFreeProduct);
+    return {
+      family,
+      members,
+      representative: cheapestPaid || free[0] || members[0],
+      minPaid: paid.length ? Math.min(...paid.map((p) => Number(p.price || 0))) : 0,
+      hasFree: free.length > 0,
+      freeMember: free[0] || null,
+    };
+  });
+}
+
+/**
  * The homepage product grid, rendered in Vietnamese with data attributes
  * for client-side translation. Categories and badges include both VI and EN
  * so the browser can switch languages without a server round-trip.
  */
 export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
   const labels = ssrLabels(lang);
-  const cards = (products || []).filter(isSellable).map((product) => {
+  const cards = groupProductsByFamily(products).map((group) => {
+    const product = group.representative;
+    const multi = group.members.length > 1;
     const shown = localize(product, lang);
     const art = esc(String(product.category || "khac").toLowerCase().replace(/\s+/g, "-"));
     // RULE: purchase actions use /?buy=<id> and open the purchase form (never
@@ -2334,6 +2364,12 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
     const buyUrl = isFreeProduct(product)
       ? freeProductHref(product.slug, lang)
       : `/?buy=${encodeURIComponent(product.id)}`;
+    // A family card is navigation, not a purchase: one edition cannot be bought
+    // on behalf of the others, so the arrow opens the edition list instead.
+    const familyUrl = multi ? productUrl(product.slug, lang) : "";
+    const familyPriceVi = multi ? `${group.members.length} bản · từ ${money(group.minPaid, product.currency || "VND")}${group.hasFree ? " · có bản miễn phí" : ""}` : "";
+    const familyPriceEn = multi ? `${group.members.length} edition(s) · from ${money(group.minPaid, product.currency || "VND")}${group.hasFree ? " · free edition available" : ""}` : "";
+    const familyPriceShown = lang === "vi" ? familyPriceVi : familyPriceEn;
     const badgeRaw = String(product.badge || "").trim();
     const badgeFilled = fillCopy(badgeRaw);
     const badgeVi = badgeFilled || "Mới";
@@ -2355,7 +2391,7 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
     const features = featuresVi.map((item, index) =>
       `<li data-vi="✓ ${item}" data-en="✓ ${(featuresEn[index] || item)}">✓ ${(featureShown[index] || (lang === "vi" ? item : (featuresEn[index] || item)))}</li>`).join("");
     const badgeShown = lang === "vi" ? badgeVi : (labels.badge[badgeVi] || badgeEn);
-    return `<article class="product-card" data-id="${esc(product.id)}">
+    return `<article class="product-card" data-id="${esc(product.id)}"${multi ? ` data-family="${esc(group.family)}"` : ""}>
     <div class="product-art art-${art}">
       <span class="product-badge" data-i18n="products.new" data-vi="${esc(badgeVi)}" data-en="${esc(badgeEn)}">${esc(badgeShown)}</span>
       <div class="product-logo">${esc(initials(product.name))}</div>
@@ -2368,8 +2404,12 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
       <p data-vi="${descVi}" data-en="${descEn}">${esc(lang === "vi" ? fillCopy(product.shortDescription || product.description || "") : shown.shortDescription)}</p>
       <ul>${features}</ul>
       <div class="product-buy">
-        <strong>${esc(isFreeProduct(product) ? freeLabel(lang) : money(product.price, product.currency))}</strong>
-        <a class="round-arrow buy-btn" href="${esc(buyUrl)}" rel="nofollow" data-buy-id="${esc(product.id)}" data-i18n-attr="aria-label:products.buyAria" aria-label="Mua ${nameVi}">↗</a>
+        ${multi
+          ? `<strong data-vi="${esc(familyPriceVi)}" data-en="${esc(familyPriceEn)}">${esc(familyPriceShown)}</strong>`
+          : `<strong>${esc(isFreeProduct(product) ? freeLabel(lang) : money(product.price, product.currency))}</strong>`}
+        ${multi
+          ? `<a class="round-arrow" href="${esc(familyUrl)}" data-family-link="${esc(group.family)}" aria-label="Xem các bản của ${nameVi}">↗</a>`
+          : `<a class="round-arrow buy-btn" href="${esc(buyUrl)}" rel="nofollow" data-buy-id="${esc(product.id)}" data-i18n-attr="aria-label:products.buyAria" aria-label="Mua ${nameVi}">↗</a>`}
       </div>
     </div>
   </article>`;
@@ -3260,7 +3300,7 @@ const renderReleasePreview = (product, lang, buyHref, buyLabel) => {
 <ul class="rp-files">${rows.join("")}</ul>
 </details>`;
 };
-export function renderProductPage(rawProduct, lang = "vi", reviews = [], related = []) {
+export function renderProductPage(rawProduct, lang = "vi", reviews = [], related = [], familyMembers = []) {
   const product = localize(rawProduct, lang);
   const url = absolute(productUrl(product.slug, lang));
   const { intro, groups } = sections(product.description);
@@ -3371,6 +3411,7 @@ ${renderReleasePreview(product, lang, buyHref, buyLabel)}
 ${renderProductGuideLink(product, lang, homePrefix)}
 ${isFreeProduct(product) ? renderFreePromo(lang, homePrefix, product.slug) : ""}
 ${aiSummaryBlock(product, lang, copy)}
+${familyMembers.filter((m) => isSellable(m) && m.slug !== product.slug).length ? `<section class="detail-block"><h2>${lang === "vi" ? "Các bản phát hành" : "Editions"}</h2><ul class="feature-grid">${familyMembers.filter((m) => isSellable(m)).map((m) => { const shown = localize(m, lang); const href = isFreeProduct(m) ? freeProductHref(m.slug, lang) : `/?buy=${encodeURIComponent(m.id)}`; return `<li><a href="${esc(absolute(productUrl(m.slug, lang)))}">${esc(shown.name)}</a> · ${esc(isFreeProduct(m) ? freeLabel(lang) : displayPrice(m))} · <a href="${esc(href)}" rel="nofollow">${esc(isFreeProduct(m) ? freeLabel(lang) : copy.buyNow)}</a>${m.slug === product.slug ? " (bản đang xem)" : ""}</li>`; }).join("")}</ul></section>` : ""}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}
 ${(product.fileSize || product.file_size) ? `<section class="detail-block"><h2>${esc(copy.fileSizeLabel)}</h2><p>${esc(formatBytes(product.fileSize || product.file_size))}</p></section>` : ""}
