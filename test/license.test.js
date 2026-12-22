@@ -17,12 +17,15 @@ test('addMonths keeps the calendar and clamps the day', () => {
   assert.throws(() => addMonths('khong-phai-ngay', 1), /invalid date/);
 });
 
-test('plan comes from the line name, bare GTest defaults to yearly', () => {
-  assert.equal(planFor({ name: 'GTest tháng' }), 'monthly');
-  assert.equal(planFor({ slug: 'gtest-monthly', name: 'GTest' }), 'monthly');
-  assert.equal(planFor({ name: 'GTest năm' }), 'yearly');
-  assert.equal(planFor({ name: 'GTest' }), 'yearly');
-  assert.equal(planFor(null), 'yearly');
+test('plan comes from the line name: 1/3/6/12 months, bare GTest defaults to yearly', () => {
+  assert.equal(planFor({ name: 'GTest tháng' }), '1m');
+  assert.equal(planFor({ slug: 'gtest-monthly', name: 'GTest' }), '1m');
+  assert.equal(planFor({ name: 'GTest 3 tháng' }), '3m');
+  assert.equal(planFor({ name: 'GTest 6 months' }), '6m');
+  assert.equal(planFor({ name: 'GTest năm' }), '12m');
+  assert.equal(planFor({ name: 'GTest' }), '12m');
+  assert.equal(planFor({ name: 'GTest 7 tháng' }), '12m'); // 7m không có trong PLANS -> lấy kế hoạch dài nhất
+  assert.equal(planFor(null), '12m');
 });
 
 test('only GTest order lines count', () => {
@@ -43,13 +46,13 @@ test('scope: company plans are not machine-bound, everything else is single', ()
 });
 
 test('payload is deterministic and carries order, buyer and expiry', () => {
-  const input = { orderId: 'ord-1', customer: 'Khach A', email: 'a@example.com', plan: 'monthly', issuedUtc: '2026-12-22T00:00:00.000Z' };
+  const input = { orderId: 'ord-1', customer: 'Khach A', email: 'a@example.com', plan: '3m', issuedUtc: '2026-12-22T00:00:00.000Z' };
   const first = licensePayload(input);
   assert.equal(first, licensePayload(input)); // retry mints the same bytes
   const parsed = JSON.parse(first);
   assert.equal(parsed.orderId, 'ord-1');
-  assert.equal(parsed.plan, 'monthly');
-  assert.equal(parsed.expiresUtc, '2027-01-22T00:00:00.000Z');
+  assert.equal(parsed.plan, '3m');
+  assert.equal(parsed.expiresUtc, '2027-03-22T00:00:00.000Z');
   assert.notEqual(first, licensePayload({ ...input, orderId: 'ord-2' }));
   assert.throws(() => licensePayload({ ...input, plan: 'weekly' }), /unknown plan/);
   assert.throws(() => licensePayload({ ...input, orderId: '' }), /orderId is required/);
@@ -57,7 +60,7 @@ test('payload is deterministic and carries order, buyer and expiry', () => {
 
 test('mint and verify round-trip; tamper and wrong key fail', () => {
   const key = newKey();
-  const payload = licensePayload({ orderId: 'ord-9', plan: 'yearly', issuedUtc: '2026-12-22T00:00:00.000Z' });
+  const payload = licensePayload({ orderId: 'ord-9', plan: '12m', issuedUtc: '2026-12-22T00:00:00.000Z' });
   const line = mintLicense(payload, pem(key, 'private'));
   const result = verifyLicense(line, pem(key, 'public'));
   assert.equal(result.valid, true);
@@ -80,7 +83,7 @@ test('issueForOrder only mints for GTest orders and ties the key to the order', 
   const base = { id: 'ord-42', customerName: 'Khach B', customerEmail: 'b@example.com', paidAt: '2026-12-22T03:00:00.000Z', items: [{ name: 'GTest tháng' }] };
   const issued = issueForOrder(base, { privateKeyPem: privatePem });
   assert.equal(issued.licenseId, 'ord-42');
-  assert.equal(issued.plan, 'monthly');
+  assert.equal(issued.plan, '1m');
   assert.equal(issued.expiresUtc, '2027-01-22T03:00:00.000Z');
   const verified = verifyLicense(issued.key, pem(key, 'public'));
   assert.equal(verified.valid, true);

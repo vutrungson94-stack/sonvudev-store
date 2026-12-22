@@ -65,7 +65,9 @@ function context(order) {
     // Set transiently by notifyLicense - never persisted on the order row.
     license: order.license || null,
     licenseExpiry: order.license ? stamp(order.license.expiresUtc) : "",
-    licensePlan: order.license ? (order.license.plan === "monthly" ? (isVi ? "1 tháng" : "1 month") : (isVi ? "12 tháng" : "12 months")) : "",
+    licensePlan: order.license
+      ? (() => { const months = Number(String(order.license.plan || "").replace("m", "")) || 12; return isVi ? `${months} tháng` : `${months} month(s)`; })()
+      : "",
     lang,
     isVi,
     isEn,

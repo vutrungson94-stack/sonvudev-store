@@ -13,7 +13,9 @@ import crypto from "node:crypto";
 import { env } from "./config.js";
 
 export const PRODUCT = "GTest";
-export const PLANS = { monthly: { months: 1 }, yearly: { months: 12 } };
+// Subscription lengths the shop offers, keyed by the plan id that is signed
+// into the license: 1/3/6/12 months.
+export const PLANS = { "1m": { months: 1 }, "3m": { months: 3 }, "6m": { months: 6 }, "12m": { months: 12 } };
 
 /** A GTest item is any order line whose slug or name starts with "GTest". */
 export const isGTestItem = (line) => /^gtest\b/i.test(String(line?.slug || line?.name || "").trim());
@@ -21,17 +23,21 @@ export const isGTestItem = (line) => /^gtest\b/i.test(String(line?.slug || line?
 export const gtestItem = (order) => (order?.items || []).find(isGTestItem) || null;
 
 /**
- * Which subscription a line buys. The live products are expected to be named
- * "GTest" with a month/year word (slug or name); a bare "GTest" defaults to the
- * yearly plan so a mislabelled product can never mint a shorter license than
- * intended by accident... it can only mint the longer one, which is the safer
- * direction for the buyer.
+ * Which subscription a line buys: a number of months when the name says one
+ * ("3 tháng", "6 months"), 12 for a year word, and 12 as the default so a
+ * mislabelled product can only mint the longer plan, never a shorter one.
  */
 export function planFor(line) {
   const text = `${line?.slug || ""} ${line?.name || ""}`.toLowerCase();
-  // "tháng" is the Vietnamese word for month; anything else defaults to yearly.
-  if (/month|tháng|thang/.test(text)) return "monthly";
-  return "yearly";
+  const months = text.match(/(\d+)\s*(?:th|tháng|month)/);
+  if (months) {
+    const n = Number(months[1]);
+    // An unsupported count (7 tháng) mints the longest plan, never a shorter
+    // one - the buyer paid for at least the number they saw.
+    return PLANS[`${n}m`] ? `${n}m` : "12m";
+  }
+  if (/month|tháng/.test(text)) return "1m";
+  return "12m";
 }
 
 /** Calendar-month arithmetic with day clamping (31/01 + 1 month = 28/02). */
@@ -70,12 +76,27 @@ export function licensePayload({ orderId, customer = "", email = "", plan, issue
   });
 }
 
-export function mintLicense(payloadJson, privateKeyPem = env.license.gtestPrivateKey) {
-  if (!privateKeyPem) throw new Error("GTEST_LICENSE_PRIVATE_KEY is not set - refusing to mint an unsigned license");
+/**
+ * Accepts the private key the way an operator actually pastes it: full PEM,
+ * PEM with escaped "\n", or just the base64 body (which is what the Render
+ * dashboard ended up storing on 22/12). Empty stays empty so the issuer still
+ * fails closed.
+ */
+export function normalizePrivateKeyPem(value) {
+  const text = String(value || "").replace(/\\n/g, "\n").trim();
+  if (!text) return "";
+  if (text.includes("-----BEGIN")) return text;
+  const body = text.replace(/\s+/g, "");
+  return `-----BEGIN PRIVATE KEY-----\n${body}\n-----END PRIVATE KEY-----`;
+}
+
+export function mintLicense(payloadJson, privateKeyPem = undefined) {
+  const pem = normalizePrivateKeyPem(privateKeyPem ?? env.license.gtestPrivateKey);
+  if (!pem) throw new Error("GTEST_LICENSE_PRIVATE_KEY is not set - refusing to mint an unsigned license");
   const signer = crypto.createSign("SHA256");
   signer.update(payloadJson, "utf8");
   signer.end();
-  const signature = signer.sign(crypto.createPrivateKey(privateKeyPem));
+  const signature = signer.sign(crypto.createPrivateKey(pem));
   return `GTEST1 ${Buffer.from(payloadJson, "utf8").toString("base64")} ${signature.toString("base64")}`;
 }
 
