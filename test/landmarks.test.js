@@ -33,6 +33,32 @@ test('mọi nội dung của trang đều nằm trong một landmark', async () 
     'dải thông báo phải đóng bằng </aside>');
 });
 
+// The bar is one fixed 32px flex row on desktop; on a real phone the sentence
+// plus the "Khám phá ngay →" CTA is wider than the viewport and spilled
+// sideways (owner screenshot 22/12). The ≤480px block must let it wrap.
+test('dải thông báo không tràn ngang trên điện thoại', async () => {
+  const css = await read(path.join('public', 'styles.css'));
+  const start = css.indexOf('@media(max-width:480px){');
+  assert.ok(start >= 0, 'phải có media query ≤480px');
+  const open = css.indexOf('{', start);
+  let depth = 0;
+  let end = -1;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === '{') depth += 1;
+    else if (css[i] === '}') {
+      depth -= 1;
+      if (depth === 0) { end = i; break; }
+    }
+  }
+  assert.ok(end > open, 'media query ≤480px phải đóng đủ ngoặc');
+  const block = css.slice(start, end + 1);
+  const rule = block.match(/\.announcement\{([^}]*)\}/);
+  assert.ok(rule, 'khối ≤480px phải chỉnh .announcement');
+  assert.match(rule[1], /flex-wrap:wrap/, 'thiếu flex-wrap:wrap thì chữ + CTA tràn ngang trên điện thoại hẹp');
+  assert.match(rule[1], /height:auto/, 'chiều cao cố định 32px không cho phép xuống dòng');
+  assert.match(css, /\.announcement\{height:32px/, 'desktop vẫn một hàng 32px');
+});
+
 test('thẻ mua hàng không phải landmark lồng trong landmark', async () => {
   const pages = await read(path.join('src', 'pages.js'));
   assert.match(pages, /<div class="buy-card" id="mua">/,

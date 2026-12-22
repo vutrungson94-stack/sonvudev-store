@@ -757,8 +757,8 @@ a.app-promo-phone:hover{transform:translateY(-2px)}
 .card-main{width:360px}
 .card-status{right:-15px}
 .card-label{left:-15px}}
-@media(max-width:480px){.announcement{font-size:10px}
-.announcement a{margin-left:4px}
+@media(max-width:480px){.announcement{height:auto;min-height:32px;flex-wrap:wrap;padding:6px 12px;row-gap:2px;text-align:center;line-height:1.35}
+.announcement a{margin-left:0}
 .hero h1{font-size:46px}
 .hero-art{height:310px;transform:scale(.72);margin:-50px -40px;width:calc(100%+80px)}
 .product-art{height:170px}
