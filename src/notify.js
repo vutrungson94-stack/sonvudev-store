@@ -62,6 +62,10 @@ function context(order) {
     transferNote: `${env.bank.notePrefix} ${order.id}`.trim(),
     lookupUrl: `${env.appUrl}/lookup`,
     support: env.email.supportEmail,
+    // Set transiently by notifyLicense - never persisted on the order row.
+    license: order.license || null,
+    licenseExpiry: order.license ? stamp(order.license.expiresUtc) : "",
+    licensePlan: order.license ? (order.license.plan === "monthly" ? (isVi ? "1 tháng" : "1 month") : (isVi ? "12 tháng" : "12 months")) : "",
     lang,
     isVi,
     isEn,
@@ -166,6 +170,31 @@ const TEMPLATES = {
       : [
           `Go to ${c.lookupUrl} with order ${c.id} and this email to download. Download links are short lived, but you can always generate a new one.`,
           `After trying it for a few days, you can share your experience in the review box on the order lookup page — honest feedback, good or bad, helps SonVuDev fix and improve the product. If you hit a fault, email us first so we can help fix it.`,
+          `Need help? ${c.support}.`,
+        ];
+    return { subject, heading, lines, blocks };
+  },
+  license: (c) => {
+    const subject = c.isVi
+      ? `License GTest của bạn (đơn ${c.id})`
+      : `Your GTest license (order ${c.id})`;
+    const heading = c.isVi ? "License GTest đã được cấp" : "Your GTest license";
+    const lines = c.isVi
+      ? [
+          `Cảm ơn bạn đã mua GTest. License dùng ${c.licensePlan}, hết hạn ngày ${c.licenseExpiry}.`,
+        ]
+      : [
+          `Thanks for buying GTest. Your license covers ${c.licensePlan} and expires on ${c.licenseExpiry}.`,
+        ];
+    const blocks = c.isVi
+      ? [
+          `Dán đúng dòng dưới đây vào GTest: tab Cài đặt, mục Giấy phép, rồi bấm Kích hoạt:<br><code>${c.license?.key || ""}</code>`,
+          `License gắn với đơn <b>${c.id}</b> và email này. Hết hạn thì GTest khoá chạy test cho tới khi bạn mua gia hạn ở ${c.lookupUrl}.`,
+          `Cần trợ giúp: ${c.support}.`,
+        ]
+      : [
+          `Paste the line below into GTest: Settings tab, License section, then press Activate:<br><code>${c.license?.key || ""}</code>`,
+          `The license is tied to order <b>${c.id}</b> and this email. When it expires GTest stops running tests until you renew at ${c.lookupUrl}.`,
           `Need help? ${c.support}.`,
         ];
     return { subject, heading, lines, blocks };
@@ -335,8 +364,7 @@ const record = async (order, notes, key, entry) => {
   }
 };
 
-export async function notifyOrder(order, template, key = template) {
-  if (!order || !TEMPLATES[template] || !order.customerEmail) return { sent: false, reason: "not-applicable" };
+export async function notifyOrder(order, template, key = template) {  if (!order || !TEMPLATES[template] || !order.customerEmail) return { sent: false, reason: "not-applicable" };
   const notes = readNotes(order);
   const previous = notes[key] || {};
   if (previous.status === "sent") return { sent: false, reason: "already-sent" };
@@ -360,6 +388,16 @@ export async function notifyOrder(order, template, key = template) {
     console.error(`[notify] ${template} failed for ${order.id} (attempt ${attempts}/${MAX_ATTEMPTS}): ${error.message}`);
     return { sent: false, reason: "failed" };
   }
+}
+
+/**
+ * Sends the license key to the buyer. The license is attached transiently to
+ * the order object - it is not a column - and the notification record on the
+ * row dedupes the mail per order.
+ */
+export async function notifyLicense(order, license) {
+  if (!order || !license) return { sent: false, reason: "not-applicable" };
+  return notifyOrder({ ...order, license }, "license", `license:${order.id}`);
 }
 
 /**

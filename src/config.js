@@ -270,6 +270,12 @@ export const env = {
     from: value("EMAIL_FROM"),
     supportEmail: value("SUPPORT_EMAIL"),
   },
+  license: {
+    // PEM of the GTest license signing key. A server secret (Render env), never
+    // committed: without it no license can be minted and the issuer fails closed.
+    // "\n" escapes are accepted because env values are single-line.
+    gtestPrivateKey: value("GTEST_LICENSE_PRIVATE_KEY").replace(/\\n/g, "\n"),
+  },
   paypal: {
     environment: resolvePaypalEnvironment(value("PAYPAL_ENVIRONMENT")).environment,
     currency: value("PAYPAL_CURRENCY", "USD").toUpperCase(),

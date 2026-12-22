@@ -1,0 +1,97 @@
+// Automatic GTest licenses: deterministic payload, calendar expiry, real
+// signature. The private key here is a throwaway generated per test - the
+// owner's key never leaves its secret store.
+import './helpers/env.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { addMonths, gtestItem, isGTestItem, issueForOrder, licensePayload, mintLicense, planFor, scopeFor, verifyLicense } from '../src/license.js';
+
+const newKey = () => crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+const pem = (key, kind) => kind === 'private' ? key.privateKey.export({ type: 'pkcs8', format: 'pem' }) : key.publicKey.export({ type: 'spki', format: 'pem' });
+
+test('addMonths keeps the calendar and clamps the day', () => {
+  assert.equal(addMonths('2026-01-31T10:00:00.000Z', 1), '2026-02-28T10:00:00.000Z');
+  assert.equal(addMonths('2024-01-31T10:00:00.000Z', 1), '2024-02-29T10:00:00.000Z'); // leap year
+  assert.equal(addMonths('2026-11-15T08:30:00.000Z', 12), '2027-11-15T08:30:00.000Z');
+  assert.throws(() => addMonths('khong-phai-ngay', 1), /invalid date/);
+});
+
+test('plan comes from the line name, bare GTest defaults to yearly', () => {
+  assert.equal(planFor({ name: 'GTest tháng' }), 'monthly');
+  assert.equal(planFor({ slug: 'gtest-monthly', name: 'GTest' }), 'monthly');
+  assert.equal(planFor({ name: 'GTest năm' }), 'yearly');
+  assert.equal(planFor({ name: 'GTest' }), 'yearly');
+  assert.equal(planFor(null), 'yearly');
+});
+
+test('only GTest order lines count', () => {
+  assert.equal(isGTestItem({ name: 'GTest' }), true);
+  assert.equal(isGTestItem({ slug: 'gtest-monthly' }), true);
+  assert.equal(isGTestItem({ name: 'RAMCleaner Personal' }), false);
+  assert.equal(isGTestItem(null), false);
+  assert.equal(gtestItem({ items: [{ name: 'RAMCleaner Personal' }, { name: 'GTest' }] }).name, 'GTest');
+  assert.equal(gtestItem({ items: [{ name: 'RAMCleaner Personal' }] }), null);
+});
+
+test('scope: company plans are not machine-bound, everything else is single', () => {
+  assert.equal(scopeFor({ name: 'GTest Company' }), 'company');
+  assert.equal(scopeFor({ name: 'GTest Công ty' }), 'company');
+  assert.equal(scopeFor({ slug: 'gtest-enterprise' }), 'company');
+  assert.equal(scopeFor({ name: 'GTest tháng' }), 'single');
+  assert.equal(scopeFor(null), 'single');
+});
+
+test('payload is deterministic and carries order, buyer and expiry', () => {
+  const input = { orderId: 'ord-1', customer: 'Khach A', email: 'a@example.com', plan: 'monthly', issuedUtc: '2026-12-22T00:00:00.000Z' };
+  const first = licensePayload(input);
+  assert.equal(first, licensePayload(input)); // retry mints the same bytes
+  const parsed = JSON.parse(first);
+  assert.equal(parsed.orderId, 'ord-1');
+  assert.equal(parsed.plan, 'monthly');
+  assert.equal(parsed.expiresUtc, '2027-01-22T00:00:00.000Z');
+  assert.notEqual(first, licensePayload({ ...input, orderId: 'ord-2' }));
+  assert.throws(() => licensePayload({ ...input, plan: 'weekly' }), /unknown plan/);
+  assert.throws(() => licensePayload({ ...input, orderId: '' }), /orderId is required/);
+});
+
+test('mint and verify round-trip; tamper and wrong key fail', () => {
+  const key = newKey();
+  const payload = licensePayload({ orderId: 'ord-9', plan: 'yearly', issuedUtc: '2026-12-22T00:00:00.000Z' });
+  const line = mintLicense(payload, pem(key, 'private'));
+  const result = verifyLicense(line, pem(key, 'public'));
+  assert.equal(result.valid, true);
+  assert.equal(result.payload.orderId, 'ord-9');
+
+  const parts = line.split(' ');
+  const other = Buffer.from(payload.replace('ord-9', 'ord-8')).toString('base64');
+  assert.equal(verifyLicense(`${parts[0]} ${other} ${parts[2]}`, pem(key, 'public')).valid, false);
+  assert.equal(verifyLicense(line, pem(newKey(), 'public')).valid, false);
+  assert.equal(verifyLicense('khong-phai-license', pem(key, 'public')).valid, false);
+});
+
+test('minting without a key fails closed instead of producing an unsigned license', () => {
+  assert.throws(() => mintLicense('{}', ''), /GTEST_LICENSE_PRIVATE_KEY is not set/);
+});
+
+test('issueForOrder only mints for GTest orders and ties the key to the order', () => {
+  const key = newKey();
+  const privatePem = pem(key, 'private');
+  const base = { id: 'ord-42', customerName: 'Khach B', customerEmail: 'b@example.com', paidAt: '2026-12-22T03:00:00.000Z', items: [{ name: 'GTest tháng' }] };
+  const issued = issueForOrder(base, { privateKeyPem: privatePem });
+  assert.equal(issued.licenseId, 'ord-42');
+  assert.equal(issued.plan, 'monthly');
+  assert.equal(issued.expiresUtc, '2027-01-22T03:00:00.000Z');
+  const verified = verifyLicense(issued.key, pem(key, 'public'));
+  assert.equal(verified.valid, true);
+  assert.equal(verified.payload.orderId, 'ord-42');
+  assert.equal(verified.payload.customer, 'Khach B');
+
+  // Same order again -> same signed payload (re-issue is equivalent).
+  const again = issueForOrder(base, { privateKeyPem: privatePem });
+  const payloadOf = (line) => Buffer.from(line.split(' ')[1], 'base64').toString('utf8');
+  assert.equal(payloadOf(again.key), payloadOf(issued.key));
+
+  assert.equal(issueForOrder({ ...base, items: [{ name: 'RAMCleaner Personal' }] }, { privateKeyPem: privatePem }), null);
+  assert.equal(issueForOrder(null, { privateKeyPem: privatePem }), null);
+});

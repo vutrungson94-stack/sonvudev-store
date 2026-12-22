@@ -1,6 +1,7 @@
 import { env } from "./config.js";
 import { getOrder, isClosed, isUnpaid, listExpiringOrders, paymentDeadline, recordOrderPaymentOnce, updateOrder } from "./store.js";
-import { notifyOrder } from "./notify.js";
+import { notifyOrder, notifyLicense } from "./notify.js";
+import { issueForOrder } from "./license.js";
 import { leaseConfig, withLease } from "./lease.mjs";
 
 // A store has to answer two questions the raw status column cannot: when does an
@@ -108,6 +109,16 @@ export async function markOrderPaid(order, { source = "manual", providerAmount =
   }
   // Keyed by payment number so a repeat of one notification never sends twice.
   await notifyOrder(updated, "paid", `paid:${paidCount}`);
+  // A GTest sale also mints its subscription license. A failure is logged, not
+  // thrown: the money is already recorded, and the webhook would not retry the
+  // license because the payment row is settled. The order id in the log is the
+  // handle support uses to re-issue.
+  try {
+    const license = issueForOrder(updated);
+    if (license) await notifyLicense(updated, license);
+  } catch (error) {
+    console.error(`[orders] ${order.id} paid but the GTest license could not be issued: ${error.message}`);
+  }
   console.log(`[orders] ${order.id} paid via ${source}`);
   return updated;
 }
