@@ -183,6 +183,7 @@ const JSON_TO_API_FIELDS = [
   "shortDescriptionEn",
   "descriptionEn",
   "category",
+  "itemGroupId",
   "platform",
   "version",
   "currency",
