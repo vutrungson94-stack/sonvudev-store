@@ -4,6 +4,7 @@
 // The binary stays the existing Spark Capacity Tester release; this module does
 // not pretending to gate Quick vs Full — that would require a different EXE.
 import { promises as fs } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { env, isConfigured } from './config.js';
 import { supabaseRequest } from './supabase-http.js';
@@ -45,6 +46,38 @@ export function validFreeRequest(body) {
     ...(productSlug ? { productSlug } : {}),
     lang: ['vi', 'en', 'de', 'es', 'fr', 'ja', 'zh-CN'].includes(lang) ? lang : 'vi',
   };
+}
+
+/**
+ * Whether this address already claimed a trial of this product.
+ *
+ * A trial is handed out once per email: its 30-day clock is meant to start at
+ * the first download, so a second copy must not be offered - the customer has
+ * to buy to keep using GTest. Supabase is the shared record; a host without it
+ * falls back to the local lead outbox (weaker, per origin, but better than
+ * nothing). An unreachable lead store never blocks a visitor - our outage must
+ * not look like their mistake - and the failure is logged.
+ */
+export async function trialAlreadyClaimed(email, productSlug) {
+  if (isConfigured.supabase) {
+    try {
+      const rows = await supabaseRequest(`${env.freeDownload.leadTable}?email=eq.${encodeURIComponent(email)}&product_slug=eq.${encodeURIComponent(productSlug)}&select=email&limit=1`);
+      return Array.isArray(rows) && rows.length > 0;
+    } catch (error) {
+      console.error(`[free] claim lookup failed: ${String(error.message).slice(0, 200)}`);
+    }
+  }
+  try {
+    if (!existsSync(freeLeadOutboxPath)) return false;
+    for (const line of readFileSync(freeLeadOutboxPath, 'utf8').split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const entry = JSON.parse(line);
+        if (String(entry.email || '').toLowerCase() === email && entry.productSlug === productSlug) return true;
+      } catch { /* a torn line is not a claim */ }
+    }
+  } catch { }
+  return false;
 }
 
 /**

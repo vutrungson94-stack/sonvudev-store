@@ -19,7 +19,7 @@ import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmat
 import { renderBlogPost, renderBlogIndex, renderBlogFeed, renderHomeBlogCards, loadBlogPosts, getBlogPostBySlug, EXTRA_BLOG_LOCALES, blogLocaleCodesForPost } from "./blog.js";
 import { hasPayment, isClosed, isUnpaid, markOrderDelivered, markOrderPaid, paymentDeadline, sweeperRunning, voidPayment } from "./orders.js";
 import { notifyOrder, notifyMode, notifyFreeLead } from "./notify.js";
-import { FREE_MAGNET, validFreeRequest, recordFreeLead } from "./freebies.mjs";
+import { FREE_MAGNET, validFreeRequest, recordFreeLead, trialAlreadyClaimed } from "./freebies.mjs";
 import { resolveCountry } from "./geo.js";
 import { clientIp } from "./client-ip.js";
 import { pingIndexNow, isIndexNowConfigured } from "./indexnow.js";
@@ -1704,6 +1704,12 @@ app.post("/api/free-download", json, async (req, res) => {
     const product = await getProductBySlug(productSlug);
     if (!product || !product.fileKey || !isFreeProduct(product)) {
       return res.status(503).json(refuse("api.err.productNotSellable", "Sản phẩm chưa sẵn sàng để nhận thanh toán", 503));
+    }
+    // A trial is granted once per email: after it has been downloaded the
+    // customer buys a license to keep using it. Only "-trial" products are
+    // affected, so every other free tool stays re-downloadable.
+    if (/-trial$/i.test(productSlug) && await trialAlreadyClaimed(request.email, productSlug)) {
+      return res.status(403).json(refuse("api.err.trialClaimed", "Email này đã nhận bản dùng thử. Mua license để tiếp tục sử dụng.", 403));
     }
     const lead = await recordFreeLead(request);
     const url = await createDownloadUrl(product.fileKey, product.name);

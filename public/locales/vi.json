@@ -522,5 +522,6 @@
   "finder.job.cad.desc": "Macro tự mở từng tệp, ép nạp đủ assembly lightweight, xuất vào thư mục con và báo cáo lỗi theo từng tệp.",
   "finder.job.dotnet.title": "Cài .NET SDK mà không có quyền Admin",
   "finder.job.dotnet.desc": "Cài ở phạm vi người dùng: tự đặt DOTNET_ROOT và PATH, kiểm tra SHA-512, dọn SDK cũ.",
-  "products.guideSuggestions": "Hướng dẫn"
+  "products.guideSuggestions": "Hướng dẫn",
+  "api.err.trialClaimed": "Email này đã nhận bản dùng thử. Mua license để tiếp tục sử dụng."
 }

@@ -91,6 +91,24 @@ if (!Array.isArray(localProducts) || localProducts.length === 0) {
   process.exit(0);
 }
 
+// `--only <slug[,slug]>` narrows the run to those products. Without it the
+// script PATCHes every row whose live copy differs, which is too wide when the
+// intent is to create one new product: an unrelated live edit would be undone.
+const onlyArg = process.argv.indexOf("--only");
+if (onlyArg > -1) {
+  const wanted = new Set(String(process.argv[onlyArg + 1] || "").split(",").map((s) => s.trim()).filter(Boolean));
+  if (wanted.size === 0) {
+    console.error("[sync] ERROR: --only needs at least one slug.");
+    process.exit(1);
+  }
+  localProducts = localProducts.filter((p) => wanted.has(p.slug));
+  if (localProducts.length === 0) {
+    console.error("[sync] ERROR: --only matched no product in data/products.json.");
+    process.exit(1);
+  }
+  console.log(`[sync] --only: ${localProducts.map((p) => p.slug).join(", ")}`);
+}
+
 // ──────────────────────────────────────────────
 // 3. HTTP helper (raw https, no external deps)
 // ──────────────────────────────────────────────

@@ -524,5 +524,6 @@
   "finder.job.cad.desc": "The macro opens each file itself, forces lightweight assemblies to load resolved, exports into subfolders and reports failures per file.",
   "finder.job.dotnet.title": "Install the .NET SDK without admin rights",
   "finder.job.dotnet.desc": "User-scope install: sets DOTNET_ROOT and PATH, verifies SHA-512 and prunes old SDKs.",
-  "products.guideSuggestions": "Guides"
+  "products.guideSuggestions": "Guides",
+  "api.err.trialClaimed": "This email already received the trial. Buy a license to keep using it."
 }

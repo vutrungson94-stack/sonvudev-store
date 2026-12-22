@@ -18,6 +18,10 @@ process.env.R2_BUCKET_NAME = 'test-private-bucket';
 process.env.RESEND_API_KEY = '';
 process.env.INDEXNOW_KEY = '';
 process.env.ADMIN_API_TOKEN = 'test-admin-token';
+// This file checks the permanent trial-once rule, not the 15-minute throttle:
+// raise the per-email limit so the second request reaches that rule.
+process.env.FREE_DOWNLOAD_EMAIL_LIMIT = '50';
+process.env.FREE_DOWNLOAD_IP_LIMIT = '200';
 
 const { createApp } = await import('../src/app.js');
 const { createProduct, listProducts } = await import('../src/store.js');
@@ -46,6 +50,10 @@ test.before(async () => {
   await createProduct({
     slug: 'paid-tool', name: 'Paid Tool', status: 'active',
     price: 99000, currency: 'VND', fileKey: 'products/paid-tool/1.0/tool.zip',
+  });
+  await createProduct({
+    slug: 'gtest-trial', name: 'GTest - Dùng thử 30 ngày', status: 'active',
+    price: 0, free: true, currency: 'VND', fileKey: 'products/gtest-trial/1.0/GTest.zip',
   });
 });
 test.after(async () => { await closeTest(server, tempDir); });
@@ -97,4 +105,22 @@ test('the free feed points each item at its own /free?product= link', async () =
   assert.match(feed, /\/free\?product=spark-capacity-tester-pro/);
   assert.match(feed, /\/free\?product=second-free-tool/);
   assert.doesNotMatch(feed, /\/free\?product=paid-tool/);
+});
+
+test('a trial is handed out once per email; other free tools stay re-downloadable', async () => {
+  const trial = { email: 'trial@example.com', consent: true, slug: 'free', productSlug: 'gtest-trial', lang: 'vi' };
+  const first = await post(trial);
+  assert.equal(first.status, 200, 'lần tải trial đầu tiên phải được cấp');
+  const second = await post(trial);
+  assert.equal(second.status, 403, 'đã nhận trial rồi thì không cấp lại - phải mua license');
+  assert.match((await second.json()).error, /dùng thử/);
+
+  // Một email khác vẫn nhận được trial.
+  const other = await post({ ...trial, email: 'khac@example.com' });
+  assert.equal(other.status, 200);
+
+  // Sản phẩm miễn phí không phải trial vẫn tải lại được nhiều lần.
+  const magnet = { email: 'trial@example.com', consent: true, slug: 'free', productSlug: 'spark-capacity-tester-pro', lang: 'vi' };
+  assert.equal((await post(magnet)).status, 200);
+  assert.equal((await post(magnet)).status, 200);
 });
