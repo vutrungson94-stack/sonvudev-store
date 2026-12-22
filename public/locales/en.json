@@ -534,5 +534,6 @@
   "api.err.licenseNotFound": "No license found for this code",
   "api.err.licenseRevoked": "This license has been revoked",
   "api.err.licenseExpired": "License expired - please renew",
-  "api.err.machineRequired": "The personal edition needs a machine code to activate"
+  "api.err.machineRequired": "The personal edition needs a machine code to activate",
+  "api.err.schemaUnavailable": "The schema is only readable when the shop runs on Supabase"
 }

@@ -689,5 +689,6 @@
   "api.err.licenseNotFound": "Keine Lizenz zu diesem Code gefunden",
   "api.err.licenseRevoked": "Diese Lizenz wurde widerrufen",
   "api.err.licenseExpired": "Lizenz abgelaufen - bitte verlängern",
-  "api.err.machineRequired": "Die Personal-Edition braucht einen Maschinencode zur Aktivierung"
+  "api.err.machineRequired": "Die Personal-Edition braucht einen Maschinencode zur Aktivierung",
+  "api.err.schemaUnavailable": "Das Schema ist nur lesbar, wenn der Shop auf Supabase läuft"
 }

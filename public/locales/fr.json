@@ -689,5 +689,6 @@
   "api.err.licenseNotFound": "Aucune licence pour ce code",
   "api.err.licenseRevoked": "Cette licence a été révoquée",
   "api.err.licenseExpired": "Licence expirée - veuillez renouveler",
-  "api.err.machineRequired": "L'édition personnelle nécessite un code machine pour l'activation"
+  "api.err.machineRequired": "L'édition personnelle nécessite un code machine pour l'activation",
+  "api.err.schemaUnavailable": "Le schéma n'est lisible que lorsque la boutique tourne sur Supabase"
 }

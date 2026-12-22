@@ -107,7 +107,9 @@
     "translate:smoke": "node scripts/translate-smoke.mjs",
     "slo:burn-rate": "node scripts/burn-rate.mjs",
     "catalog:parity": "node scripts/verify-catalog-parity.mjs",
-    "seo:rich-results": "node scripts/check-rich-results.mjs"
+    "seo:rich-results": "node scripts/check-rich-results.mjs",
+    "schema:check": "node scripts/check-db-schema.mjs",
+    "schema:refresh": "node scripts/check-db-schema.mjs --refresh"
   },
   "files": [
     "src",

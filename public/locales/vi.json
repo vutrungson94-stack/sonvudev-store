@@ -532,5 +532,6 @@
   "api.err.licenseNotFound": "Không tìm thấy license cho mã này",
   "api.err.licenseRevoked": "License đã bị thu hồi",
   "api.err.licenseExpired": "License đã hết hạn - vui lòng mua gia hạn",
-  "api.err.machineRequired": "Bản cá nhân cần mã máy để kích hoạt"
+  "api.err.machineRequired": "Bản cá nhân cần mã máy để kích hoạt",
+  "api.err.schemaUnavailable": "Chỉ đọc được schema khi cửa hàng dùng Supabase"
 }

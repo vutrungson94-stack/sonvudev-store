@@ -94,6 +94,13 @@ jobs:
       - name: workflows
         run: npm run workflow
 
+      # The code's database field contract vs the reviewed schema snapshot.
+      # 22/12: a `lang` field on the order object had no orders column and live
+      # checkout failed for weeks with every gate green. The live comparison
+      # (snapshot vs database) runs in sync-catalog, which holds the admin token.
+      - name: db schema contract
+        run: npm run schema:check
+
       # Artifact bytes are a real gate, not a report that says 100%. Release
       # zips and experimental Lighthouse JSON are not deploy inputs, but they
       # used to add ~32 MB to every clone. The budget is measured from disk
@@ -495,6 +502,12 @@ jobs:
       - name: apply the repo catalogue to Supabase
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: npm run ops:catalog:apply
+      # The reviewed snapshot vs the real database, through the admin endpoint
+      # (this job already holds the current admin token). Catches a column the
+      # code writes that the database does not have - the 22/12 checkout outage.
+      - name: verify database schema matches the snapshot
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        run: node scripts/check-db-schema.mjs --via-admin
       - name: read Cloudflare token from Render for the purge
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         run: node scripts/gha-read-cf-token.mjs

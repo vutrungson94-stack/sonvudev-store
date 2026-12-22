@@ -689,5 +689,6 @@
   "api.err.licenseNotFound": "このコードのライセンスが見つかりません",
   "api.err.licenseRevoked": "このライセンスは取り消されました",
   "api.err.licenseExpired": "ライセンスの期限が切れました - 更新してください",
-  "api.err.machineRequired": "個人版の有効化にはマシンコードが必要です"
+  "api.err.machineRequired": "個人版の有効化にはマシンコードが必要です",
+  "api.err.schemaUnavailable": "スキーマはストアが Supabase を使っている場合のみ読めます"
 }

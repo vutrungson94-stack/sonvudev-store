@@ -279,6 +279,18 @@ Log Caddy và log ứng dụng nằm ngoài `ReadWritePaths`, hãy kiểm tra `d
 
 ## 9. Bảo mật và xoay khóa
 
+- `GTEST_LICENSE_PRIVATE_KEY` là **khoá ký license GTest** (PEM, server secret): chỉ đặt trong
+  Render dashboard (và mirror Fly/GCP qua `sync-render`), không bao giờ commit. Không có nó,
+  đơn GTest vẫn ghi nhận thanh toán nhưng không phát được license (chỉ log lỗi kèm mã đơn).
+  Khoá công khai tương ứng nhúng trong app GTest (`Services/License.cs`), khoá riêng tư gốc
+  giữ ở `SonVuDev-secrets/gtest-license-private.pem` ngoài mọi repo.
+  Luồng: đơn thanh toán → sinh mã 25 ký tự (lưu `orders.license_code`, gửi mail) → khách nhập
+  mã trong GTest → `POST /api/license/activate` đối chiếu đơn/hạn/máy → trả license ký.
+- Schema DB: `docs/db-schema.json` là hợp đồng đã duyệt của các cột Supabase.
+  `npm run schema:check` (chạy trong CI) so code với snapshot; `npm run schema:refresh`
+  (cần `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY`) cập nhật snapshot từ DB thật, và job
+  `sync-catalog` so snapshot với database live qua `GET /api/admin/db-schema`. Thêm trường
+  vào đơn/sản phẩm thì phải `ALTER TABLE` + refresh snapshot trong cùng thay đổi.
 - `ADMIN_API_TOKEN` là **mối admin duy nhất**, không có hạn và không có 2FA: xoay
   ngay khi nghi lộ bằng `npm run rotate:admin-token:apply`. Không tạo token admin
   thứ hai — một credential không được xoay là một cửa sau vĩnh viễn.

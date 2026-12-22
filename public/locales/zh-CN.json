@@ -689,5 +689,6 @@
   "api.err.licenseNotFound": "未找到此代码对应的许可证",
   "api.err.licenseRevoked": "该许可证已被撤销",
   "api.err.licenseExpired": "许可证已过期 - 请续费",
-  "api.err.machineRequired": "个人版需要机器码才能激活"
+  "api.err.machineRequired": "个人版需要机器码才能激活",
+  "api.err.schemaUnavailable": "仅当商店使用 Supabase 时才可读取数据库结构"
 }

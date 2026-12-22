@@ -2168,6 +2168,21 @@ app.get("/api/admin/orders", admin, async (req, res) => {
 // The product list, optionally narrowed the same way. `includeDrafts` stays on
 // because this is the owner's own list: a draft and an archived product both have
 // to be reachable from here or there is nowhere left to finish or restore them.
+// Column names per table, so CI can compare the code's field contract with the
+// live database without holding Supabase credentials of its own (the admin
+// token it already reads from Render is enough). Schema metadata only - no rows.
+app.get("/api/admin/db-schema", admin, async (_req, res) => {
+  try {
+    if (!isConfigured.supabase) return res.status(503).json(refuse("api.err.schemaUnavailable", "Chỉ đọc được schema khi cửa hàng dùng Supabase", 503));
+    const doc = await supabaseRequest("");
+    const tables = {};
+    for (const name of ["orders", "products"]) {
+      const props = doc?.definitions?.[name]?.properties;
+      if (props) tables[name] = Object.keys(props).sort();
+    }
+    res.set("Cache-Control", "no-store").json({ tables });
+  } catch (error) { console.error(error); res.status(500).json(refuse("api.err.internal", "Lỗi máy chủ", 500)); }
+});
 app.get("/api/admin/products", admin, async (req, res) => {
   try { res.json({ products: await listProducts({ includeDrafts: true, q: text(req.query.q, 80), status: text(req.query.status, 30) }) }); }
   catch (error) { console.error(error); res.status(500).json(refuse("api.err.productLoad", "Không thể tải sản phẩm", 500)); }
