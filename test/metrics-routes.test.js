@@ -16,7 +16,12 @@ const execFileAsync = promisify(execFile);
 test('metrics: bộ đếm route đọc cả dạng mảng (app.get(["/ads.txt", "/app-ads.txt"]))', async () => {
   const { stdout } = await execFileAsync(process.execPath, ['scripts/metrics.mjs'], { cwd: root, timeout: 120000 });
   assert.doesNotMatch(stdout, /REGRESSION/, 'không chỉ số nào được ghi nhận lùi so với baseline');
-  const routesMatch = stdout.match(/routes\s+51 ->\s+(\d+)/);
-  assert.ok(routesMatch && Number(routesMatch[1]) >= 52,
-    'cả /ads.txt lẫn /app-ads.txt (và các route mảng khác) phải được đếm — trước khi sửa là 50');
+  // Không ghim baseline cụ thể: baseline đổi mỗi lần có tính năng mới hợp lệ.
+  // Nếu bộ đếm bỏ sót route dạng mảng thì số mới < baseline và metrics in
+  // REGRESSION (đã bị assert trên bắt); ở đây còn kiểm tra số không giảm và
+  // vẫn đủ lớn để chứa các route mảng.
+  const routesMatch = stdout.match(/routes\s+(\d+) ->\s+(\d+)/);
+  assert.ok(routesMatch, 'metrics phải in dòng routes <baseline> -> <hiện tại>');
+  assert.ok(Number(routesMatch[2]) >= Number(routesMatch[1]), 'số route không được giảm so với baseline');
+  assert.ok(Number(routesMatch[2]) >= 52, 'cả /ads.txt lẫn /app-ads.txt (và các route mảng khác) phải được đếm');
 });
