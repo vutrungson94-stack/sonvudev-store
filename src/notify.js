@@ -190,13 +190,13 @@ const TEMPLATES = {
         ];
     const blocks = c.isVi
       ? [
-          `Dán đúng dòng dưới đây vào GTest: tab Cài đặt, mục Giấy phép, rồi bấm Kích hoạt:<br><code>${c.license?.key || ""}</code>`,
-          `License gắn với đơn <b>${c.id}</b> và email này. Hết hạn thì GTest khoá chạy test cho tới khi bạn mua gia hạn ở ${c.lookupUrl}.`,
+          `Mở GTest: tab Cài đặt, mục Giấy phép, dán mã dưới đây rồi bấm Kích hoạt:<br><code>${c.license?.code || ""}</code>`,
+          `Mã gắn với đơn <b>${c.id}</b> và email này, kích hoạt được trên máy bạn dùng. Hết hạn thì GTest khoá chạy test cho tới khi bạn mua gia hạn ở ${c.lookupUrl}.`,
           `Cần trợ giúp: ${c.support}.`,
         ]
       : [
-          `Paste the line below into GTest: Settings tab, License section, then press Activate:<br><code>${c.license?.key || ""}</code>`,
-          `The license is tied to order <b>${c.id}</b> and this email. When it expires GTest stops running tests until you renew at ${c.lookupUrl}.`,
+          `Open GTest: Settings tab, License section, paste the code below and press Activate:<br><code>${c.license?.code || ""}</code>`,
+          `The code is tied to order <b>${c.id}</b> and this email. When it expires GTest stops running tests until you renew at ${c.lookupUrl}.`,
           `Need help? ${c.support}.`,
         ];
     return { subject, heading, lines, blocks };

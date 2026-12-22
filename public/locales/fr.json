@@ -684,5 +684,10 @@
   "products.editions": "édition(s)",
   "products.from": "à partir de",
   "products.freeEdition": "édition gratuite disponible",
-  "products.viewEditions": "Voir les éditions de"
+  "products.viewEditions": "Voir les éditions de",
+  "api.err.licenseInvalid": "Code de licence invalide",
+  "api.err.licenseNotFound": "Aucune licence pour ce code",
+  "api.err.licenseRevoked": "Cette licence a été révoquée",
+  "api.err.licenseExpired": "Licence expirée - veuillez renouveler",
+  "api.err.machineRequired": "L'édition personnelle nécessite un code machine pour l'activation"
 }

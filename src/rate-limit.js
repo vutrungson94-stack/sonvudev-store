@@ -135,3 +135,6 @@ export async function freeDownloadThrottled(req, email) {
 // Search-demand beacon: generous enough for real typing (the client already
 // dedupes per term), tight enough that the table cannot be flooded.
 export const searchQueryThrottled = (req) => tooMany(`search-ip:${ipOf(req)}`, 60);
+// Activation is unauthenticated by design (the code IS the credential), so the
+// IP limit is what stops someone guessing codes in bulk.
+export const licenseThrottled = (req) => tooMany(`license-ip:${ipOf(req)}`, 10);

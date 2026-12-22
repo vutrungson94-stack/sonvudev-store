@@ -5,7 +5,7 @@ import './helpers/env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { addMonths, gtestItem, isGTestItem, issueForOrder, licensePayload, mintLicense, planFor, scopeFor, verifyLicense } from '../src/license.js';
+import { addMonths, gtestItem, isGTestItem, licenseForOrder, licensePayload, mintLicense, planFor, scopeFor, verifyLicense } from '../src/license.js';
 
 const newKey = () => crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const pem = (key, kind) => kind === 'private' ? key.privateKey.export({ type: 'pkcs8', format: 'pem' }) : key.publicKey.export({ type: 'spki', format: 'pem' });
@@ -77,11 +77,11 @@ test('minting without a key fails closed instead of producing an unsigned licens
   assert.throws(() => mintLicense('{}', ''), /GTEST_LICENSE_PRIVATE_KEY is not set/);
 });
 
-test('issueForOrder only mints for GTest orders and ties the key to the order', () => {
+test('licenseForOrder only mints for GTest orders and ties the key to the order', () => {
   const key = newKey();
   const privatePem = pem(key, 'private');
   const base = { id: 'ord-42', customerName: 'Khach B', customerEmail: 'b@example.com', paidAt: '2026-12-22T03:00:00.000Z', items: [{ name: 'GTest tháng' }] };
-  const issued = issueForOrder(base, { privateKeyPem: privatePem });
+  const issued = licenseForOrder(base, { privateKeyPem: privatePem });
   assert.equal(issued.licenseId, 'ord-42');
   assert.equal(issued.plan, '1m');
   assert.equal(issued.expiresUtc, '2027-01-22T03:00:00.000Z');
@@ -91,10 +91,10 @@ test('issueForOrder only mints for GTest orders and ties the key to the order', 
   assert.equal(verified.payload.customer, 'Khach B');
 
   // Same order again -> same signed payload (re-issue is equivalent).
-  const again = issueForOrder(base, { privateKeyPem: privatePem });
+  const again = licenseForOrder(base, { privateKeyPem: privatePem });
   const payloadOf = (line) => Buffer.from(line.split(' ')[1], 'base64').toString('utf8');
   assert.equal(payloadOf(again.key), payloadOf(issued.key));
 
-  assert.equal(issueForOrder({ ...base, items: [{ name: 'RAMCleaner Personal' }] }, { privateKeyPem: privatePem }), null);
-  assert.equal(issueForOrder(null, { privateKeyPem: privatePem }), null);
+  assert.equal(licenseForOrder({ ...base, items: [{ name: 'RAMCleaner Personal' }] }, { privateKeyPem: privatePem }), null);
+  assert.equal(licenseForOrder(null, { privateKeyPem: privatePem }), null);
 });

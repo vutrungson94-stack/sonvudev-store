@@ -527,5 +527,10 @@
   "products.editions": "bản",
   "products.from": "từ",
   "products.freeEdition": "có bản miễn phí",
-  "products.viewEditions": "Xem các bản của"
+  "products.viewEditions": "Xem các bản của",
+  "api.err.licenseInvalid": "Mã license không hợp lệ",
+  "api.err.licenseNotFound": "Không tìm thấy license cho mã này",
+  "api.err.licenseRevoked": "License đã bị thu hồi",
+  "api.err.licenseExpired": "License đã hết hạn - vui lòng mua gia hạn",
+  "api.err.machineRequired": "Bản cá nhân cần mã máy để kích hoạt"
 }

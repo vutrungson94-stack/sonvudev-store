@@ -684,5 +684,10 @@
   "products.editions": "个版本",
   "products.from": "起",
   "products.freeEdition": "含免费版",
-  "products.viewEditions": "查看版本:"
+  "products.viewEditions": "查看版本:",
+  "api.err.licenseInvalid": "许可证代码无效",
+  "api.err.licenseNotFound": "未找到此代码对应的许可证",
+  "api.err.licenseRevoked": "该许可证已被撤销",
+  "api.err.licenseExpired": "许可证已过期 - 请续费",
+  "api.err.machineRequired": "个人版需要机器码才能激活"
 }

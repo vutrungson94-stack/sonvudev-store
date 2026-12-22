@@ -684,5 +684,10 @@
   "products.editions": "エディション",
   "products.from": "から",
   "products.freeEdition": "無料版あり",
-  "products.viewEditions": "エディションを見る:"
+  "products.viewEditions": "エディションを見る:",
+  "api.err.licenseInvalid": "ライセンスコードが無効です",
+  "api.err.licenseNotFound": "このコードのライセンスが見つかりません",
+  "api.err.licenseRevoked": "このライセンスは取り消されました",
+  "api.err.licenseExpired": "ライセンスの期限が切れました - 更新してください",
+  "api.err.machineRequired": "個人版の有効化にはマシンコードが必要です"
 }

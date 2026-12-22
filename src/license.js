@@ -101,8 +101,7 @@ export function mintLicense(payloadJson, privateKeyPem = undefined) {
 }
 
 /** Same check the GTest app performs offline; used by tests and support tooling. */
-export function verifyLicense(line, publicKeyPem) {
-  const parts = String(line || "").trim().split(/\s+/);
+export function verifyLicense(line, publicKeyPem) {  const parts = String(line || "").trim().split(/\s+/);
   if (parts.length !== 3 || parts[0] !== "GTEST1") return { valid: false, reason: "license-malformed" };
   let payloadBytes;
   let signature;
@@ -119,26 +118,49 @@ export function verifyLicense(line, publicKeyPem) {
   } catch { return { valid: false, reason: "license-bad-signature" }; }
 }
 
+// Short human key: 25 characters, grouped 5x5, from an alphabet without the
+// look-alike letters (I, L, O, U are folded or absent) - a key read off a
+// screen or dictated over the phone must not be mistyped.
+export const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const CODE_FOLD = { I: "1", L: "1", O: "0", U: "V" };
+
+export function normaliseLicenseCode(value) {
+  const text = String(value || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/[ILOU]/g, (c) => CODE_FOLD[c]);
+  return text.match(/.{1,5}/g)?.join("-") || "";
+}
+
+export function isLicenseCode(value) {
+  const raw = normaliseLicenseCode(value).replace(/-/g, "");
+  return raw.length === 25 && [...raw].every((c) => CODE_ALPHABET.includes(c));
+}
+
+/** A fresh code per purchase; 32 divides 256, so `byte % 32` has no modulo bias. */
+export function newLicenseCode(randomBytes = crypto.randomBytes) {
+  const bytes = randomBytes(25);
+  return normaliseLicenseCode([...bytes].map((b) => CODE_ALPHABET[b % 32]).join(""));
+}
+
 /**
- * The license an order is entitled to, or null when it is not a GTest order.
- * Reconciliation lives in the payload: order id, buyer name and email are
- * signed together, so a key can always be matched back to the sale it came from.
+ * The signed license an order is entitled to, or null when it is not a GTest
+ * order. Reconciliation lives in the payload: order id, buyer name and email
+ * are signed together, so a key can always be matched back to the sale it came
+ * from. Minted at activation time (the short code identifies the order).
  */
-export function issueForOrder(order, { privateKeyPem } = {}) {
-  if (!order) return null;
+export function licenseForOrder(order, { machine = "", privateKeyPem } = {}) {
   const line = gtestItem(order);
   if (!line) return null;
   const plan = planFor(line);
-  const issuedUtc = order.paidAt || new Date().toISOString();
+  const scope = scopeFor(line);
+  const issuedUtc = order.paidAt || order.createdAt || new Date().toISOString();
   const payloadJson = licensePayload({
     orderId: order.id,
     customer: order.customerName || "",
     email: order.customerEmail || "",
     plan,
     issuedUtc,
-    scope: scopeFor(line),
-    machine: order.licenseMachine || "",
+    scope,
+    machine: scope === "single" ? String(machine || "") : "",
   });
   const payload = JSON.parse(payloadJson);
-  return { licenseId: order.id, plan, scope: payload.scope, customer: payload.customer, expiresUtc: payload.expiresUtc, key: mintLicense(payloadJson, privateKeyPem) };
+  return { licenseId: order.id, plan, scope, customer: payload.customer, expiresUtc: payload.expiresUtc, key: mintLicense(payloadJson, privateKeyPem) };
 }

@@ -1,7 +1,7 @@
 import { env } from "./config.js";
 import { getOrder, isClosed, isUnpaid, listExpiringOrders, paymentDeadline, recordOrderPaymentOnce, updateOrder } from "./store.js";
 import { notifyOrder, notifyLicense } from "./notify.js";
-import { issueForOrder } from "./license.js";
+import { gtestItem, newLicenseCode, planFor, addMonths, PLANS } from "./license.js";
 import { leaseConfig, withLease } from "./lease.mjs";
 
 // A store has to answer two questions the raw status column cannot: when does an
@@ -109,15 +109,21 @@ export async function markOrderPaid(order, { source = "manual", providerAmount =
   }
   // Keyed by payment number so a repeat of one notification never sends twice.
   await notifyOrder(updated, "paid", `paid:${paidCount}`);
-  // A GTest sale also mints its subscription license. A failure is logged, not
-  // thrown: the money is already recorded, and the webhook would not retry the
-  // license because the payment row is settled. The order id in the log is the
-  // handle support uses to re-issue.
+  // A GTest sale also gets its short license code (25 characters, one per
+  // purchase, stored on the order so it can be looked up at activation). A
+  // failure is logged, not thrown: the money is already recorded, and the
+  // webhook would not retry the license because the payment row is settled.
   try {
-    const license = issueForOrder(updated);
-    if (license) await notifyLicense(updated, license);
+    const line = gtestItem(updated);
+    if (line) {
+      const code = updated.licenseCode || newLicenseCode();
+      if (!updated.licenseCode) await updateOrder(updated.id, { licenseCode: code });
+      const plan = planFor(line);
+      const expiresUtc = addMonths(updated.paidAt || updated.createdAt || new Date().toISOString(), PLANS[plan].months);
+      await notifyLicense(updated, { code, plan, expiresUtc });
+    }
   } catch (error) {
-    console.error(`[orders] ${order.id} paid but the GTest license could not be issued: ${error.message}`);
+    console.error(`[orders] ${order.id} paid but the GTest license code could not be issued: ${error.message}`);
   }
   console.log(`[orders] ${order.id} paid via ${source}`);
   return updated;

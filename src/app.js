@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { env, isConfigured } from "./config.js";
-import { ORDER_STATUSES, countOrders, countOrdersForProduct, dataDir, ensureSeed, findOrderByIdempotencyKey, getOrder, getProduct, getProductBySlug, isOrderOwner, isSellable, latestOrder, listOpenOrders, listOrders, listOrdersForRevenue, listProducts, listProductsWithLocaleCopy, listRefundedEmails, createOrder, updateOrder, deleteOrder, createProduct, updateProduct, deleteProduct, persistenceMode } from "./store.js";
+import { ORDER_STATUSES, countOrders, countOrdersForProduct, dataDir, ensureSeed, findOrderByIdempotencyKey, findOrderByLicenseCode, getOrder, getProduct, getProductBySlug, isOrderOwner, isSellable, latestOrder, listOpenOrders, listOrders, listOrdersForRevenue, listProducts, listProductsWithLocaleCopy, listRefundedEmails, createOrder, updateOrder, deleteOrder, createProduct, updateProduct, deleteProduct, persistenceMode } from "./store.js";
 import { supabaseRequest } from "./supabase-http.js";
 import { slugify, truncateAtWord } from "./format.js";
 import { paypalEnvironmentIsSet } from "./config.js";
@@ -18,6 +18,7 @@ import { inlineStyles } from "./lib/inline-styles.mjs";
 import { rotationConfig, verifyRotationPayload, rotateCloudflareToken, confirmationPage, nextExpiry } from "./lib/cloudflare-rotation.mjs";
 import { renderBlogPost, renderBlogIndex, renderBlogFeed, renderHomeBlogCards, loadBlogPosts, getBlogPostBySlug, EXTRA_BLOG_LOCALES, blogLocaleCodesForPost } from "./blog.js";
 import { hasPayment, isClosed, isUnpaid, markOrderDelivered, markOrderPaid, paymentDeadline, sweeperRunning, voidPayment } from "./orders.js";
+import { isLicenseCode, normaliseLicenseCode, licenseForOrder, planFor, scopeFor, PLANS, addMonths, gtestItem } from "./license.js";
 import { notifyOrder, notifyMode, notifyFreeLead } from "./notify.js";
 import { FREE_MAGNET, validFreeRequest, recordFreeLead, trialAlreadyClaimed } from "./freebies.mjs";
 import { resolveCountry } from "./geo.js";
@@ -27,7 +28,7 @@ import { vndPerUsd } from "./rates.js";
 import { createReview, listReviewsForProduct, reviewLimits } from "./reviews.js";
 import { refuse } from "./refuse.js";
 import { renderRobotsTxt } from "./robots.js";
-import { adminThrottled, downloadThrottled, healthThrottled, tooManyAttempts, checkoutThrottled, freeDownloadThrottled, searchQueryThrottled } from "./rate-limit.js";
+import { adminThrottled, downloadThrottled, healthThrottled, tooManyAttempts, checkoutThrottled, freeDownloadThrottled, searchQueryThrottled, licenseThrottled } from "./rate-limit.js";
 import { recordSearchQuery } from "./search-queries.mjs";
 import { isTranslationConfigured as tIsConfigured, translateText, translateMissingKeys } from "./translate-service.mjs";
 import { LOCALE_CODES, DEFAULT_LOCALE, FALLBACK_LOCALE, normalizeLocale, isSupportedLocale } from "./i18n-registry.mjs";
@@ -2054,6 +2055,39 @@ app.post("/api/paypal/capture", json, async (req, res) => {
     const updated = await markOrderPaid(order, { source: "capture", providerAmount: Number(capture0.amount?.value || 0), providerCurrency: capture0.amount?.currency_code || null });
     res.json({ order: publicOrder(updated), ...deadlinePayload(updated) });
   } catch (error) { console.error(error); res.status(502).json(refuse("api.err.paypalConfirm", "Không thể xác nhận thanh toán PayPal", 502)); }
+});
+// Short-code activation: the 25-character code from the purchase email is
+// exchanged once, online, for a signed license. The server is what ties a
+// single-machine license to the machine and what enforces the paid period, so
+// the short key the customer types is a lookup handle, not the entitlement.
+app.post("/api/license/activate", json, async (req, res) => {
+  try {
+    if (await licenseThrottled(req)) return res.status(429).json(refuse("api.err.rateLimited", "Quá nhiều yêu cầu. Vui lòng thử lại sau.", 429));
+    const code = normaliseLicenseCode(req.body?.code);
+    const machine = String(req.body?.machine || "").trim().toLowerCase();
+    if (!isLicenseCode(code)) return res.status(400).json(refuse("api.err.licenseInvalid", "Mã license không hợp lệ", 400));
+    const order = await findOrderByLicenseCode(code);
+    // The same answer for "no such code" and "never paid": anything else would
+    // confirm which codes exist.
+    if (!order || !hasPayment(order)) return res.status(404).json(refuse("api.err.licenseNotFound", "Không tìm thấy license cho mã này", 404));
+    if (Number(order.refundedCount || 0) > 0 || order.status === "refunded")
+      return res.status(403).json(refuse("api.err.licenseRevoked", "License đã bị thu hồi", 403));
+    const line = gtestItem(order);
+    if (!line) return res.status(404).json(refuse("api.err.licenseNotFound", "Không tìm thấy license cho mã này", 404));
+    const plan = planFor(line);
+    const expiresUtc = addMonths(order.paidAt || order.createdAt, PLANS[plan].months);
+    if (new Date(expiresUtc) < new Date())
+      return res.status(403).json(refuse("api.err.licenseExpired", "License đã hết hạn - vui lòng mua gia hạn", 403));
+    const scope = scopeFor(line);
+    if (scope === "single" && !/^[a-f0-9]{64}$/.test(machine))
+      return res.status(400).json(refuse("api.err.machineRequired", "Bản cá nhân cần mã máy để kích hoạt", 400));
+    const license = licenseForOrder(order, { machine });
+    if (!license) return res.status(404).json(refuse("api.err.licenseNotFound", "Không tìm thấy license cho mã này", 404));
+    return res.set("Cache-Control", "no-store").json({ license: license.key, plan, scope, expiresUtc });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json(refuse("api.err.internal", "Lỗi máy chủ", 500));
+  }
 });
 
   // --- Translation (DeepL Free + local cache) ---

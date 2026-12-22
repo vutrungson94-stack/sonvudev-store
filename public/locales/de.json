@@ -684,5 +684,10 @@
   "products.editions": "Edition(en)",
   "products.from": "ab",
   "products.freeEdition": "kostenlose Edition verfügbar",
-  "products.viewEditions": "Editionen ansehen von"
+  "products.viewEditions": "Editionen ansehen von",
+  "api.err.licenseInvalid": "Ungültiger Lizenzcode",
+  "api.err.licenseNotFound": "Keine Lizenz zu diesem Code gefunden",
+  "api.err.licenseRevoked": "Diese Lizenz wurde widerrufen",
+  "api.err.licenseExpired": "Lizenz abgelaufen - bitte verlängern",
+  "api.err.machineRequired": "Die Personal-Edition braucht einen Maschinencode zur Aktivierung"
 }
