@@ -130,3 +130,12 @@ sống và exit code; đóng app không để process treo; build ra file cài �
   sinh changelog từ git log (152 test) và plugin SDK dạng NuGet + template `dotnet new` (156 test).
   `GSync`/`GToolchain` đã có repo private
   giữ chỗ từ 19/12 (README hàng đợi); `GBuild` đã dọn sạch working tree bằng `.gitignore`.
+- Cập nhật 22/12/2026 — GTest 197 test, SelfTest 7 gate PASS, CI xanh: thêm
+  `-WriteBaseline` (đo envelope hygiene và ghi vào chính repo đích, raise-only, nút ở tab
+  Công cụ), sửa xanh giả Pester (container fail hoặc 0 test không còn exit 0), và chạy
+  dogfood lại toàn thư mục backup: **8 PASS, 5 SKIP, 0 FAIL** (trước đó 8 project FAIL).
+  Đã ghi baseline hygiene cho BAOS_BCTC/BAOS_CheckExcel/GBuild/PC-Cleanup/
+  DotnetSdkPortableUpdater/TrueCapacityTester; sửa thông điệp lỗi `-Schedule` và workflow
+  CI hỏng của DotnetSdkPortableUpdater; `_Build` xanh qua GTest (secret-scan ignore hẹp,
+  CAR cũ lưu trữ). Bản cập nhật `dotnet-sdk-portable-updater` đã được chủ shop duyệt phát
+  hành lại lên R2/Supabase.
