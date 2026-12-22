@@ -118,7 +118,7 @@ sống và exit code; đóng app không để process treo; build ra file cài �
   self-test 7 gate PASS, CI ubuntu/windows xanh. Việc còn lại của GTest: test UI
   (Avalonia.Headless) và đóng gói installer (Velopack; ký số vẫn hoãn theo §1).
   `GBuild`/`GSync`/`GToolchain` vẫn chờ scaffold theo thứ tự đã chốt — thuộc nhóm
-  `expansion:toolchain-*` cần chủ shop duyệt trước khi bán riêng.
+  `expansion:toolchain-*` cần chủ shop duyệt trước khi bán riêng. **Chốt 22/12: chỉ bán bản UI (GTest, GBuild, GSync, GToolchain), không bán bản CLI `_Tests`/`_Build`/`_Sync`.**
 - Cập nhật 21/12/2026 — GTest mở rộng theo `GTest/docs/ROADMAP.md`: đọc report có sẵn
   JUnit/TRX/NUnit (`-ReportFile`, nút Nhập report ở tab Công cụ; 120 test), gộp coverage
   nhiều shard thành `coverage-merged.xml` (123 test), chạy theo shard `-Shard n/m` cho
