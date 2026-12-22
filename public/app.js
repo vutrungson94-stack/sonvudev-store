@@ -450,7 +450,7 @@ function card(p, group) {
 function groupFamilies(list) {
   const groups = new Map();
   for (const p of list) {
-    const family = String(p.itemGroupId || p.slug || p.id);
+    const family = String(p.itemGroupId || p.item_group_id || p.slug || p.id);
     if (!groups.has(family)) groups.set(family, []);
     groups.get(family).push(p);
   }

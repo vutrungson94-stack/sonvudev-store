@@ -2320,7 +2320,7 @@ const meta = ({ title, description, url, image = absolute(OG_IMAGE_PATH), type =
 export function groupProductsByFamily(products) {
   const groups = new Map();
   for (const product of (products || []).filter(isSellable)) {
-    const family = String(product.itemGroupId || product.slug || product.id);
+    const family = String(product.itemGroupId || product.item_group_id || product.slug || product.id);
     if (!groups.has(family)) groups.set(family, []);
     groups.get(family).push(product);
   }

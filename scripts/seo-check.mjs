@@ -493,7 +493,7 @@ try {
   const cards = (home.body.match(/class="product-card"/g) || []).length;
   // The grid shows one card per product family (editions of the same product are
   // grouped), so the expected number is the family count, not the product count.
-  const families = new Set(products.map((p) => String(p.itemGroupId || p.slug || p.id))).size;
+  const families = new Set(products.map((p) => String(p.itemGroupId || p.item_group_id || p.slug || p.id))).size;
   // The placeholder is a MARKUP question, and the markup has to be asked with
   // the markup's own words.
   //
