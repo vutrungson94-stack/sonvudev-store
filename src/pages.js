@@ -105,7 +105,11 @@ export const renderAppPromo = (lang = DEFAULT_LOCALE) => {
   // Only the canonical details-URL shape is accepted.
   const rawPlay = String(env.site.lamtoanPlayUrl || "").trim();
   const playUrl = /^https:\/\/play\.google\.com\/store\/apps\/details\?id=[A-Za-z0-9_.]+$/.test(rawPlay) ? rawPlay : "";
-  const screen = `<img class="app-promo-screen" src="/img/apps/lamtoanlop1-screen.jpg" alt="" width="540" height="928" loading="lazy">`;
+  // The promo frame shows the screen at 164px wide (.app-promo-phone 180px
+  // minus 8px padding each side). A 540px-wide file is right for 3x phones but
+  // 3.3x the bytes needed at 2x, which is what Lighthouse flags as oversized
+  // image delivery - so the 2x rendition rides along and the browser picks.
+  const screen = `<img class="app-promo-screen" src="/img/apps/lamtoanlop1-screen.jpg" srcset="/img/apps/lamtoanlop1-screen.jpg 540w, /img/apps/lamtoanlop1-screen-2x.jpg 328w" sizes="164px" alt="" width="540" height="928" loading="lazy">`;
   const phone = playUrl
     ? `<a class="app-promo-phone" href="${esc(playUrl)}" target="_blank" rel="noopener" aria-label="Tải Bé làm toán lớp 1 trên Google Play">${screen}</a>`
     : `<div class="app-promo-phone" aria-hidden="true">${screen}</div>`;

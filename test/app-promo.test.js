@@ -5,8 +5,12 @@
 import './helpers/env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 process.env.NODE_ENV = 'test';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const { renderAppPromo } = await import('../src/pages.js');
 const { env } = await import('../src/config.js');
@@ -19,6 +23,11 @@ test('promo app hiện ở bản vi, ẩn ở bản dịch khác', () => {
   const vi = renderAppPromo('vi');
   assert.match(vi, /Bé làm toán lớp 1/);
   assert.match(vi, /\/img\/apps\/lamtoanlop1-screen\.jpg/, 'ảnh chụp màn hình app thật trong khung điện thoại');
+  assert.match(vi, /srcset="[^"]*lamtoanlop1-screen\.jpg 540w[^"]*lamtoanlop1-screen-2x\.jpg 328w"/,
+    'srcset có bản 2x cho khung 164px - thiếu nó thì màn 2x tải file 540px thừa 26KB');
+  assert.match(vi, /sizes="164px"/, 'sizes khớp bề rộng hiển thị của .app-promo-screen');
+  assert.ok(fs.existsSync(path.join(root, 'public', 'img', 'apps', 'lamtoanlop1-screen-2x.jpg')),
+    'file 2x phải tồn tại trong public/img/apps');
   assert.match(vi, /app-promo-phone/, 'khung điện thoại chứa screenshot');
   assert.match(vi, /Thể loại/, 'có dòng thông tin thể loại');
   assert.match(vi, /Ngày phát hành/, 'có dòng thông tin ngày phát hành');
