@@ -47,25 +47,22 @@ export const EXPANSION_CANDIDATES = [
     title: 'USB Format Utility chứa Rufus (phần mềm bên thứ ba): chỉ làm nội dung hướng dẫn/freebie kèm giấy phép, không bán như sản phẩm riêng',
     nextStep: 'Viết bài hướng dẫn định dạng USB an toàn (SEO) hoặc đóng gói kèm GPL notice đầy đủ; cấm đặt giá bán cho binary của bên thứ ba.',
   },
-  // The owner's L5 toolchain on disk (separate repos, kept independent by
-  // design): sell each tool alone and all three as a bundle, UI-wrapped so
-  // customers never receive the source. Staged plan + gates live in
-  // docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md; these tasks stay until the owner
-  // records the phase review (GROWTH_REVIEWED=expansion:toolchain-...).
-  {
-    id: 'expansion:toolchain-tests',
-    title: '_Tests (gtest): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng',
-    nextStep: 'Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: sửa Node adapter, chạy SelfTest xanh trên Windows + Linux/macOS CI, thêm LICENSE.',
-  },
+  // Owner decision 2026-12-22: ONLY the UI editions are sold (GTest, GBuild,
+  // GSync, GToolchain). The CLI repos `_Tests`/`_Build`/`_Sync` are never sold
+  // as standalone products. GTest UI is already live (9 SKUs, one installer
+  // plus a per-order signed license), so `expansion:toolchain-tests` is
+  // reviewed out via GROWTH_REVIEWED and only GBuild/GSync remain here.
+  // Staged plan + gates live in docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md; these
+  // tasks stay until the owner approves each UI edition and its price.
   {
     id: 'expansion:toolchain-build',
-    title: '_Build (gbuild): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng',
-    nextStep: 'Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: xử lý nhiễu OTLP/signing đã ghi nhận, kiểm chứng launcher Linux/macOS trên CI thật.',
+    title: 'GBuild (UI của _Build): dựng giao diện và phát hành khi chủ shop duyệt — KHÔNG bán bản CLI gbuild',
+    nextStep: 'Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: kiểm chứng launcher Linux/macOS trên CI thật, rồi chờ chủ shop duyệt hướng UI + bảng giá. Cấm niêm yết CLI _Build.',
   },
   {
     id: 'expansion:toolchain-sync',
-    title: '_Sync (gsync): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng',
-    nextStep: 'Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: đánh giá mức sẵn sàng đóng gói (standalone/installer) trước khi niêm yết.',
+    title: 'GSync (UI của _Sync): dựng giao diện và phát hành khi chủ shop duyệt — KHÔNG bán bản CLI gsync',
+    nextStep: 'Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: hoàn tất đánh giá đóng gói, rồi chờ chủ shop duyệt hướng UI + bảng giá. Cấm niêm yết CLI _Sync.',
   },
 ];
 

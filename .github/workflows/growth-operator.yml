@@ -42,9 +42,13 @@ jobs:
       # non-commercial only) and USB Format Utility bundles Rufus — neither
       # is the owner's product, so none may be sold/listed. Recording the
       # reviews drops all three candidates from the plan (§4.6).
-      # oversize-file:pc-cleanup — owner rev 2 keeps ONE all-platforms product,
+      # oversize-file:pc-cleanup - owner rev 2 keeps ONE all-platforms product,
       # so the oversize signal is accepted as-is (no per-platform slugs).
-      GROWTH_REVIEWED: expansion:baos,expansion:file-copy-accelerator,expansion:usb-format-utility,oversize-file:pc-cleanup
+      # Owner decision 2026-12-22: sell ONLY the UI editions (GTest, GBuild,
+      # GSync, GToolchain) - never the CLI _Tests/_Build/_Sync. GTest UI is
+      # already live (9 SKUs), so expansion:toolchain-tests is reviewed out;
+      # GBuild/GSync remain as UI-only approvalRequired candidates.
+      GROWTH_REVIEWED: expansion:baos,expansion:file-copy-accelerator,expansion:usb-format-utility,expansion:toolchain-tests,oversize-file:pc-cleanup
     steps:
       - uses: actions/checkout@v5
       - name: install dependencies

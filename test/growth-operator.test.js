@@ -1,7 +1,8 @@
 import './helpers/env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateGrowthPlan, buildPlan, renderPlanMarkdown } from '../scripts/growth-operator.mjs';
+import { readFileSync } from 'node:fs';
+import { EXPANSION_CANDIDATES, evaluateGrowthPlan, buildPlan, renderPlanMarkdown } from '../scripts/growth-operator.mjs';
 
 // A signal set with nothing wrong: paid + free products, small files, long
 // download TTL, SLO measured, defect tracker has data, SPC sufficient and in
@@ -114,4 +115,24 @@ test('growth: markdown chứa P0 trước, việc đã rụng và dấu cần ch
   assert.match(md, /Cần chủ shop duyệt/);
   assert.match(md, /Đã rụng/);
   assert.match(md, /deploy-parity/);
+});
+
+// Negative control for the owner decision 2026-12-22: only UI editions are
+// sold. If a future candidate reintroduces standalone CLI sales, this fails.
+test('growth: ke hoach khong con de xuat ban rieng ban CLI (quyet dinh UI-only 22/12/2026)', () => {
+  for (const c of EXPANSION_CANDIDATES) {
+    assert.doesNotMatch(c.title, /ban rieng ban CLI/i);
+    assert.doesNotMatch(c.nextStep, /ban rieng ban CLI/i);
+  }
+  const md = renderPlanMarkdown(buildPlan({ ...clean(), expansionReviewed: [] }, []));
+  assert.doesNotMatch(md, /ban rieng ban CLI/i);
+  assert.match(md, /KHÔNG bán bản CLI/);
+  assert.ok(!ids(evaluateGrowthPlan(clean())).includes('expansion:toolchain-tests'));
+});
+
+test('growth: workflow growth-operator da ghi nhan quyet dinh UI-only cho GTest', () => {
+  const yml = readFileSync(new URL('../.github/workflows/growth-operator.yml', import.meta.url), 'utf8');
+  assert.match(yml, /expansion:toolchain-tests/);
+  assert.match(yml, /sell ONLY the UI editions/);
+  assert.match(yml, /never the CLI _Tests\/_Build\/_Sync/);
 });
