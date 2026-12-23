@@ -82,12 +82,30 @@ try {
 // page.
 const blogCss = read("blog.min.css");
 
-const replaceLink = (html, text, preloads = "") => (text
-  ? html.replace(
-    /<link rel="stylesheet" href="\/styles\.min\.css[^"]*">/g,
-    `${preloads}<style id="site-styles">${text}</style>`,
-  )
-  : html);
+// The jump controls (public/view-nav.js) ride on every HTML page: the script
+// hides itself when the page fits in one view, so including it everywhere is
+// the only rule needed. Injected here because this function is the one place
+// every rendered page passes through (home, product, blog, static, 404).
+const viewNavTag = () => {
+  let version = "";
+  try {
+    const manifest = JSON.parse(readFileSync(path.join(publicDir, "asset-manifest.json"), "utf8"));
+    if (manifest["/view-nav.js"]) version = `?v=${manifest["/view-nav.js"]}`;
+  } catch { /* unbuilt checkout: unversioned URL */ }
+  return `<script defer src="/view-nav.js${version}"></script>`;
+};
+
+const replaceLink = (html, text, preloads = "") => {
+  const withStyles = text
+    ? html.replace(
+      /<link rel="stylesheet" href="\/styles\.min\.css[^"]*">/g,
+      `${preloads}<style id="site-styles">${text}</style>`,
+    )
+    : html;
+  return withStyles.includes("</body>")
+    ? withStyles.replace("</body>", `${viewNavTag()}</body>`)
+    : withStyles;
+};
 
 /**
  * Replaces the stylesheet link with the stylesheet itself.
