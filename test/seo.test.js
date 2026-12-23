@@ -148,12 +148,21 @@ test('robots.txt mở trang công khai và chặn trang chứa thông tin riêng
 
 test('sitemap lấy sản phẩm từ dữ liệu sống, không phải danh sách gõ tay', async () => {  const body = await text('/sitemap.xml');
   assert.ok(body.includes(`<loc>${ORIGIN}/product/${product.slug}</loc>`));
-  await updateProduct(product.id, { price: 259000 });
-  const updated = await text('/sitemap.xml');
-  // lastmod is what tells a crawler a page changed instead of being re-read
-  // forever, so it has to follow the product's own updatedAt, not a constant.
-  const stamp = (await getProduct(product.id)).updatedAt.slice(0, 10);
-  assert.ok(updated.includes(`<lastmod>${stamp}</lastmod>`), `lastmod phải theo ngày sửa sản phẩm (${stamp})`);
+  // Sitemap review 23/12: no product lastmod - every catalogue sync rewrites
+  // updated_at for every row, so the tag would always say "changed today" and
+  // Google learns to ignore it. Blog keeps its real post.modified date.
+  const productBlock = body.split('</url>').find((u) => u.includes(`/product/${product.slug}</loc>`));
+  assert.ok(!/<lastmod>/.test(productBlock), 'sản phẩm không khai lastmod máy sinh');
+  assert.match(body, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, 'blog giữ lastmod thật');
+  assert.doesNotMatch(body, /<changefreq>|<priority>/, 'changefreq/priority đã bỏ (Google bỏ qua)');
+});
+
+test('sitemap: mọi hreflang đều trỏ tới URL có mặt trong sitemap (không khai báo xung đột)', async () => {
+  const body = await text('/sitemap.xml');
+  const locs = new Set([...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
+  for (const m of body.matchAll(/<xhtml:link rel="alternate" hreflang="([^"]+)" href="([^"]+)"\/>/g)) {
+    assert.ok(locs.has(m[2]), `hreflang ${m[1]} trỏ ${m[2]} nhưng URL này không có trong sitemap`);
+  }
 });
 
 test('sitemap trả cache header để crawler không tìm nạp lại liên tục', async () => {

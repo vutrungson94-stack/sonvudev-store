@@ -180,14 +180,19 @@ test('localized lookup routes answer and are rendered in their own language', as
   assert.match(en, /<title[^>]*>Order lookup/, 'the title must be localized too');
 });
 
-test('the sitemap lists every locale homepage and legal page with hreflang', async () => {
+test('the sitemap lists every locale homepage with hreflang, not the legal pages', async () => {
   const { status, body } = await get('/sitemap.xml');
   assert.equal(status, 200);
-  for (const loc of ['/', '/en/', '/de/', '/es/', '/fr/', '/ja/', '/zh-CN/',
-    '/terms', '/en/terms', '/de/terms', '/fr/terms', '/privacy', '/ja/refund', '/zh-CN/about']) {
+  for (const loc of ['/', '/en/', '/de/', '/es/', '/fr/', '/ja/', '/zh-CN/']) {
     assert.ok(body.includes(`<loc>${APP}${loc}</loc>`), `sitemap must list ${APP}${loc}`);
   }
+  // Sitemap review 23/12: legal/about/contact are linked in the footer, not
+  // submitted - the sitemap is not a mirror of every route.
+  for (const loc of ['/terms', '/en/terms', '/privacy', '/ja/refund', '/zh-CN/about']) {
+    assert.ok(!body.includes(`<loc>${APP}${loc}</loc>`), `sitemap must not list ${APP}${loc}`);
+  }
   assert.ok(body.includes('hreflang="x-default"'), 'sitemap must carry x-default');
+  assert.ok(!body.includes('<changefreq>') && !body.includes('<priority>'), 'Google ignores changefreq/priority');
 });
 
 test('/api/health reports the deployed commit', async () => {

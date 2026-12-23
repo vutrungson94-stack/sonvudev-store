@@ -130,11 +130,13 @@ test('the legal pages are published and linked from the storefront', async () =>
   for (const link of ['/terms', '/privacy', '/refund', '/lookup']) assert.ok(home.includes(`href="${link}"`), `footer should link ${link}`);
 });
 
-test('the sitemap lists the storefront and the legal pages but not the lookup', async () => {
+test('the sitemap lists the storefront but not the legal pages or the lookup', async () => {
   const site = process.env.APP_URL.replace(/\/$/, '');
   const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
-  for (const loc of ['/', '/terms', '/privacy', '/refund', '/about']) {
-    assert.ok(sitemap.includes(`<loc>${site}${loc}</loc>`), `sitemap should contain ${site}${loc}`);
+  assert.ok(sitemap.includes(`<loc>${site}/</loc>`), `sitemap should contain ${site}/`);
+  // Owner sitemap review 23/12: legal pages stay in the footer only.
+  for (const loc of ['/terms', '/privacy', '/refund', '/about']) {
+    assert.ok(!sitemap.includes(`<loc>${site}${loc}</loc>`), `sitemap should not contain ${site}${loc}`);
   }
   // Matched exactly rather than as a substring: a product whose slug happens to
   // contain the word "lookup" is still a product and belongs in the sitemap.

@@ -479,7 +479,9 @@ test('trang about tồn tại, index được, và nói ai làm ra', async () =>
   assert.ok(!/noindex/.test(body), 'trang about phải được index');
   assert.match(body, /mailto:support-ao@shop-vi\.example/, 'phải lấy địa chỉ từ SUPPORT_EMAIL');
   assert.match((await page('/')).body, /href="\/about"/, 'phải có link từ trang chủ');
-  assert.match((await page('/sitemap.xml')).body, /<loc>[^<]*\/about<\/loc>/, 'phải có trong sitemap');
+  // Sitemap review 23/12: legal/about/contact are linked for people and
+  // crawlers but not submitted; the sitemap is not a mirror of every route.
+  assert.doesNotMatch((await page('/sitemap.xml')).body, /<loc>[^<]*\/about<\/loc>/, 'không nằm trong sitemap');
 });
 
 // ---------------------------------------------------------------------------

@@ -307,10 +307,13 @@ const withCanonicalCategory = (product) => {
  * assets; read at most once and cached for the process lifetime.
  */
 const publicDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
-const localeCopySlugCache = new Map();
+// slug -> Set of locales that really carry that product's copy. The sitemap
+// used to treat "has any locale copy" as "has all five", so it declared
+// hreflang siblings that served untranslated pages (owner sitemap review
+// 23/12). One entry per slug, per locale that exists.
+const localeCopyCache = new Map();
 export async function listProductsWithLocaleCopy() {
-  if (localeCopySlugCache.size) return [...localeCopySlugCache.keys()];
-  const out = new Set();
+  if (localeCopyCache.size) return localeCopyCache;
   for (const lang of ["de", "es", "fr", "ja", "zh-CN"]) {
     let json = null;
     try {
@@ -322,11 +325,11 @@ export async function listProductsWithLocaleCopy() {
     for (const key of Object.keys(json)) {
       const match = key.match(/^product\.copy\.([^.]+)\.name$/);
       if (!match) continue;
-      out.add(match[1]);
+      if (!localeCopyCache.has(match[1])) localeCopyCache.set(match[1], new Set());
+      localeCopyCache.get(match[1]).add(lang);
     }
   }
-  out.forEach((slug) => localeCopySlugCache.set(slug, true));
-  return [...out];
+  return localeCopyCache;
 }
 
 export async function getProduct(id) { if (!local) return fromProduct((await supabase(`products?id=eq.${encodeURIComponent(id)}&limit=1`))[0]); return (await readJson(files.products, [])).find((p) => p.id === id || p.slug === id) || null; }

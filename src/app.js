@@ -1247,38 +1247,25 @@ app.get("/og/:slug.svg", async (req, res, next) => {
 app.get("/sitemap.xml", async (_req, res, next) => {
   try {
   const base = env.appUrl.replace(/\/$/, "");
+  // Sitemap review 2026-12-23 (owner): submit the pages that earn a search
+  // entry, not a mirror of every route. Legal/about/contact stay reachable
+  // through the footer for people and crawlers, but they are not submitted.
+  // changefreq/priority are gone: Google ignores both. lastmod is emitted
+  // only where a real per-URL modification date exists (blog posts).
   const staticPages = [
-    { file: "index.html", path: "", priority: "1.0", changefreq: "monthly" },
+    { path: "" },
     // The free magnet is a keyword-rich landing page (its own h1 says
-    // "kiểm tra dung lượng thật"), but it was absent from the sitemap, so a
-    // crawler had no submitted route to it.
-    { file: "free.html", path: "/free", priority: "0.8", changefreq: "weekly" },
-    { file: "terms.html", path: "/terms", priority: "0.3", changefreq: "monthly" },
-    { file: "privacy.html", path: "/privacy", priority: "0.3", changefreq: "monthly" },
-    { file: "refund.html", path: "/refund", priority: "0.3", changefreq: "monthly" },
-    { file: "about.html", path: "/about", priority: "0.3", changefreq: "monthly" },
-    { file: "contact.html", path: "/contact", priority: "0.3", changefreq: "monthly" },
+    // "kiểm tra dung lượng thật"), so it is submitted.
+    { path: "/free" },
   ];
-  // The five static pages exist in every supported language under their locale
-  // prefix - a German reader must find a German terms page, and the sitemap is
-  // how a crawler learns that exists. Each URL carries hreflang pointing at all
-  // sibling copies, with x-default = the Vietnamese page.
   const urlFor = (slug, code) => `${base}${code === "vi" ? "" : `/${code}`}${slug || "/"}`;
   const staticAlternates = (slug) => LOCALE_CODES
     .map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${urlFor(slug, code)}"/>`)
     .join("") + `<xhtml:link rel="alternate" hreflang="x-default" href="${urlFor(slug, "vi")}"/>`;
   const urls = [];
-  // lastmod for static pages = mtime of the committed template (refreshed on
-  // checkout/deploy); product/blog pages below carry their own real timestamps.
-  const staticLastmod = async (file) => {
-    try { return `<lastmod>${(await fs.stat(path.join(publicDir, file))).mtime.toISOString().slice(0, 10)}</lastmod>`; }
-    catch { return ""; }
-  };
   for (const entry of staticPages) {
-    const lastmod = await staticLastmod(entry.file);
     for (const code of LOCALE_CODES) {
-      const priority = code === "vi" ? entry.priority : entry.priority === "1.0" ? "0.9" : "0.3";
-      urls.push(`<url><loc>${urlFor(entry.path, code)}</loc>${lastmod}<changefreq>${entry.changefreq}</changefreq><priority>${priority}</priority>${staticAlternates(entry.path)}</url>`);
+      urls.push(`<url><loc>${urlFor(entry.path, code)}</loc>${staticAlternates(entry.path)}</url>`);
     }
   }
   // A product that is not on the sitemap cannot be found, so this is built from
@@ -1293,37 +1280,39 @@ app.get("/sitemap.xml", async (_req, res, next) => {
   // the product actually has English text, so an English URL that serves
   // Vietnamese prose is never offered as a translation.
   const localeUrl = (slug, code) => `${base}${code === "vi" ? "" : `/${code}`}/product/${encodeURIComponent(slug)}`;
-  const hreflangLinks = (slug) => LOCALE_CODES
-    .map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(slug, code)}"/>`)
-    .join("") + `<xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl(slug, "vi")}"/>`;
-  // Non-vi/en locale URLs are only listed when the per-locale asset actually
-  // carries this product's copy, so a crawler is never pointed at a page that
-  // silently serves the Vietnamese source in another locale.
-  const slugsWithLocaleCopy = new Set(await listProductsWithLocaleCopy());
+  // hreflang is emitted for exactly the URLs this sitemap lists - declaring a
+  // sibling that is not submitted (or serves another language) is the
+  // "conflicting declarations" the review found. Per-locale copy comes from the
+  // locale assets themselves (store owns that read).
+  const localeCopies = await listProductsWithLocaleCopy();
+  // No product <lastmod>: every catalogue sync rewrites updated_at for every
+  // row, so the tag would say "all products changed today" after each push and
+  // Google learns to ignore it. Omitted beats wrong.
   for (const product of (await listProducts()).filter(isSellable)) {
-    const updated = product.updatedAt || product.updated_at;
-    const lastmod = updated ? `<lastmod>${new Date(updated).toISOString().slice(0, 10)}</lastmod>` : "";
-    urls.push(`<url><loc>${localeUrl(product.slug, "vi")}</loc>${lastmod}<changefreq>weekly</changefreq><priority>0.8</priority>${hreflangLinks(product.slug)}</url>`);
+    const codes = ["vi"];
     const hasEnglish = String(product.descriptionEn || "").trim() || String(product.shortDescriptionEn || "").trim() || (Array.isArray(product.featuresEn) && product.featuresEn.length);
-    if (hasEnglish) urls.push(`<url><loc>${localeUrl(product.slug, "en")}</loc>${lastmod}<changefreq>weekly</changefreq><priority>0.7</priority>${hreflangLinks(product.slug)}</url>`);
+    if (hasEnglish) codes.push("en");
     for (const lang of EXTRA_BLOG_LOCALES) {
-      if (slugsWithLocaleCopy.has(product.slug)) urls.push(`<url><loc>${localeUrl(product.slug, lang)}</loc>${lastmod}<changefreq>weekly</changefreq><priority>0.6</priority>${hreflangLinks(product.slug)}</url>`);
+      if (localeCopies.get(product.slug)?.has(lang)) codes.push(lang);
     }
+    const alternates = codes
+      .map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${localeUrl(product.slug, code)}"/>`)
+      .join("") + `<xhtml:link rel="alternate" hreflang="x-default" href="${localeUrl(product.slug, "vi")}"/>`;
+    for (const code of codes) urls.push(`<url><loc>${localeUrl(product.slug, code)}</loc>${alternates}</url>`);
   }
   for (const post of loadBlogPosts()) {
     const updated = post.modified || post.published;
     const lastmod = updated ? `<lastmod>${new Date(updated).toISOString().slice(0, 10)}</lastmod>` : "";
-    // One <url> per really-translated locale (the same gate as the product
-    // loop above): listing only vi/en told Google the de/es/fr/ja/zh copies
-    // were duplicates to fold into vi — GSC's "alternate page with proper
-    // canonical" for exactly those five URLs of tang-toc-han-ram.
+    // One <url> per really-translated locale: every post ships title AND content
+    // in all seven languages (reviewed 23/12), so all seven stay. A post with a
+    // missing translation is gated out by blogLocaleCodesForPost.
     const codes = blogLocaleCodesForPost(post);
     const blogLoc = (code) => `${base}${code === "vi" ? "" : `/${code}`}/blog/${encodeURIComponent(post.slug)}`;
     const alternates = codes
       .map((code) => `<xhtml:link rel="alternate" hreflang="${code}" href="${blogLoc(code)}"/>`)
       .join("") + `<xhtml:link rel="alternate" hreflang="x-default" href="${blogLoc("vi")}"/>`;
     for (const code of codes) {
-      urls.push(`<url><loc>${blogLoc(code)}</loc>${lastmod}<changefreq>monthly</changefreq><priority>${code === "vi" ? "0.6" : "0.5"}</priority>${alternates}</url>`);
+      urls.push(`<url><loc>${blogLoc(code)}</loc>${lastmod}${alternates}</url>`);
     }
   }
   // A crawler re-reads the sitemap on its own schedule; a short shared cache
