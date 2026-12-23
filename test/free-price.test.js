@@ -59,7 +59,10 @@ test('home grid is display-only: free and paid cards both open the product page'
 
   const freePage = renderProductPage(product(0, { id: 'free-1', slug: 'free-1' }), 'vi', [], []);
   assert.match(freePage, /class="button button-primary button-wide buy-btn" href="\/free\?product=free-1"/, 'free product page CTA -> /free with its slug');
-  assert.match(freePage, />Miễn phí <span>/, 'free product page CTA label');
+  // Owner 23/12: a free/trial product really downloads, so its CTA says
+  // "Tải ngay"; a paid product keeps "Mua ngay" because the file only opens
+  // after payment.
+  assert.match(freePage, />Tải ngay <span>/, 'free product page CTA label');
   const paidPage = renderProductPage(product(99000, { id: 'paid-1', slug: 'paid-1' }), 'vi', [], []);
   assert.match(paidPage, /href="\/\?buy=paid-1#products"/, 'paid product page CTA -> /?buy=<id>');
 });

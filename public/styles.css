@@ -606,11 +606,15 @@ body.modal-open{overflow:hidden}
 .release-preview{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;overflow:visible;background:#fff;position:relative}
 .release-preview .rp-head{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer;list-style:none;background:linear-gradient(180deg,var(--brand-wash),#fff);flex-wrap:wrap}
 .release-preview .rp-head::-webkit-details-marker{display:none}
-.release-preview .rp-name{display:flex;align-items:center;gap:6px;min-width:0;flex:1;color:var(--brand-deep);font-weight:700;font-size:12px}
+/* The head is two rows by design: archive name + size chip first, controls
+   second. The buy card is narrow at EVERY viewport (not just on a phone), so a
+   viewport media query cannot protect this row from overlapping. */
+.release-preview .rp-name{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 100%;color:var(--brand-deep);font-weight:700;font-size:12px;overflow:hidden}
 .release-preview .rp-name>svg{flex:none;color:var(--brand-ink)}
-.release-preview .rp-name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.release-preview .rp-size{flex:none;font-weight:600;color:#4b6159;background:var(--brand-wash);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px}
-.release-preview .rp-toggle{flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:700;color:#b3402a;background:#fff4ef;border:1px solid rgba(255,118,91,.4)}
+.release-preview .rp-name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.release-preview .rp-size{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#4b6159;background:var(--brand-wash);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:11px}
+/* Quiet, neutral disclosure: the coral pill read as a warning, not a control. */
+.release-preview .rp-toggle{flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:700;color:var(--brand-deep);background:#fff;border:1px solid var(--line)}
 .release-preview .rp-toggle svg{transition:transform .15s ease}
 .release-preview[open] .rp-toggle svg{transform:rotate(90deg)}
 .release-preview .rp-toggle-collapse{display:none}
@@ -618,16 +622,16 @@ body.modal-open{overflow:hidden}
 .release-preview[open] .rp-toggle-collapse{display:inline}
 .release-preview .rp-download{flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:700;color:var(--brand-mist);background:linear-gradient(135deg,var(--brand-ink),var(--brand-deep));box-shadow:0 6px 14px rgba(18,54,46,.18)}
 .release-preview .rp-download:hover{background:linear-gradient(135deg,var(--brand),var(--brand-ink))}
-.release-preview .rp-files{list-style:none;margin:0;padding:6px 10px 8px;display:grid;gap:1px;max-height:240px;overflow-y:auto;overscroll-behavior:contain}
+.release-preview .rp-files{list-style:none;margin:0;padding:6px 10px 8px;display:grid;gap:1px;max-height:240px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .release-preview[open] .rp-files{position:absolute;left:-1px;right:-1px;top:100%;z-index:40;background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;box-shadow:0 16px 32px rgba(18,54,46,.16)}
-.release-preview .rp-files li{display:flex;align-items:center;gap:7px;padding:5px 4px;font-size:12px;color:#33544a;border-top:1px dashed rgba(18,54,46,.08)}
+.release-preview .rp-files li{display:flex;align-items:center;gap:7px;padding:5px 4px;font-size:12px;color:#33544a;border-top:1px dashed rgba(18,54,46,.08);min-width:0}
 .release-preview .rp-files li:first-child{border-top:0}
+/* Long member names stay one line: ellipsis, full name in the title tooltip.
+   Without this a single 80-character dll name created a horizontal scrollbar. */
+.release-preview .rp-files li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .release-preview .rp-files svg{flex:none;color:var(--brand-ink)}
 @media(max-width:520px){.release-preview .rp-toggle span,.release-preview[open] .rp-toggle span{display:none}
 .release-preview .rp-head{padding:8px;gap:6px}
-/* Phone: the name+size chip takes the first row, the controls the second, so
-   they can never overlap on a narrow screen. */
-.release-preview .rp-name{flex:1 1 100%}
 /* Phone: smaller but still legible; the list keeps its own scroll so the
    page below does not move when the preview opens. */
 .release-preview .rp-files li{font-size:11px;line-height:1.45;padding:4px 2px}

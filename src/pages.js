@@ -3351,7 +3351,7 @@ const renderReleasePreview = (product, lang, buyHref, buyLabel, buyId = "") => {
   if (size) chipParts.push(formatBytes(size));
   if (members.length || count) chipParts.push(`${members.length || count} file`);
   const chip = chipParts.length ? `<span class="rp-size">${esc(chipParts.join(' · '))}</span>` : '';
-  const rows = members.map((member) => `<li>${RP_ICON.file}<span>${esc(member)}</span></li>`);
+  const rows = members.map((member) => `<li>${RP_ICON.file}<span title="${esc(member)}">${esc(member)}</span></li>`);
   if (!members.length) {
     if (count > 0) rows.push(`<li>${RP_ICON.file}<span>${esc(t.files)}: ${count}</span></li>`);
     if (size) rows.push(`<li>${RP_ICON.zip}<span>${esc(t.size)}: ${esc(formatBytes(size))}</span></li>`);
@@ -3422,7 +3422,10 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   const buyHref = isFree
     ? freeProductHref(product.slug, lang)
     : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`;
-  const buyLabel = isFree ? freeLabel(lang) : copy.buyNow;
+  // Free/trial: "Tải ngay" (it really downloads). Paid: keep "Mua ngay" - the
+  // file only opens after payment, so "Tải ngay" would promise a download the
+  // buyer has not paid for (owner asked 23/12; honesty wins over one label).
+  const buyLabel = isFree ? (lang === "vi" ? "Tải ngay" : "Download now") : copy.buyNow;
   // The header below closes the brand link before the navigation.
   //
   // It did not, and the cost was not visible in the markup: the HTML parser
