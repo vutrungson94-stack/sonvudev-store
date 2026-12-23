@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { env } from "./config.js";
 import { dataDir } from "./store.js";
-import { esc, truncateAtWord } from "./format.js";
+import { esc, money, truncateAtWord } from "./format.js";
 import { SUPPORTED_LOCALES } from "./i18n-registry.mjs";
 import { adsenseMeta, analyticsMeta, freeProductHref, isFreeProduct, loadLocaleJson, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit } from "./pages.js";
 
@@ -343,6 +343,88 @@ const freeToolPromo = (lang = "vi") => {
 </aside>`;
 };
 
+// ── Shared blog components (owner architecture 23/12) ──────────────────────
+// Auto table of contents from the rendered H2/H3 of the article, with stable
+// ASCII anchors (Vietnamese diacritics folded, duplicates suffixed).
+const anchorId = (text, used) => {
+  const base = String(text).replace(/<[^>]+>/g, " ").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, (c) => (c === "đ" ? "d" : "D"))
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "muc";
+  let id = base;
+  let n = 2;
+  while (used.has(id)) id = `${base}-${n++}`;
+  used.add(id);
+  return id;
+};
+const withHeadingAnchors = (html) => {
+  const used = new Set();
+  const items = [];
+  const out = String(html || "").replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi, (match, level, attrs, inner) => {
+    const text = String(inner).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (!text) return match;
+    const existing = (attrs.match(/\bid="([^"]+)"/) || [])[1];
+    const id = existing || anchorId(text, used);
+    used.add(id);
+    items.push({ level: Number(level), id, text });
+    return existing ? match : `<h${level}${attrs} id="${id}">${inner}</h${level}>`;
+  });
+  return { html: out, items };
+};
+const renderTableOfContents = (items, lang) => {
+  if (items.length < 2) return "";
+  const isVi = lang === "vi";
+  const title = isVi ? "Mục lục" : "Contents";
+  return `<nav class="blog-toc" aria-label="${esc(title)}">
+<p class="blog-toc-title">${esc(title)}</p>
+<ol>${items.map((item) => `<li class="toc-h${item.level}"><a href="#${esc(item.id)}">${esc(item.text)}</a></li>`).join("")}</ol>
+</nav>`;
+};
+
+// 3-4 posts to keep the reader on the site: shared tags first, then newest.
+const relatedPostsFor = (post, limit = 4) => {
+  const tags = new Set((post.tags || []).map((tag) => String(tag).toLowerCase()));
+  return (loadBlogPosts() || [])
+    .filter((item) => item && item.slug !== post.slug)
+    .map((item) => ({ post: item, shared: (item.tags || []).filter((tag) => tags.has(String(tag).toLowerCase())).length }))
+    .sort((a, b) => b.shared - a.shared || new Date(b.post.published || 0) - new Date(a.post.published || 0))
+    .slice(0, limit)
+    .map((entry) => entry.post);
+};
+const renderMorePosts = (posts, lang) => {
+  if (!posts.length) return "";
+  const title = lang === "vi" ? "Bài viết liên quan" : "Related posts";
+  return `<section class="blog-more">
+<h2>${esc(title)}</h2>
+<ul>${posts.map((post) => `<li><a href="${esc(blogUrl(post.slug, lang))}">${esc(blogField(post, lang, "title"))}</a><span>${esc(String(post.published || post.modified || "").slice(0, 10))}</span></li>`).join("")}</ul>
+</section>`;
+};
+
+// ProductCalloutBox: the software a guide is about, drawn from the catalogue
+// passed by the route (never a network call inside the renderer). Free product
+// -> free download page; paid -> the canonical checkout entry.
+const productCallout = (post, lang, products) => {
+  const slug = String(post.relatedProductSlug || "");
+  const list = Array.isArray(products) ? products : [];
+  const named = list.find((item) => item.slug === slug || item.id === slug);
+  const family = named ? String(named.itemGroupId || named.item_group_id || "") : "";
+  const product = named || (family ? list.find((item) => String(item.itemGroupId || item.item_group_id || "") === family) : null);
+  if (!product) return "";
+  const isVi = lang === "vi";
+  const free = isFreeProduct(product);
+  const href = free ? freeProductHref(product.slug, lang) : `/?buy=${encodeURIComponent(product.id)}`;
+  const name = lang === "en" ? (product.nameEn || product.name) : product.name;
+  const blurb = lang === "en" ? (product.shortDescriptionEn || product.shortDescription || "") : (product.shortDescription || "");
+  const price = free ? (isVi ? "Miễn phí" : "Free") : money(product.price, product.currency || "VND");
+  const cta = free ? (isVi ? "Tải ngay" : "Download now") : (isVi ? "Mua ngay" : "Buy now");
+  return `<aside class="blog-product-cta" aria-label="${esc(isVi ? "Sản phẩm đi kèm" : "Related product")}">
+<p class="blog-product-cta-eyebrow">${esc(isVi ? "Sản phẩm đi kèm bài viết" : "Product from this guide")}</p>
+<p class="blog-product-cta-title">${esc(name)}</p>
+<p class="blog-product-cta-desc">${esc(blurb)} ${esc(price)}</p>
+<a class="button button-primary blog-product-cta-btn" href="${esc(href)}"${free ? "" : ' rel="nofollow"'}>${esc(cta)} <span>→</span></a>
+</aside>`;
+};
+
 // Place the promo after the first section: that is where the reader has just
 // met the problem and is deciding how to solve it. A post with a single
 // section gets it at the end, still inside the article and before the related
@@ -403,7 +485,7 @@ const blogStructuredData = (lang, title, description, url, published, modified) 
   return `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c")}</script>`;
 };
 
-export function renderBlogPost(post, lang = "vi") {
+export function renderBlogPost(post, lang = "vi", products = []) {
   const ui = blogUi(lang);
   const isVi = lang === "vi";
   const isEn = lang === "en";
@@ -438,9 +520,14 @@ export function renderBlogPost(post, lang = "vi") {
         : rewritten.replace(/<a\b/i, '<a rel="nofollow"');
     }
   );
+  // Heading anchors + the table of contents built from them (owner 23/12).
+  const { html: anchoredHtml, items: tocItems } = withHeadingAnchors(contentHtml);
+  const tocHtml = renderTableOfContents(tocItems, lang);
   // One guide owns the free tool. The CTA is a normal crawlable link (no ?buy):
   // it leads to the free landing page, where the email + consent form lives.
   const freePromo = post.slug === FREE_GUIDE_SLUG ? freeToolPromo(lang) : "";
+  // ProductCalloutBox for every other guide (and a closing box for long ones).
+  const callout = productCallout(post, lang, products);
   // AdSense placement on guide posts (ADR-0004, replacing the accessory /
   // official / picks affiliate placements): one manual unit right before
   // the FAQ — the last section in every locale — where the official slot
@@ -452,10 +539,10 @@ export function renderBlogPost(post, lang = "vi") {
   // ADSENSE_CLIENT + ADSENSE_SLOT are configured.
   const guideSlug = String(post.relatedProductSlug || "");
   const hasGuidePlacements = Boolean(guideSlug);
-  const h2Count = (contentHtml.match(/<h2\b/gi) || []).length;
+  const h2Count = (anchoredHtml.match(/<h2\b/gi) || []).length;
   let guidedContent = hasGuidePlacements
-    ? insertBeforeH2(contentHtml, renderAdSenseUnit(), -1)
-    : contentHtml;
+    ? insertBeforeH2(anchoredHtml, renderAdSenseUnit(), -1)
+    : anchoredHtml;
   if (hasGuidePlacements && h2Count >= 4) {
     guidedContent = insertBeforeH2(guidedContent, renderAdSenseUnit(), 1);
   }
@@ -554,15 +641,18 @@ ${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${freeGuideAds(post.slug)}
       <h1>${esc(title)}</h1>
       <p class="blog-lead">${esc(description)}</p>
     </header>
+    ${tocHtml}
     <div class="blog-content">
-      ${noticeHtml}${insertPromo(guidedContent, freePromo)}
+      ${noticeHtml}${insertPromo(guidedContent, freePromo || callout)}
     </div>
+    ${callout && !freePromo && h2Count >= 2 ? callout : ""}
     ${hasGuidePlacements ? "" : renderAdSenseUnit()}
     <footer class="blog-footer">
       <div class="blog-related">
         <h2>${ui.related}</h2>
         <div id="related-products">${relatedHtml || (isVi ? "Không có sản phẩm liên quan." : "No related product.")}</div>
       </div>
+      ${renderMorePosts(relatedPostsFor(post), lang)}
     </footer>
   </article>
   <script defer src="${assetUrl('/lang-detect.js')}"></script>

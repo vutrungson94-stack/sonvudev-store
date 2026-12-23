@@ -70,5 +70,7 @@ test('bài hướng dẫn MouseWheel đặt khối AdSense trước mục Kết 
   assert.ok(!html.includes('usb-reader.example') && !html.includes('mouse.example'),
     'link affiliate của cả hai sản phẩm đều không xuất hiện trong bài');
   const at = (needle) => html.indexOf(needle);
-  assert.ok(at('<ins class="adsbygoogle') < at('Kết luận'), 'quảng cáo nằm trước mục Kết luận (sau phần hướng dẫn)');
+  // lastIndexOf: "Kết luận" also appears in the table of contents, which is
+  // above the ads - the assertion is about the article heading.
+  assert.ok(at('<ins class="adsbygoogle') < html.lastIndexOf('Kết luận'), 'quảng cáo nằm trước mục Kết luận (sau phần hướng dẫn)');
 });

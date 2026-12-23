@@ -1184,10 +1184,12 @@ for (const lang of EXTRA_BLOG_LOCALES) app.get(`/${lang}/product/:slug`, product
 // an empty page to crawlers.
 const blogPage = (lang) => async (req, res) => {
   try {
-    const html = await cachedHtml(`blog:${lang}:${req.params.slug}`, () => {
+    const html = await cachedHtml(`blog:${lang}:${req.params.slug}`, async () => {
       const post = getBlogPostBySlug(req.params.slug);
       if (!post) return null;
-      return renderBlogPost(post, lang);
+      // The catalogue feeds the in-article ProductCalloutBox (no network call
+      // inside the renderer).
+      return renderBlogPost(post, lang, await listProducts());
     }, 300000);
     if (html == null) return notFound(req, res);
     res.set("Cache-Control", PUBLIC_PAGE_CACHE).type("html").send(html);

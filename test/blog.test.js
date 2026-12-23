@@ -317,6 +317,51 @@ test('renderBlogPost thoát ký tự đặc biệt', async () => {
   assert.ok(html.includes('<p>Nội dung đã được soạn HTML sẵn.</p>'), 'nội dung HTML được giữ nguyên vì là nội dung đã soạn');
 });
 
+// Owner 23/12 (shared-template architecture): the blog post carries an auto
+// table of contents, a product callout and related posts - all from one
+// renderer for every language.
+test('blog post: mục lục tự sinh từ H2/H3 với anchor ổn định', () => {
+  const post = {
+    slug: 'bai-viet', titleVi: 'Bài viết', titleEn: 'Post', descriptionVi: 'x', descriptionEn: 'x',
+    contentVi: '<h2>Phần một</h2><p>a</p><h3>Chi tiết</h3><p>b</p><h2>Phần hai</h2><p>c</p>',
+    contentEn: '<h2>Part one</h2><p>a</p><h2>Part two</h2><p>b</p>',
+    published: '2025-01-01T00:00:00.000Z', tags: ['RAMCleaner'],
+  };
+  const vi = renderBlogPost(post, 'vi');
+  assert.match(vi, /class="blog-toc"/);
+  assert.match(vi, /<h2 id="phan-mot">/);
+  assert.match(vi, /<h3 id="chi-tiet">/);
+  assert.match(vi, /href="#phan-mot"/);
+  assert.match(vi, /class="toc-h3"/);
+  const en = renderBlogPost(post, 'en');
+  assert.match(en, /class="blog-toc"/);
+  assert.match(en, /href="#part-one"/);
+  // A single heading is not a table of contents.
+  const one = renderBlogPost({ ...post, contentVi: '<h2>Chỉ một</h2><p>x</p>' }, 'vi');
+  assert.doesNotMatch(one, /class="blog-toc"/);
+  // Duplicate heading text still yields unique ids.
+  const dup = renderBlogPost({ ...post, contentVi: '<h2>Lặp</h2><p>a</p><h2>Lặp</h2><p>b</p>' }, 'vi');
+  assert.match(dup, /id="lap"/);
+  assert.match(dup, /id="lap-2"/);
+});
+
+test('blog post: callout sản phẩm đi kèm từ catalogue, và bài viết liên quan', () => {
+  const post = {
+    slug: 'bai-viet', titleVi: 'Bài viết', titleEn: 'Post', descriptionVi: 'x', descriptionEn: 'x',
+    contentVi: '<h2>Phần một</h2><p>a</p><h2>Phần hai</h2><p>b</p>', contentEn: '<h2>One</h2><p>a</p><h2>Two</h2><p>b</p>',
+    published: '2025-01-01T00:00:00.000Z', tags: ['RAMCleaner'], relatedProductSlug: 'ramcleaner-personal',
+  };
+  const products = [{ id: 'rc-1', slug: 'ramcleaner-personal', name: 'RAMCleaner Personal', nameEn: 'RAMCleaner Personal', shortDescription: 'Dọn RAM', shortDescriptionEn: 'Clean RAM', price: 99000, currency: 'VND', status: 'active', fileKey: 'k' }];
+  const vi = renderBlogPost(post, 'vi', products);
+  assert.match(vi, /Sản phẩm đi kèm bài viết/);
+  assert.match(vi, /RAMCleaner Personal/);
+  assert.match(vi, /href="\/\?buy=rc-1"/, 'sản phẩm trả phí dùng lối mua chuẩn');
+  assert.match(vi, /Bài viết liên quan/);
+  assert.match(vi, /class="blog-more"/);
+  // Không có catalogue thì không bịa callout.
+  assert.doesNotMatch(renderBlogPost(post, 'vi'), /Sản phẩm đi kèm bài viết/);
+});
+
 // Owner 23/12: the footer card leads to the blog index (all posts); product
 // pages (free/slug) are reached from the in-article "tải ngay" CTAs only.
 test('thẻ cuối bài trên blog đi tới trang blog tổng, không tới trang sản phẩm', async () => {
