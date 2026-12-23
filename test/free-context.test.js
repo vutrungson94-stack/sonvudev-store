@@ -200,14 +200,17 @@ test('/free?product=<slug> hiện bảng chi tiết gói tải cho sản phẩm 
 
   const en = await get('/en/free?product=mousewheel-vba');
   const enWidget = en.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';
-  assert.match(widget, /<span class="rp-toggle-expand">Mở rộng<\/span>/, 'khi đang thu gọn nút phải ghi Mở rộng');
-  assert.match(widget, /<span class="rp-toggle-collapse">Thu gọn<\/span>/, 'khi đang mở rộng nút phải ghi Thu gọn');
-  assert.match(enWidget, /<span class="rp-toggle-expand">Expand<\/span><span class="rp-toggle-collapse">Collapse<\/span>/, 'nhãn khung phải theo ngôn ngữ của trang');
+  // Owner 23/12: the disclosure is icon-only; the hover hint lives in the
+  // title attribute and is swapped on toggle by view-nav.js.
+  assert.match(widget, /class="rp-toggle" data-expand="Xem file" data-collapse="Thu gọn" title="Xem file"/, 'hint thu gọn là Xem file');
+  assert.match(enWidget, /data-expand="View files" data-collapse="Collapse"/, 'hint theo ngôn ngữ của trang');
+  assert.match(widget, /<span class="rp-name">[\s\S]*?<\/span><\/span>\s*<span class="rp-toggle"/, 'mũi tên đứng ngay sau tên file nén');
+  assert.match(widget, /class="rp-download[^"]*"[^>]*>[\s\S]*?<span>Tải ngay<\/span>/, 'nút tải/mua dùng chung nhãn Tải ngay');
+  assert.match(enWidget, /<span>Download now<\/span>/, 'nhãn tiếng Anh của nút tải');
+  const nav = await fs.readFile(path.join(process.cwd(), 'public', 'view-nav.js'), 'utf8');
+  assert.match(nav, /details\.addEventListener\('toggle', setHint\)/, 'hint phải đổi theo trạng thái mở/thu gọn');
   const css = await fs.readFile(path.join(process.cwd(), 'public', 'styles.css'), 'utf8');
-  assert.match(css, /\.release-preview \.rp-toggle-collapse\{display:none\}/, 'CSS ẩn nhãn Thu gọn khi details đang thu gọn');
-  assert.match(css, /\.release-preview\[open\] \.rp-toggle-expand\{display:none\}/, 'CSS ẩn nhãn Mở rộng khi details đang mở rộng');
-  assert.match(css, /\.release-preview\[open\] \.rp-toggle-collapse\{display:inline\}/, 'CSS hiện nhãn Thu gọn khi details đang mở rộng');
-  assert.match(css, /@media\(max-width:520px\)\{[^}]*\.release-preview\[open\] \.rp-toggle span\{display:none\}/, 'mobile vẫn ẩn nhãn chữ cả khi đang mở rộng');
+  assert.match(css, /\.release-preview\[open\] \.rp-toggle svg\{transform:rotate\(90deg\)\}/, 'mũi tên xoay khi mở');
 
   const bare = await get('/free');
   const bareWidget = bare.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';

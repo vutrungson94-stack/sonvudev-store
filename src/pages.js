@@ -342,7 +342,7 @@ export const renderFreeHero = (products, lang = DEFAULT_LOCALE, selectedSlug = "
   // product page rendered the file list. Plain /free downloads the default
   // magnet, so preview that product there as well when it is in the catalogue.
   const preview = (product) => (product
-    ? renderReleasePreview(product, lang, "#free-form", pick("free.cta", "Tải miễn phí"))
+    ? renderReleasePreview(product, lang, "#free-form")
     : "");
   if (selected) {
     const shown = localize(selected, lang);
@@ -3350,8 +3350,8 @@ export const localised = (value, map, fallback = "") => {
 // list, count and size are catalogue facts written at publish time, so
 // expanding it costs no R2 traffic.
 const PREVIEW_COPY = {
-  vi: { expand: "Mở rộng", collapse: "Thu gọn", files: "Số file trong gói", size: "Dung lượng", format: "Định dạng" },
-  en: { expand: "Expand", collapse: "Collapse", files: "Files in the package", size: "Size", format: "Format" },
+  vi: { expand: "Xem file", collapse: "Thu gọn", files: "Số file trong gói", size: "Dung lượng", format: "Định dạng" },
+  en: { expand: "View files", collapse: "Collapse", files: "Files in the package", size: "Size", format: "Format" },
   de: { expand: "Ausklappen", collapse: "Einklappen", files: "Dateien im Paket", size: "Größe", format: "Format" },
   es: { expand: "Expandir", collapse: "Contraer", files: "Archivos en el paquete", size: "Tamaño", format: "Formato" },
   fr: { expand: "Développer", collapse: "Réduire", files: "Fichiers dans le paquet", size: "Taille", format: "Format" },
@@ -3366,7 +3366,11 @@ const RP_ICON = {
   download: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M5 20h14"/></svg>',
   file: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>',
 };
-const renderReleasePreview = (product, lang, buyHref, buyLabel, buyId = "") => {
+const renderReleasePreview = (product, lang, buyHref, buyId = "") => {
+  // Owner 23/12: every edition uses the same action word in this widget -
+  // "Tải ngay". For a paid product the click still opens the purchase form,
+  // never a free download.
+  const buyLabel = lang === "vi" ? "Tải ngay" : "Download now";
   const t = PREVIEW_COPY[lang] || PREVIEW_COPY.en;
   const size = product.fileSize || product.file_size;
   const count = Number(product.fileCount || product.file_count || 0);
@@ -3391,11 +3395,15 @@ const renderReleasePreview = (product, lang, buyHref, buyLabel, buyId = "") => {
   // Native details/summary: expands on click, collapses on the second click,
   // works with no JavaScript. The download action is the same CTA as the
   // page's own - never a path around payment for a paid product.
+  // Owner 23/12: one compact line - archive name, the disclosure arrow right
+  // after it (icon only, hover hint says what it does in each state), then the
+  // download action. The size/count chip is the only element allowed to wrap.
   return `<details class="release-preview">
 <summary class="rp-head">
-<span class="rp-name">${RP_ICON.zip}<span class="rp-name-text" title="${esc(archive)}">${esc(archive)}</span>${chip}</span>
-<span class="rp-toggle">${RP_ICON.caret}<span class="rp-toggle-expand">${esc(t.expand)}</span><span class="rp-toggle-collapse">${esc(t.collapse)}</span></span>
+<span class="rp-name">${RP_ICON.zip}<span class="rp-name-text" title="${esc(archive)}">${esc(archive)}</span></span>
+<span class="rp-toggle" data-expand="${esc(t.expand)}" data-collapse="${esc(t.collapse)}" title="${esc(t.expand)}" aria-label="${esc(t.expand)}">${RP_ICON.caret}</span>
 <a class="rp-download${buyId ? " buy-btn" : ""}" href="${esc(buyHref)}"${buyId ? ` data-buy-id="${esc(buyId)}"` : ""} rel="nofollow">${RP_ICON.download}<span>${esc(buyLabel)}</span></a>
+${chip}
 </summary>
 <ul class="rp-files">${rows.join("")}</ul>
 </details>`;
@@ -3508,7 +3516,7 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 ${isFreeProduct(product) ? `<p class="buy-note">${esc(freeBuyNote(lang))}</p>` : `<p class="buy-note">${esc(copy.buyNote)}</p>`}
 <a class="button button-primary button-wide buy-btn" href="${esc(buyHref)}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(buyLabel)} <span>→</span></a>
 ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang))}</li></ul>` : `<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>`}
-${renderReleasePreview(product, lang, buyHref, buyLabel, isFreeProduct(product) ? "" : product.id)}
+${renderReleasePreview(product, lang, buyHref, isFreeProduct(product) ? "" : product.id)}
 </div>
 </header>
 ${renderProductGuideLink(product, lang, homePrefix, familyMembers.map((m) => m.slug))}

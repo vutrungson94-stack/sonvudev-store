@@ -82,6 +82,22 @@
     window.scrollTo({ top: 0, behavior: behavior });
   }
 
+  // Package previews: the disclosure is icon-only, so its hover hint says
+  // what the next click does - "xem file" while collapsed, "thu gọn" while
+  // open - and is refreshed on every toggle.
+  doc.querySelectorAll('details.release-preview').forEach(function (details) {
+    var toggle = details.querySelector('.rp-toggle');
+    if (!toggle) return;
+    var setHint = function () {
+      var label = details.open ? toggle.getAttribute('data-collapse') : toggle.getAttribute('data-expand');
+      if (!label) return;
+      toggle.setAttribute('title', label);
+      toggle.setAttribute('aria-label', label);
+    };
+    details.addEventListener('toggle', setHint);
+    setHint();
+  });
+
   var frame = 0;
   function update() {
     frame = 0;
