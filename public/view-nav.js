@@ -34,6 +34,8 @@
   var style = doc.createElement('style');
   style.textContent = [
     '.view-nav{position:fixed;right:14px;bottom:18px;z-index:15;display:flex;flex-direction:column;gap:8px}',
+    // display:flex above would otherwise override the hidden attribute.
+    '.view-nav[hidden]{display:none}',
     '.view-nav button{width:40px;height:40px;border-radius:50%;border:1px solid #d8e5de;background:rgba(255,255,255,.94);color:#0d6b4d;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 8px 20px rgba(18,54,46,.14)}',
     '.view-nav button[hidden]{display:none}',
     '.view-nav button:hover{background:#12362e;color:#c8f4dc}',

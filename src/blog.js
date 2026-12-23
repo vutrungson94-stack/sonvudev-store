@@ -326,7 +326,9 @@ const freeToolInfo = (lang = "vi") => {
     eyebrow: pick("free.eyebrow", "Công cụ miễn phí"),
     title: pick("free.h1", "Kiểm tra dung lượng thật của USB"),
     text: pick("free.lead", "USB 128 GB nhưng chỉ lưu được 8 GB? Công cụ này ghi và đọc lại dữ liệu để nói thẳng dung lượng thật. Miễn phí, chạy offline trên Windows, không cần tài khoản."),
-    cta: pick("free.cta", "Tải miễn phí"),
+    // Owner 23/12: every download CTA reads "Tải ngay". `vi` has no locale
+    // file by design, so the fallback is the Vietnamese source string.
+    cta: pick("free.cta", "Tải ngay"),
     href: freeProductHref(slug, lang),
   };
 };
