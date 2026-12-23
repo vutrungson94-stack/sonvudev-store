@@ -203,7 +203,8 @@ const BLOG_UI = {
     language: 'Ngôn ngữ:',
     pageTitle: 'Blog',
     pageSubtitle: (brand) => `Hướng dẫn và mẹo từ ${brand}.`,
-    related: 'Sản phẩm liên quan',
+    related: 'Bài viết khác',
+    allPosts: 'Xem tất cả bài viết',
     empty: 'Chưa có bài viết.',
     dateLocale: 'vi-VN',
     htmlLang: 'vi',
@@ -216,7 +217,8 @@ const BLOG_UI = {
     language: 'Language:',
     pageTitle: 'Blog',
     pageSubtitle: (brand) => `Guides and tips from ${brand}.`,
-    related: 'Related Product',
+    related: 'More posts',
+    allPosts: 'Browse all posts',
     empty: 'No posts yet.',
     dateLocale: 'en-US',
     htmlLang: 'en',
@@ -229,7 +231,8 @@ const BLOG_UI = {
     language: 'Sprache:',
     pageTitle: 'Blog',
     pageSubtitle: (brand) => `Anleitungen und Tipps von ${brand}.`,
-    related: 'Zugehöriges Produkt',
+    related: 'Weitere Beiträge',
+    allPosts: 'Alle Beiträge ansehen',
     empty: 'Noch keine Beiträge.',
     dateLocale: 'de-DE',
     htmlLang: 'de',
@@ -242,7 +245,8 @@ const BLOG_UI = {
     language: 'Idioma:',
     pageTitle: 'Blog',
     pageSubtitle: (brand) => `Guías y consejos de ${brand}.`,
-    related: 'Producto relacionado',
+    related: 'Más artículos',
+    allPosts: 'Ver todos los artículos',
     empty: 'Aún no hay publicaciones.',
     dateLocale: 'es-ES',
     htmlLang: 'es',
@@ -255,7 +259,8 @@ const BLOG_UI = {
     language: 'Langue :',
     pageTitle: 'Blog',
     pageSubtitle: (brand) => `Guides et conseils de ${brand}.`,
-    related: 'Produit associé',
+    related: 'Autres articles',
+    allPosts: 'Voir tous les articles',
     empty: 'Aucun article pour le moment.',
     dateLocale: 'fr-FR',
     htmlLang: 'fr',
@@ -268,7 +273,8 @@ const BLOG_UI = {
     language: '言語：',
     pageTitle: 'ブログ',
     pageSubtitle: (brand) => `${brand}からのガイドとヒント。`,
-    related: '関連製品',
+    related: '他の記事',
+    allPosts: 'すべての記事を見る',
     empty: '記事がまだありません。',
     dateLocale: 'ja-JP',
     htmlLang: 'ja',
@@ -281,7 +287,8 @@ const BLOG_UI = {
     language: '语言：',
     pageTitle: '博客',
     pageSubtitle: (brand) => `${brand}的指南和技巧。`,
-    related: '相关产品',
+    related: '更多文章',
+    allPosts: '查看所有文章',
     empty: '暂无文章。',
     dateLocale: 'zh-CN',
     htmlLang: 'zh-CN',
@@ -305,19 +312,27 @@ export const FREE_GUIDE_SLUG = "kiem-tra-dung-luong-usb";
 // `vi` has no locale file by design, so its source strings are the fallbacks.
 // Spark Capacity Tester is free (price 0), so the box never quotes a price and
 // its CTA goes to the free download page, never to checkout.
-const freeToolPromo = (lang = "vi") => {
+// One owner for the free-tool CTA data: the in-article promo box and the
+// always-visible sticky bar (owner 23/12) must quote the same href and label.
+const freeToolInfo = (lang = "vi") => {
   const json = loadLocaleJson(lang);
   const pick = (key, vi) => String((json && json[key]) || vi);
-  const eyebrow = pick("free.eyebrow", "Công cụ miễn phí");
-  const title = pick("free.h1", "Kiểm tra dung lượng thật của USB");
-  const text = pick("free.lead", "USB 128 GB nhưng chỉ lưu được 8 GB? Công cụ này ghi và đọc lại dữ liệu để nói thẳng dung lượng thật. Miễn phí, chạy offline trên Windows, không cần tài khoản.");
-  const cta = pick("free.cta", "Tải miễn phí");
   // Carry the guide's own product slug: /free defaults to the Spark magnet
   // without it, which is right here, but explicit beats accidental if the
   // magnet ever changes (see FREE_MAGNET in src/freebies.mjs).
   const guide = (loadBlogPosts() || []).find((item) => item && item.slug === FREE_GUIDE_SLUG);
   const slug = String(guide?.relatedProductSlug || "spark-capacity-tester-pro");
-  const href = freeProductHref(slug, lang);
+  return {
+    eyebrow: pick("free.eyebrow", "Công cụ miễn phí"),
+    title: pick("free.h1", "Kiểm tra dung lượng thật của USB"),
+    text: pick("free.lead", "USB 128 GB nhưng chỉ lưu được 8 GB? Công cụ này ghi và đọc lại dữ liệu để nói thẳng dung lượng thật. Miễn phí, chạy offline trên Windows, không cần tài khoản."),
+    cta: pick("free.cta", "Tải miễn phí"),
+    href: freeProductHref(slug, lang),
+  };
+};
+
+const freeToolPromo = (lang = "vi") => {
+  const { eyebrow, title, text, cta, href } = freeToolInfo(lang);
   return `<aside class="blog-product-cta" aria-label="${esc(eyebrow)}">
 <p class="blog-product-cta-eyebrow">${esc(eyebrow)}</p>
 <p class="blog-product-cta-title">${esc(title)}</p>
@@ -462,11 +477,10 @@ export function renderBlogPost(post, lang = "vi") {
   const modified = new Date(post.modified || post.published || Date.now())
     .toISOString();
 
-  // "Related product" is a discovery/navigation affordance: link to the product
-  // page. Explicit "Mua hàng/Buy" CTAs use /?buy=<id> (see PURCHASE-LINK-RULES.md).
-  const relatedHtml = post.relatedProductSlug
-    ? `<a class="blog-related-link" href="${esc(productPageHref(post.relatedProductSlug, lang))}">${ui.related} →</a>`
-    : "";
+  // Owner 23/12: the footer card goes to the blog index (every post), not to a
+  // product page. Product pages (free/slug) are reached from the in-article
+  // "tải ngay" CTAs only.
+  const relatedHtml = `<a class="blog-related-link" href="${esc(absolute(blogUrl("", lang)))}">${ui.allPosts} →</a>`;
 
   const noticeHtml = !isVi && !isEn && ui.translationNotice
     ? ui.translationNotice
@@ -510,10 +524,17 @@ export function renderBlogPost(post, lang = "vi") {
 ${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${freeGuideAds(post.slug)}
 </head>
 <body>
+  <!-- Owner 23/12: the download CTA stays pinned at the top like the site
+       header while the article scrolls, so the way to the free tool is always
+       one click away. The wrapper owns the stickiness; the language row rides
+       along inside it. -->
+  <div class="blog-topbar">
   <nav class="blog-lang">
     <a href="${absolute("/")}" class="blog-home">← ${ui.home}</a>
     ${blogLanguageCombobox(post.slug, lang, ui.language)}
   </nav>
+  <div class="blog-cta-bar"><a class="button button-primary blog-cta-bar-btn" href="${esc(freeToolInfo(lang).href)}">${esc(freeToolInfo(lang).cta)} <span>→</span></a></div>
+  </div>
   <!-- deferred: neither script is needed to paint the page. blog-lang.js only
        wires the combobox, and lang-detect.js only redirects when the URL has no
        locale prefix — both can run after parsing. Loaded blocking, they were the

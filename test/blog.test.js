@@ -317,7 +317,9 @@ test('renderBlogPost thoát ký tự đặc biệt', async () => {
   assert.ok(html.includes('<p>Nội dung đã được soạn HTML sẵn.</p>'), 'nội dung HTML được giữ nguyên vì là nội dung đã soạn');
 });
 
-test('liên kết sản phẩm liên quan trên blog đi đến trang sản phẩm, không mở form thanh toán', async () => {
+// Owner 23/12: the footer card leads to the blog index (all posts); product
+// pages (free/slug) are reached from the in-article "tải ngay" CTAs only.
+test('thẻ cuối bài trên blog đi tới trang blog tổng, không tới trang sản phẩm', async () => {
   const post = {
     slug: 'bai-viet',
     titleVi: 'Bài viết',
@@ -334,12 +336,13 @@ test('liên kết sản phẩm liên quan trên blog đi đến trang sản ph�
     relatedProductSlug: 'san-pham-lien-quan',
   };
   const vi = renderBlogPost(post, 'vi');
-  assert.ok(vi.includes('class="blog-related-link"'), 'phải render liên kết sản phẩm liên quan');
-  assert.ok(vi.includes('/product/san-pham-lien-quan'), 'liên kết liên quan phải trỏ tới trang sản phẩm');
-  assert.ok(!vi.includes('/?buy='), 'liên kết liên quan không được mở form thanh toán');
+  assert.ok(vi.includes('class="blog-related-link"'), 'phải render thẻ cuối bài');
+  assert.match(vi, /class="blog-related-link" href="[^"]*\/blog"/, 'thẻ phải trỏ trang blog tổng');
+  assert.ok(!/blog-related-link[^>]*\/product\//.test(vi), 'thẻ không được nhảy trang sản phẩm');
+  assert.ok(!vi.includes('/?buy='), 'thẻ không được mở form thanh toán');
   const en = renderBlogPost(post, 'en');
-  assert.ok(en.includes('/en/product/san-pham-lien-quan'), 'liên kết liên quan tiếng Anh phải giữ prefix locale');
-  assert.ok(!en.includes('/?buy='), 'liên kết liên quan tiếng Anh không được mở form thanh toán');
+  assert.match(en, /class="blog-related-link" href="[^"]*\/en\/blog"/, 'bản tiếng Anh giữ prefix locale');
+  assert.ok(!en.includes('/?buy='), 'bản tiếng Anh không được mở form thanh toán');
 });
 
 // The promo used to be one "Related Product →" line at the very foot of the
