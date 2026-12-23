@@ -9,8 +9,8 @@
 
 | Tập tính năng \ Phạm vi máy | **1 máy (gắn máy, mang đi mọi nơi)** | **Nhiều máy (không gắn máy, trong tổ chức)** |
 |---|---|---|
-| **Core** (cơ bản: 1 project, JSON/JUnit, hygiene/secret-scan, runtime smoke) | Cá nhân *(đang bán)* · Trial 30 ngày | **Doanh nghiệp Cơ bản** *(đề xuất thêm)* |
-| **Full** (thêm HTML/SARIF, OTLP, workspace `-All`/`-Changed`, `-Parallel > 1`, plugin allowlist SHA-256) | **Cá nhân Full** *(đề xuất thêm)* | Công ty *(đang bán)* |
+| **Core** (cơ bản: 1 project, JSON/JUnit, hygiene/secret-scan, runtime smoke) | Cá nhân *(đang bán)* · Trial 30 ngày | **Doanh nghiệp** *(đề xuất thêm)* |
+| **Full** (thêm HTML/SARIF, OTLP, workspace `-All`/`-Changed`, `-Parallel > 1`, plugin allowlist SHA-256) | **Cá nhân Full** *(đề xuất thêm)* | Doanh nghiệp Full *(đang bán)* |
 
 Cả 4 ô đều **không yêu cầu quyền Admin, không phụ thuộc LAN/AD hay mạng cố định**;
 khách cá nhân tự mua trên máy công ty mang về nhà dùng được mọi mạng.
@@ -25,9 +25,9 @@ khách cá nhân tự mua trên máy công ty mang về nhà dùng được mọ
 | `gtest-company-*` *(đang niêm yết)* | Full | nhiều máy | 129.000 | 349.000 | 649.000 | 1.099.000 |
 
 Lập luận:
-- **Cá nhân Full < Công ty** (89k < 129k ở 1 tháng): trả thêm ~40k cho full tính năng trên đúng 1 máy, rẻ hơn gói nhiều máy; không bắt cá nhân phải mang tên "Công ty".
-- **Doanh nghiệp Cơ bản < Công ty** (79k < 129k): công ty nhiều máy nhưng không cần full chỉ trả cho quyền triển khai nhiều máy, không bị mua dư tính năng.
-- Cả hai ô mới đều **cao hơn Cá nhân Core** (49k) và thấp hơn Công ty Full, nên không có đường "mua rẻ hơn mà được nhiều hơn"; thứ tự tăng dần đúng 4 góc ma trận.
+- **Cá nhân Full < Doanh nghiệp Full** (89k < 129k ở 1 tháng): trả thêm ~40k cho full tính năng trên đúng 1 máy, rẻ hơn gói nhiều máy; không bắt cá nhân phải mang tên "Công ty".
+- **Doanh nghiệp < Doanh nghiệp Full** (79k < 129k): công ty nhiều máy nhưng không cần full chỉ trả cho quyền triển khai nhiều máy, không bị mua dư tính năng.
+- Cả hai ô mới đều **cao hơn Cá nhân Core** (49k) và thấp hơn Doanh nghiệp Full, nên không có đường "mua rẻ hơn mà được nhiều hơn"; thứ tự tăng dần đúng 4 góc ma trận.
 - Tỷ lệ giữa các mốc 1/3/6/12 tháng đi theo cấu trúc bảng hiện tại (~2,6× / ~4,9× / ~8,2× cho 1 tháng).
 
 ## Trạng thái kỹ thuật
