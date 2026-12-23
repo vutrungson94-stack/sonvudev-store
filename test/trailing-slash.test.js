@@ -91,9 +91,11 @@ test('non-slash pages are 200 and carry their own canonical', async () => {
 });
 
 test('buy links carry rel=nofollow so /?buy= is not crawled as a duplicate', async () => {
-  const res = await fetch(`${base}/`);
+  // Owner 23/12: the homepage is display-only, so buy links live on the
+  // product page; every /?buy= link there must stay nofollow.
+  const res = await fetch(`${base}/product/${slug}`);
   assert.equal(res.status, 200);
   const body = await res.text();
-  assert.match(body, /href="\/\?buy=[^"]*"[^>]*rel="nofollow"|rel="nofollow"[^>]*href="\/\?buy=/,
-    'link mua trên store phải có rel="nofollow"');
+  assert.match(body, /href="[^"]*\/\?buy=[^"]*"[^>]*rel="nofollow"|rel="nofollow"[^>]*href="[^"]*\/\?buy=/,
+    'link mua trên trang sản phẩm phải có rel="nofollow"');
 });

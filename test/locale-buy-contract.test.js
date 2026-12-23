@@ -39,10 +39,12 @@ test('every supported locale: product page buy uses /?buy=<id>, discovery uses /
   }
 });
 
-test('every supported locale: store grid buy vs discovery contract', () => {
+// Owner 23/12: the homepage is display-only; buy actions live on the product page.
+test('every supported locale: store grid links the product page, never checkout', () => {
   // renderIndexGrid is locale-prefixed by the caller; here assert base invariants.
   const html = renderIndexGrid([product]);
-  assert.match(html, /class="round-arrow buy-btn"[^>]*href="\/\?buy=p-main"/, 'grid buy -> /?buy=<id>');
+  assert.match(html, /class="round-arrow"[^>]*href="[^"]*\/product\/san-pham-chinh"/, 'grid arrow -> product page');
+  assert.doesNotMatch(html, /class="round-arrow buy-btn"/, 'grid must not open checkout');
   assert.match(html, /class="product-page-link"[^>]*href="[^"]*\/product\/san-pham-chinh"/, 'grid discovery -> product page');
   assert.ok(!/product-page-link[^>]*href="[^"]*\/\?buy=/.test(html), 'discovery must not open checkout');
 });

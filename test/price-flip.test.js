@@ -35,19 +35,18 @@ test('freeProductHref là điểm sinh link /free duy nhất: đúng prefix loca
   assert.equal(freeProductHref('a b', 'vi'), '/free?product=a%20b');
 });
 
-test('lật paid → free: thẻ grid đổi từ /?buy sang /free kèm slug, bỏ giá', () => {
+// Owner 23/12: the homepage is display-only, so a price flip changes the
+// price shown but never the card's destination - it always opens the product page.
+test('lật paid → free: thẻ grid luôn đi trang sản phẩm, giá đổi đúng trạng thái', () => {
   const paidGrid = renderIndexGrid([paid], 'vi');
-  assert.match(paidGrid, /href="\/\?buy=flip-1"/, 'paid: grid CTA mở form mua');
+  assert.match(paidGrid, /href="[^"]*\/product\/flip-tool"/, 'paid: grid CTA tới trang sản phẩm');
   assert.ok(paidGrid.includes('99.000'), 'paid: grid hiện giá thật');
   assert.ok(!paidGrid.includes('/free?product='), 'paid: grid không được trỏ funnel miễn phí');
 
   const freeGrid = renderIndexGrid([free], 'vi');
-  assert.match(freeGrid, /href="\/free\?product=flip-tool"/, 'free: grid CTA về /free mang slug');
+  assert.match(freeGrid, /href="[^"]*\/product\/flip-tool"/, 'free: grid CTA vẫn tới trang sản phẩm');
   assert.ok(!freeGrid.includes('99.000'), 'free: grid không được hiện giá cũ');
   assert.ok(!freeGrid.includes('/?buy='), 'free: grid không được mở checkout');
-
-  const freeGridEn = renderIndexGrid([free], 'en');
-  assert.match(freeGridEn, /href="\/en\/free\?product=flip-tool"/, 'free (en): giữ prefix locale và slug');
 });
 
 test('lật paid → free: trang sản phẩm bỏ giá + promo, CTA mang slug; paid giữ nguyên', () => {

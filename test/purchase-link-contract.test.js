@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import './helpers/env.mjs';
 import { GMC_TARGET_COUNTRIES, renderIndexGrid, renderProductPage } from '../src/pages.js';
 
-test('store grid: CTA mua dùng /?buy=<id>, liên kết khám phá dùng trang sản phẩm', () => {
+// Owner 23/12: the homepage is display-only. Cards and their arrow lead to the
+// product page; the purchase form opens only on that page.
+test('store grid: thẻ sản phẩm đi tới trang sản phẩm, không mở form mua', () => {
   const html = renderIndexGrid([
     {
       id: 'p-123',
@@ -20,9 +22,9 @@ test('store grid: CTA mua dùng /?buy=<id>, liên kết khám phá dùng trang s
       status: 'active',
     },
   ]);
-  assert.match(html, /class="round-arrow buy-btn"[^>]*href="\/\?buy=p-123"/, 'nút mua trên store phải mở luồng /?buy=<id>');
-  assert.match(html, /rel="nofollow"[^>]*href="\/\?buy=p-123"|href="\/\?buy=p-123"[^>]*rel="nofollow"/,
-    'link mua phải có rel="nofollow" — /?buy= là bản trùng của /');
+  assert.match(html, /class="round-arrow"[^>]*href="[^"]*\/product\/san-pham-demo"/, 'mũi tên thẻ phải tới trang sản phẩm');
+  assert.doesNotMatch(html, /class="round-arrow buy-btn"/, 'trang chủ không mở form mua');
+  assert.doesNotMatch(html, /data-buy-id/, 'trang chủ chỉ trưng bày, không có nút mua');
   assert.match(html, /class="product-page-link"[^>]*href="[^"]*\/product\/san-pham-demo"/, 'tên/liên kết khám phá sản phẩm phải tới trang sản phẩm');
   assert.doesNotMatch(html, /product-page-link[^>]*href="[^"]*\/\?buy=/, 'liên kết khám phá không được mở form mua');
 });
@@ -49,18 +51,20 @@ test('trang sản phẩm SSR: nút mua chính dùng /?buy=<id>, sản phẩm kh�
   assert.match(vi, /class="button button-primary button-wide buy-btn"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"/, 'nút mua chính trang sản phẩm phải dùng /?buy=<id>');
   assert.match(vi, /rel="nofollow"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"|href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"[^>]*rel="nofollow"/,
     'nút mua chính phải có rel="nofollow"');
-  assert.match(vi, /class="header-cta"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"/,
+  assert.match(vi, /class="header-cta[^"]*"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"/,
     'header "Mua ngay" phải mở form mua của chính sản phẩm, không đẩy về danh sách');
-  assert.match(vi, /class="header-cta"[^>]*rel="nofollow"/,
+  assert.match(vi, /class="header-cta buy-btn"[^>]*data-buy-id="p-main"/,
+    'header CTA phải mở form tại chỗ bằng buy-btn + data-buy-id (owner 23/12)');
+  assert.match(vi, /class="header-cta[^"]*"[^>]*rel="nofollow"/,
     'header CTA tới /?buy= phải có rel="nofollow" như mọi link /?buy=');
-  assert.doesNotMatch(vi, /class="header-cta"[^>]*href="[^"]*\/#products"/,
+  assert.doesNotMatch(vi, /class="header-cta[^"]*"[^>]*href="[^"]*\/#products"/,
     'header CTA không được còn dẫn về grid sản phẩm');
   assert.match(vi, /class="related-card"[^>]*href="[^"]*\/product\/san-pham-khac"/, 'sản phẩm khác/liên quan (khám phá) phải đi tới trang sản phẩm');
   assert.doesNotMatch(vi, /class="related-card"[^>]*href="[^"]*\/\?buy=/, 'sản phẩm khác không được mở form thanh toán');
 
   const en = renderProductPage(product, 'en', [], related);
   assert.match(en, /href="(?:https?:\/\/[^"]+)?\/en\/\?buy=p-main#products"|href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"/, 'nút mua trang sản phẩm EN phải dùng luồng mua');
-  assert.match(en, /class="header-cta"[^>]*href="(?:https?:\/\/[^"]+)?\/en\/\?buy=p-main#products"/,
+  assert.match(en, /class="header-cta[^"]*"[^>]*href="(?:https?:\/\/[^"]+)?\/en\/\?buy=p-main#products"/,
     'header CTA EN phải giữ locale và mở đúng luồng mua');
   assert.match(en, /class="related-card"[^>]*href="[^"]*\/en\/product\/san-pham-khac"/, 'sản phẩm khác EN phải giữ locale trang sản phẩm');
 });

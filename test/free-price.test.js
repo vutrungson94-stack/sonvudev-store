@@ -43,15 +43,19 @@ test('freeLabel helper matches locale', () => {
   assert.equal(freeLabel('fr'), 'Free');
 });
 
-test('free product buy affordance goes to /free, paid product keeps /?buy=<id>', () => {
+// Owner 23/12: the homepage is display-only - both free and paid cards open
+// their product page; /free and checkout are reached from there.
+test('home grid is display-only: free and paid cards both open the product page', () => {
   const freeGrid = renderIndexGrid([product(0, { id: 'free-1', slug: 'free-1' })], 'vi');
-  assert.match(freeGrid, /class="round-arrow buy-btn" href="\/free\?product=free-1" rel="nofollow"/, 'free grid CTA -> /free carrying the product slug (plain /free defaults to the Spark magnet)');
+  assert.match(freeGrid, /class="round-arrow" href="[^"]*\/product\/free-1"/, 'free grid CTA -> product page');
   assert.doesNotMatch(freeGrid, /\/\?buy=free-1/, 'free grid CTA must not open checkout');
+  assert.doesNotMatch(freeGrid, /\/free\?product=free-1/, 'free download is reached from the product page');
   const freeGridEn = renderIndexGrid([product(0, { id: 'free-1', slug: 'free-1' })], 'en');
-  assert.match(freeGridEn, /class="round-arrow buy-btn" href="\/en\/free\?product=free-1" rel="nofollow"/, 'free grid CTA keeps locale and slug');
+  assert.match(freeGridEn, /class="round-arrow" href="[^"]*\/en\/product\/free-1"/, 'free grid CTA keeps locale');
 
   const paidGrid = renderIndexGrid([product(99000, { id: 'paid-1', slug: 'paid-1' })], 'vi');
-  assert.match(paidGrid, /href="\/\?buy=paid-1"/, 'paid grid CTA -> /?buy=<id>');
+  assert.match(paidGrid, /href="[^"]*\/product\/paid-1"/, 'paid grid CTA -> product page');
+  assert.doesNotMatch(paidGrid, /data-buy-id/, 'grid never opens checkout');
 
   const freePage = renderProductPage(product(0, { id: 'free-1', slug: 'free-1' }), 'vi', [], []);
   assert.match(freePage, /class="button button-primary button-wide buy-btn" href="\/free\?product=free-1"/, 'free product page CTA -> /free with its slug');

@@ -241,8 +241,14 @@ export const sponsorPickList = (excludeUrl = "", slug) => sponsorPicks(env.spons
  * Cleanup pillar serves both pc-cleanup and its free edition pc-cleanup-free,
  * which is a separate catalogue row with no guide of its own.
  */
-const guidePostFor = (slug) => (loadBlogPosts() || [])
-  .filter((item) => item && (item.relatedProductSlug === slug || (Array.isArray(item.relatedProductSlugs) && item.relatedProductSlugs.includes(slug))))
+const guidePostFor = (slug, familySlugs = []) => (loadBlogPosts() || [])
+  .filter((item) => {
+    if (!item) return false;
+    const named = [item.relatedProductSlug, ...(Array.isArray(item.relatedProductSlugs) ? item.relatedProductSlugs : [])].filter(Boolean);
+    // A post that names ANY edition of the family is the family's guide: an
+    // edition page must not lose its guide because the post names a sibling.
+    return named.includes(slug) || named.some((s) => familySlugs.includes(s));
+  })
   .sort((a, b) => new Date(a.published || a.modified || 0) - new Date(b.published || b.modified || 0))[0];
 
 const guideTitleFor = (post, lang = DEFAULT_LOCALE) => {
@@ -250,15 +256,25 @@ const guideTitleFor = (post, lang = DEFAULT_LOCALE) => {
   return String(post?.[titleField] || post?.titleVi || post?.titleEn || "Hướng dẫn sử dụng").trim();
 };
 
-export const renderProductGuideLink = (product, lang = DEFAULT_LOCALE, homePrefix = "") => {
-  const post = guidePostFor(product?.slug);
-  if (!post) return "";
+export const renderProductGuideLink = (product, lang = DEFAULT_LOCALE, homePrefix = "", familySlugs = []) => {
+  const post = guidePostFor(product?.slug, familySlugs);
+  const base = homePrefix ? `${homePrefix}/blog/` : "/blog/";
+  if (!post) {
+    // No guide names this product yet: link the blog index instead of nothing,
+    // so the product page always has a path into the guides (owner 23/12:
+    // product page and blog must link to each other).
+    const label = lang === "vi" ? "Bài hướng dẫn" : "Guides";
+    const title = lang === "vi" ? "Xem tất cả bài hướng dẫn" : "Browse all guides";
+    return `<section class="detail-block product-guide">
+<p class="eyebrow">${esc(label)}</p>
+<p><a class="text-link" href="${esc(absolute(base))}">${esc(title)} <span>→</span></a></p>
+</section>`;
+  }
   const slug = String(post.slug || "").trim();
   if (!slug) return "";
   const title = guideTitleFor(post, lang);
   const json = loadLocaleJson(lang);
   const label = String((json && json["product.seeGuide"]) || "Xem hướng dẫn kèm theo");
-  const base = homePrefix ? `${homePrefix}/blog/` : "/blog/";
   return `<section class="detail-block product-guide">
 <p class="eyebrow">${esc(label)}</p>
 <p><a class="text-link" href="${esc(absolute(`${base}${encodeURIComponent(slug)}`))}">${esc(title)} <span>→</span></a></p>
@@ -2373,7 +2389,9 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
     // RULE: purchase actions use /?buy=<id> and open the purchase form (never
     // navigate to /product/* from store/blog buy affordances). See docs/PURCHASE-LINK-RULES.md.
     // Keep an absolute product-page link for SEO/crawler discovery (no-JS fallback).
-    const url = absolute(`/product/${encodeURIComponent(product.slug)}`);
+    // Locale-aware like every other discovery link: an /en/ grid must not
+    // send the reader to the Vietnamese route.
+    const url = absolute(productUrl(product.slug, lang));
     // Free / 0đ products are a lead magnet, not a payment: their buy affordance
     // goes straight to the free download page. Paid products keep the canonical
     // /?buy=<id> purchase form. Both come from the same isFreeProduct flag the
@@ -2453,7 +2471,7 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
           : `<strong>${esc(isFreeProduct(product) ? freeLabel(lang) : money(product.price, product.currency))}</strong>`}
         ${multi
           ? `<a class="round-arrow" href="${esc(familyUrl)}" data-family-link="${esc(group.family)}" aria-label="Xem các bản của ${nameVi}">${ARROW_ICON}</a>`
-          : `<a class="round-arrow buy-btn" href="${esc(buyUrl)}" rel="nofollow" data-buy-id="${esc(product.id)}" data-i18n-attr="aria-label:products.buyAria" aria-label="Mua ${nameVi}">${ARROW_ICON}</a>`}
+          : `<a class="round-arrow" href="${esc(url)}" aria-label="Xem ${nameVi}">${ARROW_ICON}</a>`}
       </div>
     </div>
   </article>`;
@@ -3317,7 +3335,7 @@ const RP_ICON = {
   download: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M5 20h14"/></svg>',
   file: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>',
 };
-const renderReleasePreview = (product, lang, buyHref, buyLabel) => {
+const renderReleasePreview = (product, lang, buyHref, buyLabel, buyId = "") => {
   const t = PREVIEW_COPY[lang] || PREVIEW_COPY.en;
   const size = product.fileSize || product.file_size;
   const count = Number(product.fileCount || product.file_count || 0);
@@ -3326,6 +3344,13 @@ const renderReleasePreview = (product, lang, buyHref, buyLabel) => {
     || product.slug + '.zip');
   const members = Array.isArray(product.files) ? product.files.filter(Boolean) : [];
   const ext = (archive.split('.').pop() || 'zip').toUpperCase();
+  // The chip answers "how big and how many files" before expanding; the list
+  // itself scrolls after ~10 rows, so opening it never pushes the page away
+  // (owner 23/12: on a phone the reader should not have to scroll forever).
+  const chipParts = [];
+  if (size) chipParts.push(formatBytes(size));
+  if (members.length || count) chipParts.push(`${members.length || count} file`);
+  const chip = chipParts.length ? `<span class="rp-size">${esc(chipParts.join(' · '))}</span>` : '';
   const rows = members.map((member) => `<li>${RP_ICON.file}<span>${esc(member)}</span></li>`);
   if (!members.length) {
     if (count > 0) rows.push(`<li>${RP_ICON.file}<span>${esc(t.files)}: ${count}</span></li>`);
@@ -3337,9 +3362,9 @@ const renderReleasePreview = (product, lang, buyHref, buyLabel) => {
   // page's own - never a path around payment for a paid product.
   return `<details class="release-preview">
 <summary class="rp-head">
-<span class="rp-name">${RP_ICON.zip}<span class="rp-name-text" title="${esc(archive)}">${esc(archive)}</span>${size ? `<span class="rp-size">${esc(formatBytes(size))}</span>` : ''}</span>
+<span class="rp-name">${RP_ICON.zip}<span class="rp-name-text" title="${esc(archive)}">${esc(archive)}</span>${chip}</span>
 <span class="rp-toggle">${RP_ICON.caret}<span class="rp-toggle-expand">${esc(t.expand)}</span><span class="rp-toggle-collapse">${esc(t.collapse)}</span></span>
-<a class="rp-download" href="${esc(buyHref)}" rel="nofollow">${RP_ICON.download}<span>${esc(buyLabel)}</span></a>
+<a class="rp-download${buyId ? " buy-btn" : ""}" href="${esc(buyHref)}"${buyId ? ` data-buy-id="${esc(buyId)}"` : ""} rel="nofollow">${RP_ICON.download}<span>${esc(buyLabel)}</span></a>
 </summary>
 <ul class="rp-files">${rows.join("")}</ul>
 </details>`;
@@ -3426,7 +3451,7 @@ ${analyticsMeta()}${isFreeProduct(product) ? `${adsenseMeta()}${monetagMeta()}${
 ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, lang), merchantProductSchema(product, lang), techArticleSchema(product, lang), breadcrumbSchema(product, lang), faq] })}
 </head>
 <body class="product-page">
-<header class="site-header"><a class="brand" href="${homeUrl}">${brandWordmark()}</a>${headerNav("", copy, homePrefix)}<a class="header-cta" href="${esc(buyHref)}" rel="nofollow"><span>${esc(buyLabel)}</span> <span>↗</span></a></header>
+<header class="site-header"><a class="brand" href="${homeUrl}">${brandWordmark()}</a>${headerNav("", copy, homePrefix)}<a class="header-cta${isFreeProduct(product) ? "" : " buy-btn"}" href="${esc(buyHref)}"${isFreeProduct(product) ? "" : ` data-buy-id="${esc(product.id)}"`} rel="nofollow"><span>${esc(buyLabel)}</span> <span>↗</span></a></header>
 <main class="wrap">
 <nav class="crumbs" aria-label="${esc(copy.breadcrumbLabel)}"><a href="${homeUrl}">${esc(copy.home)}</a> <span>/</span> <a href="${homePrefix}/#products">${esc(copy.products)}</a> <span>/</span> <span aria-current="page">${esc(product.name)}</span></nav>
 <article class="product-detail">
@@ -3449,13 +3474,13 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 ${isFreeProduct(product) ? `<p class="buy-note">${esc(freeBuyNote(lang))}</p>` : `<p class="buy-note">${esc(copy.buyNote)}</p>`}
 <a class="button button-primary button-wide buy-btn" href="${esc(buyHref)}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(buyLabel)} <span>→</span></a>
 ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang))}</li></ul>` : `<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>`}
-${renderReleasePreview(product, lang, buyHref, buyLabel)}
+${renderReleasePreview(product, lang, buyHref, buyLabel, isFreeProduct(product) ? "" : product.id)}
 </div>
 </header>
-${renderProductGuideLink(product, lang, homePrefix)}
+${renderProductGuideLink(product, lang, homePrefix, familyMembers.map((m) => m.slug))}
 ${isFreeProduct(product) ? renderFreePromo(lang, homePrefix, product.slug) : ""}
 ${aiSummaryBlock(product, lang, copy)}
-${familyMembers.filter((m) => isSellable(m) && m.slug !== product.slug).length ? `<section class="detail-block"><h2>${lang === "vi" ? "Các bản phát hành" : "Editions"}</h2><ul class="feature-grid">${familyMembers.filter((m) => isSellable(m)).map((m) => { const shown = localize(m, lang); const href = isFreeProduct(m) ? freeProductHref(m.slug, lang) : `/?buy=${encodeURIComponent(m.id)}`; return `<li><a href="${esc(absolute(productUrl(m.slug, lang)))}">${esc(shown.name)}</a> · ${esc(isFreeProduct(m) ? freeLabel(lang) : displayPrice(m))} · <a href="${esc(href)}"${isFreeProduct(m) ? "" : ` class="buy-btn" data-buy-id="${esc(m.id)}"`} rel="nofollow">${esc(isFreeProduct(m) ? freeLabel(lang) : copy.buyNow)}</a>${m.slug === product.slug ? " (bản đang xem)" : ""}</li>`; }).join("")}</ul></section>` : ""}
+${familyMembers.filter((m) => isSellable(m) && m.slug !== product.slug).length ? `<section class="detail-block"><h2>${lang === "vi" ? "Các bản phát hành" : "Editions"}</h2><ul class="feature-grid">${familyMembers.filter((m) => isSellable(m)).map((m) => { const shown = localize(m, lang); const href = isFreeProduct(m) ? freeProductHref(m.slug, lang) : productUrl(m.slug, lang); return `<li><a href="${esc(href)}">${esc(shown.name)}</a> · ${esc(isFreeProduct(m) ? freeLabel(lang) : displayPrice(m))} · <a href="${esc(absolute(href))}">${esc(isFreeProduct(m) ? freeLabel(lang) : (lang === "vi" ? "Xem bản" : "View edition"))}</a>${m.slug === product.slug ? " (bản đang xem)" : ""}</li>`; }).join("")}</ul></section>` : ""}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}
 ${(product.fileSize || product.file_size) ? `<section class="detail-block"><h2>${esc(copy.fileSizeLabel)}</h2><p>${esc(formatBytes(product.fileSize || product.file_size))}</p></section>` : ""}
@@ -3475,10 +3500,19 @@ ${reviews.length ? `<section class="detail-block reviews"><h2>${esc(copy.reviews
 ${related && related.length ? `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${related.map((entry) => { const shown = localize(entry, lang); return `<a class="related-card" href="${esc(absolute(productUrl(entry.slug, lang)))}"><b>${esc(shown.name)}</b><span>v${esc(shown.version)} · ${esc(shown.platform || "Windows")}</span><span>${esc(displayPrice(entry))}</span></a>`; }).join("")}</div></section>` : `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${esc(copy.loading)}</div></section>`}
 </main>
 ${footerBar("", copy, homePrefix, lang)}
+<!-- Purchase modal: the same markup the homepage carries, so "Mua ngay"
+     opens the checkout form right here instead of navigating back to the
+     storefront home. app.js is loaded after window.load by
+     hydrate-storefront.js (same as the homepage). -->
+<div class="modal-backdrop" id="product-modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="${lang === "vi" ? "Chi tiết sản phẩm" : "Product details"}"><button class="modal-close" data-close aria-label="${lang === "vi" ? "Đóng cửa sổ" : "Close"}">×</button><div id="modal-content"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
 <!-- related-loader: client fallback only; the server renders real cards above -->
 <script src="${assetUrl('/format.js')}"></script>
 <script src="${assetUrl('/related.js')}" data-self="${esc(product.id)}" data-lang="${esc(lang)}" data-prefix="${esc(homePrefix)}"></script>
+<script defer src="/locale-registry.js"></script>
+<script defer src="${assetUrl('/order-client.js')}"></script>
 <script defer src="${assetUrl('/quality.js')}"></script>
+<script defer src="${assetUrl('/hydrate-storefront.js')}"></script>
 </body>
 </html>`);
 }

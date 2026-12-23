@@ -56,8 +56,13 @@ test('route ngôn ngữ dùng prefix và tiêu đề bản dịch có sẵn', ()
   assert.ok(guide.includes(post.titleDe), 'phải dùng titleDe có sẵn, không rơi về tiếng Việt/Anh');
 });
 
-test('SP không có bài hướng dẫn thì không render khối rỗng', () => {
-  assert.equal(guideOf(renderProductPage(product('san-pham-khong-co-bai'), 'vi', [], [])), undefined);
+// Owner 23/12: product page and blog must always link to each other. A product
+// with no dedicated guide links the blog index instead of rendering nothing.
+test('SP không có bài hướng dẫn riêng thì vẫn link tới danh sách bài viết', () => {
+  const guide = guideOf(renderProductPage(product('san-pham-khong-co-bai'), 'vi', [], []));
+  assert.ok(guide, 'phải có khối link tới blog');
+  assert.match(guide, /href="https:\/\/shop\.example\/blog\/"/);
+  assert.match(guide, /Xem tất cả bài hướng dẫn/);
 });
 
 test('token /free lấy đúng slug và giữ prefix ngôn ngữ', () => {

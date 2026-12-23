@@ -334,6 +334,9 @@ function emitSearchEvent(detail) {
 }
 
 function render() {
+  // app.js is also loaded on pages without the catalogue grid (product pages,
+  // for the in-place purchase form). Nothing to repaint there.
+  if (!grid || !count) return;
   const list = visibleProducts();
   const hasQuery = !!(searchTerm && String(searchTerm).trim());
   const hasFilter = activeFilter !== 'all';
@@ -379,25 +382,14 @@ function render() {
   if (narrowing) emitSearchEvent({ term: String(searchTerm || '').slice(0, 120), filter: activeFilter, results: list.length, lang: currentLang() });
   // Search suggestions while typing (reduces zero-result rate, shortens time-to-product).
   renderSuggestions(searchTerm);
-  // RULE: clicking a product opens the purchase form (docs/PURCHASE-LINK-RULES.md).
-  // Intercept in-card links so crawlable/no-JS hrefs never "jump away" for users.
+  // The homepage is display-only (owner 23/12): every card navigates to its
+  // product page - a family card to the edition list, a single product to its
+  // own page. The purchase form opens only on that page.
   grid.querySelectorAll('.product-card').forEach((c) => {
-    // A family card navigates to the edition list instead of opening a purchase
-    // form for one arbitrary edition.
-    if (c.dataset.family) {
-      c.onclick = (ev) => {
-        if (ev.target.closest('a')) return; // the arrow is a real link
-        const link = c.querySelector('a[href*="/product/"]');
-        if (link) window.location.href = link.getAttribute('href');
-      };
-      return;
-    }
-    c.onclick = () => openPurchaseForm(c.dataset.id);
-    c.querySelectorAll('a').forEach((a) => a.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      openPurchaseForm(c.dataset.id);
-    }));
+    c.onclick = (ev) => {
+      if (ev.target.closest('a')) return; // real links navigate
+      if (c.dataset.hub) window.location.assign(c.dataset.hub);
+    };
   });
 }
 
@@ -448,11 +440,11 @@ function card(p, group) {
   const points = familyCopy
     ? (familyCopy.points[currentLang()] || familyCopy.points.en || familyCopy.points.vi || []).slice(0, 2)
     : (lp.features || []).slice(0, 2);
-  // A family card is a hub, never a purchase: it goes straight to the page that
-  // lists every edition (owner 23/12: no purchase form flashing first). That
-  // page is where a free edition opens /free and a paid one opens checkout.
-  const hubHref = multi ? `/product/${encodeURIComponent(lp.slug)}` : '';
-  return `<article class="product-card" data-id="${esc(lp.id)}"${multi ? ` data-family="${esc(group.family)}" data-hub="${esc(hubHref)}"` : ''}>
+  // The homepage is display-only (owner 23/12): every card goes to a product
+  // page - a family card to the page listing its editions, a single product to
+  // its own page. The purchase form opens only there, never on the grid.
+  const hubHref = `/product/${encodeURIComponent(lp.slug)}`;
+  return `<article class="product-card" data-id="${esc(lp.id)}"${multi ? ` data-family="${esc(group.family)}"` : ''} data-hub="${esc(hubHref)}">
     <div class="product-art art-${art}">
       <span class="product-badge">${esc(lp.badge || T('products.new'))}</span>
       <div class="product-logo">${initials(lp.name)}</div>
@@ -461,14 +453,12 @@ function card(p, group) {
     </div>
     <div class="product-info">
       <div class="product-meta"><span>${esc(lp.platform)} · v${esc(lp.version)}</span><span>${esc(lp.category)}</span></div>
-      <h3>${multi ? `<a class="product-page-link" href="${esc(hubHref)}">${esc(title)}</a>` : esc(title)}</h3>
+      <h3><a class="product-page-link" href="${esc(hubHref)}">${esc(title)}</a></h3>
       <p>${esc(pitch)}</p>
       <ul>${points.map((f) => `<li>✓ ${esc(f)}</li>`).join('')}</ul>
       <div class="product-buy">
         <strong>${multi ? esc(familyCta) : priceFor(lp)}</strong>
-        ${multi
-          ? `<a class="round-arrow" href="${esc(hubHref)}" aria-label="${esc(T('products.viewEditions'))} ${esc(title)}">${ARROW_ICON}</a>`
-          : `<button class="round-arrow" aria-label="${esc(T('products.buyAria'))} ${esc(lp.name)}">${ARROW_ICON}</button>`}
+        <a class="round-arrow" href="${esc(hubHref)}" aria-label="${esc(multi ? `${T('products.viewEditions')} ${title}` : `Xem ${lp.name}`)}">${ARROW_ICON}</a>
       </div>
     </div>
   </article>`;
@@ -548,11 +538,10 @@ document.querySelector('.modal-close')?.addEventListener('click', (e) => {
  if (grid) grid.addEventListener('click', (e) => {
    const card = e.target.closest('.product-card[data-id]');
    if (!card) return;
+   if (e.target.closest('a[href]')) return; // real links navigate
+   // Display-only homepage: the card leads to its product page (owner 23/12).
    e.preventDefault();
-   // A family card is a hub, not a purchase: go straight to the page that
-   // lists every edition (owner 23/12 - the checkout form used to flash first).
-   if (card.dataset.hub) { window.location.assign(card.dataset.hub); return; }
-   openPurchaseForm(card.dataset.id);
+   if (card.dataset.hub) window.location.assign(card.dataset.hub);
  });
 
  // Delegated: buy buttons on product page and other server-rendered pages.

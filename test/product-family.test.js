@@ -37,7 +37,10 @@ test('lưới trang chủ chỉ một thẻ cho mỗi họ, thẻ họ là đi�
   assert.match(familyCard, /class="round-arrow"[^>]*><svg/);
   assert.doesNotMatch(familyCard, /↗/);
   const soloCard = html.split('</article>').find((c) => c.includes('data-id="solo"'));
-  assert.match(soloCard, /data-buy-id/, 'sản phẩm lẻ vẫn mua trực tiếp');
+  // Owner 23/12: the homepage is display-only, so even a single product card
+  // links its product page instead of opening checkout.
+  assert.doesNotMatch(soloCard, /data-buy-id/);
+  assert.match(soloCard, /class="round-arrow" href="[^"]*\/product\/solo"/);
 });
 
 test('họ không có bản miễn phí vẫn hiện giá từ thấp nhất và tiêu đề dự phòng', () => {
@@ -51,12 +54,16 @@ test('họ không có bản miễn phí vẫn hiện giá từ thấp nhất và
   assert.match(card, /Fam A/);
 });
 
+// Owner 23/12: from the edition list, a free edition opens the free download
+// page and a paid edition opens its own product page (where Mua ngay shows the
+// form in place) - never checkout straight from the list.
 test('trang sản phẩm liệt kê mọi bản trong họ', () => {
   const flagship = p('gtest-3m', 129000);
   const html = renderProductPage(flagship, 'vi', [], [], [p('gtest-trial', 0), p('gtest-1m', 49000), flagship]);
   assert.match(html, /Các bản phát hành/);
   assert.match(html, /free\?product=gtest-trial/, 'bản miễn phí dẫn về trang tải free');
-  assert.match(html, /\?buy=gtest-1m/, 'bản trả phí dẫn về form mua');
+  assert.match(html, /href="[^"]*\/product\/gtest-1m"/, 'bản trả phí dẫn về trang sản phẩm của bản đó');
+  assert.doesNotMatch(html, /\?buy=gtest-1m/, 'danh sách bản không mở thẳng form mua');
   assert.match(html, /\(bản đang xem\)/);
 });
 
