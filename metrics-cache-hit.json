@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-22T09:44:36.790Z",
+  "generatedAt": "2026-12-23T09:26:20.053Z",
   "origin": "https://sonvudev.com",
   "samples": 3,
-  "hitRate": 0.917,
-  "hits": 11,
+  "hitRate": 0.667,
+  "hits": 8,
   "total": 12,
   "errors": 0,
   "steadyStateHitRate": 1,
@@ -16,24 +16,24 @@
       "path": "/",
       "readings": [
         {
-          "cache": "HIT",
-          "age": "1499",
+          "cache": "MISS",
+          "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de3059fb1c27d0-IAD",
+          "ray": "a6e652df1b077309-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "1499",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de305a6d0a27d0-IAD",
+          "ray": "a6e652e3ea7d7309-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "1499",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de305aae1227d0-IAD",
+          "ray": "a6e652e42b917309-SEA",
           "status": 200
         }
       ]
@@ -42,24 +42,24 @@
       "path": "/en/",
       "readings": [
         {
-          "cache": "HIT",
-          "age": "1496",
+          "cache": "MISS",
+          "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de305aef3f27d0-IAD",
+          "ray": "a6e652e46ca27309-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "1496",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de305b48ef27d0-IAD",
+          "ray": "a6e652e8cc097309-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "1496",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de305b8a0d27d0-IAD",
+          "ray": "a6e652e8fc9d7309-SEA",
           "status": 200
         }
       ]
@@ -71,21 +71,21 @@
           "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6de305baab327d0-IAD",
+          "ray": "a6e652e94d8a7309-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6de305cfffa27d0-IAD",
+          "ray": "a6e652ee6f147309-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6de305d390e27d0-IAD",
+          "ray": "a6e652eeaff47309-SEA",
           "status": 200
         }
       ]
@@ -94,24 +94,24 @@
       "path": "/product/pc-cleanup",
       "readings": [
         {
-          "cache": "HIT",
-          "age": "1469",
+          "cache": "MISS",
+          "age": null,
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de305d79f927d0-IAD",
+          "ray": "a6e652eed8967309-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "1469",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de305d9a9b27d0-IAD",
+          "ray": "a6e652f70cf37309-SEA",
           "status": 200
         },
         {
           "cache": "HIT",
-          "age": "1469",
+          "age": "0",
           "cacheControl": "public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000",
-          "ray": "a6de305dbb1e27d0-IAD",
+          "ray": "a6e652f73dac7309-SEA",
           "status": 200
         }
       ]
