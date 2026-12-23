@@ -26,11 +26,29 @@ test('lưới trang chủ chỉ một thẻ cho mỗi họ, thẻ họ là đi�
   assert.equal((html.match(/class="product-card"/g) || []).length, 2);
   const familyCard = html.split('</article>').find((c) => c.includes('data-family="gtest"'));
   assert.ok(familyCard, 'thẻ họ phải có data-family');
-  assert.match(familyCard, /3 bản · từ/);
+  // Owner 23/12: the family card names the family's function, never one edition,
+  // and it advertises the free trial instead of an edition count.
+  assert.match(familyCard, /GTest: /);
+  assert.match(familyCard, /Dùng thử miễn phí/);
+  assert.doesNotMatch(familyCard, /bản · từ/);
   assert.match(familyCard, /href="[^"]*\/product\/gtest-1m"/);
   assert.doesNotMatch(familyCard, /data-buy-id/, 'thẻ họ không mở form mua của một bản tuỳ ý');
+  // The arrow is a drawn icon: the "↗" glyph rendered lopsided in the circle.
+  assert.match(familyCard, /class="round-arrow"[^>]*><svg/);
+  assert.doesNotMatch(familyCard, /↗/);
   const soloCard = html.split('</article>').find((c) => c.includes('data-id="solo"'));
   assert.match(soloCard, /data-buy-id/, 'sản phẩm lẻ vẫn mua trực tiếp');
+});
+
+test('họ không có bản miễn phí vẫn hiện giá từ thấp nhất và tiêu đề dự phòng', () => {
+  const html = renderIndexGrid([
+    { ...p('fam-a', 99000), name: 'Fam A', itemGroupId: 'khong-co-copy' },
+    { ...p('fam-b', 199000), name: 'Fam A Pro', itemGroupId: 'khong-co-copy' },
+  ]);
+  const card = html.split('</article>').find((c) => c.includes('data-family="khong-co-copy"'));
+  assert.match(card, /Từ 99\.000/);
+  assert.doesNotMatch(card, /Dùng thử miễn phí/);
+  assert.match(card, /Fam A/);
 });
 
 test('trang sản phẩm liệt kê mọi bản trong họ', () => {

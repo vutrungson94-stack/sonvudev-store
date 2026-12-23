@@ -1,0 +1,29 @@
+{
+  "freeCta": { "vi": "Dùng thử miễn phí", "en": "Try it free" },
+  "families": {
+    "gtest": {
+      "title": { "vi": "GTest: chạy test đa ngôn ngữ, gate chất lượng", "en": "GTest: multi-language test runs, quality gates" },
+      "pitch": { "vi": "Một cửa sổ cho mọi project: chạy test, gate chất lượng và báo cáo đọc được ngay.", "en": "One window for every project: run tests, quality gates and readable reports." },
+      "points": {
+        "vi": ["Chạy test dotnet, node, python, go, rust, java, powershell", "Báo cáo HTML/SARIF, lịch sử, so sánh 2 lần chạy"],
+        "en": ["Runs dotnet, node, python, go, rust, java, powershell", "HTML/SARIF reports, history, compare two runs"]
+      }
+    },
+    "pc-cleanup": {
+      "title": { "vi": "PC-Cleanup: dọn rác, lấy lại dung lượng ổ đĩa", "en": "PC-Cleanup: clean junk, reclaim disk space" },
+      "pitch": { "vi": "Dọn file tạm, cache trình duyệt và rác hệ thống an toàn mặc định.", "en": "Clears temp files, browser caches and system junk, safe by default." },
+      "points": {
+        "vi": ["Có bản miễn phí dùng ngay", "Bản Pro dọn sâu: cache npm/NuGet, component store"],
+        "en": ["Free edition to start now", "Pro goes deeper: npm/NuGet cache, component store"]
+      }
+    },
+    "ramcleaner": {
+      "title": { "vi": "RAMCleaner: giải phóng RAM, máy nhẹ lại", "en": "RAMCleaner: free up RAM, feel light again" },
+      "pitch": { "vi": "Dọn Standby/Modified, nén bộ nhớ trên Windows, Linux và macOS.", "en": "Clears Standby/Modified, compresses memory on Windows, Linux and macOS." },
+      "points": {
+        "vi": ["Chạy nhẹ, không cần cấu hình", "Chọn mức dọn nhanh hay sâu"],
+        "en": ["Light, no setup needed", "Pick a quick or deep clean"]
+      }
+    }
+  }
+}

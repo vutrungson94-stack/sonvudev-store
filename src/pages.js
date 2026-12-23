@@ -2339,6 +2339,25 @@ export function groupProductsByFamily(products) {
   });
 }
 
+// Family-level marketing copy (title, pitch, two points) lives in ONE shipped
+// JSON that both renderers read: this server renderer and public/app.js (which
+// fetches the same file). A family card is not an edition card, so it must not
+// present one edition's name ("GTest Cá nhân - 1 tháng") as the family's.
+const familyCopyCache = { value: null };
+export const loadFamilyCopy = () => {
+  if (familyCopyCache.value) return familyCopyCache.value;
+  try {
+    familyCopyCache.value = JSON.parse(readFileSync(path.join(PUBLIC_DIR, "family-copy.json"), "utf8"));
+  } catch {
+    familyCopyCache.value = { families: {} };
+  }
+  return familyCopyCache.value;
+};
+const familyText = (entry, lang) => (entry ? String(entry[lang] || entry.en || entry.vi || "") : "");
+// The arrow is a drawn icon, not the "↗" text glyph: glyph metrics differ per
+// font and rendered it lopsided inside the circle (owner report 23/12).
+const ARROW_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>';
+
 /**
  * The homepage product grid, rendered in Vietnamese with data attributes
  * for client-side translation. Categories and badges include both VI and EN
@@ -2365,11 +2384,14 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
       ? freeProductHref(product.slug, lang)
       : `/?buy=${encodeURIComponent(product.id)}`;
     // A family card is navigation, not a purchase: one edition cannot be bought
-    // on behalf of the others, so the arrow opens the edition list instead.
+    // on behalf of the others. With a free edition the arrow downloads it (owner
+    // 23/12: "muốn tải ngay"); without one it opens the edition list.
     const familyUrl = multi ? productUrl(product.slug, lang) : "";
-    const familyPriceVi = multi ? `${group.members.length} bản · từ ${money(group.minPaid, product.currency || "VND")}${group.hasFree ? " · có bản miễn phí" : ""}` : "";
-    const familyPriceEn = multi ? `${group.members.length} edition(s) · from ${money(group.minPaid, product.currency || "VND")}${group.hasFree ? " · free edition available" : ""}` : "";
-    const familyPriceShown = lang === "vi" ? familyPriceVi : familyPriceEn;
+    const copyRoot = loadFamilyCopy();
+    const familyCopy = multi ? (copyRoot.families || {})[group.family] || null : null;
+    const familyCtaVi = group.hasFree ? familyText(copyRoot.freeCta, "vi") : `Từ ${money(group.minPaid, product.currency || "VND")}`;
+    const familyCtaEn = group.hasFree ? familyText(copyRoot.freeCta, "en") : `From ${money(group.minPaid, product.currency || "VND")}`;
+    const familyPriceShown = lang === "vi" ? familyCtaVi : familyCtaEn;
     const badgeRaw = String(product.badge || "").trim();
     const badgeFilled = fillCopy(badgeRaw);
     const badgeVi = badgeFilled || "Mới";
@@ -2381,15 +2403,37 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
     const nameEn = product.nameEn ? esc(fillCopy(product.nameEn)) : nameVi;
     const descVi = esc(fillCopy(product.shortDescription || product.short_description || product.description || ""));
     const descEn = product.shortDescriptionEn ? esc(fillCopy(product.shortDescriptionEn)) : descVi;
-    
+
     const featuresVi = (product.features || []).slice(0, 2).map((item) => esc(fillCopy(item)));
     const featuresEn = (product.featuresEn && product.featuresEn.length)
       ? (product.featuresEn || []).slice(0, 2).map((item) => esc(fillCopy(item)))
       : featuresVi;
-    
+
     const featureShown = (shown.features || []).slice(0, 2).map((f) => esc(fillCopy(f)));
     const features = featuresVi.map((item, index) =>
       `<li data-vi="✓ ${item}" data-en="✓ ${(featuresEn[index] || item)}">✓ ${(featureShown[index] || (lang === "vi" ? item : (featuresEn[index] || item)))}</li>`).join("");
+
+    // Family copy is vi/en only; other locales read the English line (the
+    // catalogue itself is translated per locale, but family marketing is not).
+    const familyTitleVi = familyCopy ? familyText(familyCopy.title, "vi") : "";
+    const familyTitleEn = familyCopy ? familyText(familyCopy.title, "en") : "";
+    const familyPitchVi = familyCopy ? familyText(familyCopy.pitch, "vi") : "";
+    const familyPitchEn = familyCopy ? familyText(familyCopy.pitch, "en") : "";
+    const familyPointsVi = familyCopy ? (familyCopy.points?.vi || []).slice(0, 2) : [];
+    const familyPointsEn = familyCopy ? (familyCopy.points?.en || familyPointsVi).slice(0, 2) : [];
+    const cardTitleAttrVi = familyCopy ? esc(familyTitleVi) : nameVi;
+    const cardTitleAttrEn = familyCopy ? esc(familyTitleEn) : nameEn;
+    const cardTitleText = familyCopy ? (lang === "vi" ? familyTitleVi : familyTitleEn) : (lang === "vi" ? fillCopy(product.name) : fillCopy(shown.name));
+    const cardPitchAttrVi = familyCopy ? esc(familyPitchVi) : descVi;
+    const cardPitchAttrEn = familyCopy ? esc(familyPitchEn) : descEn;
+    const cardPitchText = familyCopy ? (lang === "vi" ? familyPitchVi : familyPitchEn)
+      : (lang === "vi" ? fillCopy(product.shortDescription || product.description || "") : shown.shortDescription);
+    const cardPoints = familyCopy
+      ? familyPointsVi.map((item, index) => {
+          const en = familyPointsEn[index] || item;
+          return `<li data-vi="✓ ${esc(item)}" data-en="✓ ${esc(en)}">✓ ${esc(lang === "vi" ? item : en)}</li>`;
+        }).join("")
+      : features;
     const badgeShown = lang === "vi" ? badgeVi : (labels.badge[badgeVi] || badgeEn);
     return `<article class="product-card" data-id="${esc(product.id)}"${multi ? ` data-family="${esc(group.family)}"` : ""}>
     <div class="product-art art-${art}">
@@ -2400,16 +2444,16 @@ export function renderIndexGrid(products, lang = DEFAULT_LOCALE) {
     </div>
     <div class="product-info">
       <div class="product-meta"><span>${esc(product.platform || "Windows")} · v${esc(product.version || "1.0")}</span><span data-vi="${esc(categoryVi)}" data-en="${esc(categoryEn)}">${esc(lang === "vi" ? categoryVi : (labels.category[categoryVi] || categoryEn))}</span></div>
-      <h3><a class="product-page-link" href="${esc(url)}" data-vi="${nameVi}" data-en="${nameEn}">${esc(lang === "vi" ? fillCopy(product.name) : fillCopy(shown.name))}</a></h3>
-      <p data-vi="${descVi}" data-en="${descEn}">${esc(lang === "vi" ? fillCopy(product.shortDescription || product.description || "") : shown.shortDescription)}</p>
-      <ul>${features}</ul>
+      <h3><a class="product-page-link" href="${esc(url)}" data-vi="${cardTitleAttrVi}" data-en="${cardTitleAttrEn}">${esc(cardTitleText)}</a></h3>
+      <p data-vi="${cardPitchAttrVi}" data-en="${cardPitchAttrEn}">${esc(cardPitchText)}</p>
+      <ul>${cardPoints}</ul>
       <div class="product-buy">
         ${multi
-          ? `<strong data-vi="${esc(familyPriceVi)}" data-en="${esc(familyPriceEn)}">${esc(familyPriceShown)}</strong>`
+          ? `<strong data-vi="${esc(familyCtaVi)}" data-en="${esc(familyCtaEn)}">${esc(familyPriceShown)}</strong>`
           : `<strong>${esc(isFreeProduct(product) ? freeLabel(lang) : money(product.price, product.currency))}</strong>`}
         ${multi
-          ? `<a class="round-arrow" href="${esc(familyUrl)}" data-family-link="${esc(group.family)}" aria-label="Xem các bản của ${nameVi}">↗</a>`
-          : `<a class="round-arrow buy-btn" href="${esc(buyUrl)}" rel="nofollow" data-buy-id="${esc(product.id)}" data-i18n-attr="aria-label:products.buyAria" aria-label="Mua ${nameVi}">↗</a>`}
+          ? `<a class="round-arrow" href="${esc(familyUrl)}" data-family-link="${esc(group.family)}" aria-label="Xem các bản của ${nameVi}">${ARROW_ICON}</a>`
+          : `<a class="round-arrow buy-btn" href="${esc(buyUrl)}" rel="nofollow" data-buy-id="${esc(product.id)}" data-i18n-attr="aria-label:products.buyAria" aria-label="Mua ${nameVi}">${ARROW_ICON}</a>`}
       </div>
     </div>
   </article>`;
@@ -3411,7 +3455,7 @@ ${renderReleasePreview(product, lang, buyHref, buyLabel)}
 ${renderProductGuideLink(product, lang, homePrefix)}
 ${isFreeProduct(product) ? renderFreePromo(lang, homePrefix, product.slug) : ""}
 ${aiSummaryBlock(product, lang, copy)}
-${familyMembers.filter((m) => isSellable(m) && m.slug !== product.slug).length ? `<section class="detail-block"><h2>${lang === "vi" ? "Các bản phát hành" : "Editions"}</h2><ul class="feature-grid">${familyMembers.filter((m) => isSellable(m)).map((m) => { const shown = localize(m, lang); const href = isFreeProduct(m) ? freeProductHref(m.slug, lang) : `/?buy=${encodeURIComponent(m.id)}`; return `<li><a href="${esc(absolute(productUrl(m.slug, lang)))}">${esc(shown.name)}</a> · ${esc(isFreeProduct(m) ? freeLabel(lang) : displayPrice(m))} · <a href="${esc(href)}" rel="nofollow">${esc(isFreeProduct(m) ? freeLabel(lang) : copy.buyNow)}</a>${m.slug === product.slug ? " (bản đang xem)" : ""}</li>`; }).join("")}</ul></section>` : ""}
+${familyMembers.filter((m) => isSellable(m) && m.slug !== product.slug).length ? `<section class="detail-block"><h2>${lang === "vi" ? "Các bản phát hành" : "Editions"}</h2><ul class="feature-grid">${familyMembers.filter((m) => isSellable(m)).map((m) => { const shown = localize(m, lang); const href = isFreeProduct(m) ? freeProductHref(m.slug, lang) : `/?buy=${encodeURIComponent(m.id)}`; return `<li><a href="${esc(absolute(productUrl(m.slug, lang)))}">${esc(shown.name)}</a> · ${esc(isFreeProduct(m) ? freeLabel(lang) : displayPrice(m))} · <a href="${esc(href)}"${isFreeProduct(m) ? "" : ` class="buy-btn" data-buy-id="${esc(m.id)}"`} rel="nofollow">${esc(isFreeProduct(m) ? freeLabel(lang) : copy.buyNow)}</a>${m.slug === product.slug ? " (bản đang xem)" : ""}</li>`; }).join("")}</ul></section>` : ""}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}
 ${(product.fileSize || product.file_size) ? `<section class="detail-block"><h2>${esc(copy.fileSizeLabel)}</h2><p>${esc(formatBytes(product.fileSize || product.file_size))}</p></section>` : ""}

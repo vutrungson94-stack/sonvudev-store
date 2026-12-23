@@ -123,7 +123,8 @@ nav a:hover{color:var(--green)}
 .product-info ul{list-style:none;padding:10px 0 12px;margin:0;border-bottom:1px solid var(--line);color:#60736b;font-size:10px;line-height:2}
 .product-buy{display:flex;justify-content:space-between;align-items:center;padding-top:17px}
 .product-buy strong{font:600 19px 'Space Grotesk','Space Grotesk Fallback'}
-.round-arrow{width:32px;height:32px;border:1px solid #d8e5de;background:#fff;color:var(--green);border-radius:50%;cursor:pointer;font-size:16px}
+.round-arrow{width:32px;height:32px;border:1px solid #d8e5de;background:#fff;color:var(--green);border-radius:50%;cursor:pointer;display:inline-grid;place-items:center;padding:0;line-height:0}
+.round-arrow svg{display:block}
 .product-card:hover .round-arrow{background:var(--dark);color:var(--mint)}
 .loading-card{height:390px;border-radius:12px;background:linear-gradient(100deg,#edf2ef 30%,#f8faf9 50%,#edf2ef 70%);background-size:200% 100%;animation:loading 1.2s infinite}
 .loading-card span{display:none}

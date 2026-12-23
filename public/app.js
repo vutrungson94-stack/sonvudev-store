@@ -153,9 +153,20 @@ function __svdPrefetch(href) {
 document.addEventListener('pointerover', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a) __svdPrefetch(a.getAttribute('href')); });
 document.addEventListener('focusin', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a) __svdPrefetch(a.getAttribute('href')); });
 
+// Family marketing copy (title/pitch/points) is ONE shipped JSON read by both
+// this client renderer and the server renderer (src/pages.js). A failed fetch
+// only costs the nicer copy: the card falls back to the representative product.
+let FAMILY_COPY = null;
+async function loadFamilyCopy() {
+  try {
+    const res = await fetch('/family-copy.json');
+    if (res.ok) FAMILY_COPY = await res.json();
+  } catch (_) { /* keep the fallback */ }
+}
+
 async function loadProducts() {
   try {
-    const res = await fetch('/api/products');
+    const [res] = await Promise.all([fetch('/api/products'), loadFamilyCopy()]);
     const data = await res.json();
     if (!res.ok) throw Error(I18N.apiError(data, 'products.loadError'));
     products = data.products || [];
@@ -414,17 +425,34 @@ function priceFor(p) {
   return money(p.price, p.currency);
 }
 
+// Drawn arrow: the "↗" glyph renders lopsided inside the circle (owner report).
+const ARROW_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>';
+const pickText = (entry) => {
+  if (!entry) return '';
+  return entry[currentLang()] || entry.en || entry.vi || '';
+};
+
 function card(p, group) {
   const lp = localized(p);
   const art = esc(lp.category.toLowerCase().replace(/\s+/g, '-'));
   // A family card is navigation, not a purchase: one edition cannot be bought
-  // on behalf of the others, so the arrow opens the edition list (the cheapest
-  // paid edition's page, which lists every edition).
+  // on behalf of the others. With a free edition the arrow downloads it (owner
+  // 23/12: "muốn tải ngay"); without one it opens the edition list.
   const multi = group && group.members.length > 1;
-  const familyPrice = multi
-    ? `${group.members.length} ${T('products.editions')} · ${T('products.from')} ${money(group.minPaid, p.currency || 'VND')}${group.hasFree ? ` · ${T('products.freeEdition')}` : ''}`
+  const familyCopy = multi && FAMILY_COPY ? (FAMILY_COPY.families || {})[group.family] || null : null;
+  const familyCta = multi
+    ? (group.hasFree ? pickText(FAMILY_COPY && FAMILY_COPY.freeCta) : `${T('products.from')} ${money(group.minPaid, p.currency || 'VND')}`)
     : '';
-  return `<article class="product-card" data-id="${esc(lp.id)}"${multi ? ` data-family="${esc(group.family)}"` : ''}>
+  const title = familyCopy ? pickText(familyCopy.title) : lp.name;
+  const pitch = familyCopy ? pickText(familyCopy.pitch) : (lp.shortDescription || lp.description || '');
+  const points = familyCopy
+    ? (familyCopy.points[currentLang()] || familyCopy.points.en || familyCopy.points.vi || []).slice(0, 2)
+    : (lp.features || []).slice(0, 2);
+  // A family card is a hub, never a purchase: it goes straight to the page that
+  // lists every edition (owner 23/12: no purchase form flashing first). That
+  // page is where a free edition opens /free and a paid one opens checkout.
+  const hubHref = multi ? `/product/${encodeURIComponent(lp.slug)}` : '';
+  return `<article class="product-card" data-id="${esc(lp.id)}"${multi ? ` data-family="${esc(group.family)}" data-hub="${esc(hubHref)}"` : ''}>
     <div class="product-art art-${art}">
       <span class="product-badge">${esc(lp.badge || T('products.new'))}</span>
       <div class="product-logo">${initials(lp.name)}</div>
@@ -433,14 +461,14 @@ function card(p, group) {
     </div>
     <div class="product-info">
       <div class="product-meta"><span>${esc(lp.platform)} · v${esc(lp.version)}</span><span>${esc(lp.category)}</span></div>
-      <h3>${esc(lp.name)}</h3>
-      <p>${esc(lp.shortDescription || lp.description || '')}</p>
-      <ul>${(lp.features || []).slice(0, 2).map((f) => `<li>✓ ${esc(f)}</li>`).join('')}</ul>
+      <h3>${multi ? `<a class="product-page-link" href="${esc(hubHref)}">${esc(title)}</a>` : esc(title)}</h3>
+      <p>${esc(pitch)}</p>
+      <ul>${points.map((f) => `<li>✓ ${esc(f)}</li>`).join('')}</ul>
       <div class="product-buy">
-        <strong>${multi ? esc(familyPrice) : priceFor(lp)}</strong>
+        <strong>${multi ? esc(familyCta) : priceFor(lp)}</strong>
         ${multi
-          ? `<a class="round-arrow" href="/product/${encodeURIComponent(lp.slug)}" aria-label="${esc(T('products.viewEditions'))} ${esc(lp.name)}">↗</a>`
-          : `<button class="round-arrow" aria-label="${esc(T('products.buyAria'))} ${esc(lp.name)}">↗</button>`}
+          ? `<a class="round-arrow" href="${esc(hubHref)}" aria-label="${esc(T('products.viewEditions'))} ${esc(title)}">${ARROW_ICON}</a>`
+          : `<button class="round-arrow" aria-label="${esc(T('products.buyAria'))} ${esc(lp.name)}">${ARROW_ICON}</button>`}
       </div>
     </div>
   </article>`;
@@ -521,6 +549,9 @@ document.querySelector('.modal-close')?.addEventListener('click', (e) => {
    const card = e.target.closest('.product-card[data-id]');
    if (!card) return;
    e.preventDefault();
+   // A family card is a hub, not a purchase: go straight to the page that
+   // lists every edition (owner 23/12 - the checkout form used to flash first).
+   if (card.dataset.hub) { window.location.assign(card.dataset.hub); return; }
    openPurchaseForm(card.dataset.id);
  });
 
