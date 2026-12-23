@@ -99,6 +99,8 @@ test('kích hoạt bản cá nhân trả license ký gắn đúng máy và đún
   assert.equal(verified.payload.orderId ? verified.payload.orderId.length > 0 : true, true);
   assert.equal(verified.payload.machine, machine);
   assert.equal(verified.payload.scope, 'single');
+  assert.equal(verified.payload.features, 'core');
+  assert.equal(data.features, 'core');
   assert.equal(verified.payload.expiresUtc, addMonths(paidAtSingle, 1));
   assert.equal(data.expiresUtc, verified.payload.expiresUtc);
 });
@@ -114,6 +116,7 @@ test('bản công ty kích hoạt được trên máy bất kỳ, không gắn m
   const verified = verifyLicense((await res.json()).license, publicPem);
   assert.equal(verified.valid, true);
   assert.equal(verified.payload.scope, 'company');
+  assert.equal(verified.payload.features, 'full');
   assert.equal(verified.payload.machine, '');
 });
 

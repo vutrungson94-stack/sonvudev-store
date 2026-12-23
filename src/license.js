@@ -52,16 +52,38 @@ export function addMonths(iso, months) {
 }
 
 /**
- * Company licenses are not bound to one machine: a company installs the same
- * key across its LAN. Anything else is a single-machine license.
+ * Scope axis (2D licence matrix, owner decision 2026-12-23): "company" is NOT
+ * bound to one machine (many machines in an organisation, no LAN/Admin check);
+ * "single" is bound to one machine and travels with that machine anywhere.
  */
 export const scopeFor = (line) =>
-  /company|c[oô]ng ty|doanh nghi[eệ]p|enterprise/i.test(`${line?.slug || ""} ${line?.name || ""}`) ? "company" : "single";
+  /company|c[oô]ng ty|doanh nghi[eệ]p|enterprise|business|nhieu may/i.test(`${line?.slug || ""} ${line?.name || ""}`)
+    ? "company" : "single";
+
+/**
+ * Feature axis, independent of scope: "core" unlocks the basic feature set,
+ * "full" unlocks every feature. Defaults follow the 2D matrix so a company can
+ * buy Core on many machines and an individual can buy Full on one machine.
+ * Legacy orders without an explicit feature field keep their prior meaning
+ * (Personal -> core, Company -> full).
+ */
+export const FEATURES = { core: "core", full: "full" };
+export function featuresFor(line) {
+  const explicit = String(line?.features || line?.licenseFeatures || "").toLowerCase();
+  if (FEATURES[explicit]) return explicit;
+  const slug = String(line?.slug || "").toLowerCase();
+  const name = String(line?.name || "").toLowerCase();
+  if (/personal-full|ca nhan full|full.*1 may|1 may.*full/.test(`${slug} ${name}`)) return "full";
+  if (/business-core|doanh nghiep co ban|core.*nhieu may/.test(`${slug} ${name}`)) return "core";
+  return scopeFor(line) === "company" ? "full" : "core";
+}
 
 /** The exact bytes that get signed. Field order is fixed, so it is reproducible. */
-export function licensePayload({ orderId, customer = "", email = "", plan, issuedUtc, scope = "single", machine = "" }) {
+export function licensePayload({ orderId, customer = "", email = "", plan, issuedUtc, scope = "single", features = "", machine = "" }) {
   if (!orderId) throw new Error("orderId is required to mint a license");
   if (!PLANS[plan]) throw new Error(`unknown plan '${plan}'`);
+  const featureSet = FEATURES[features] ? features : (scope === "company" ? "full" : "core");
+  if (!FEATURES[featureSet]) throw new Error(`unknown features '${features}'`);
   return JSON.stringify({
     product: PRODUCT,
     edition: plan,
@@ -70,6 +92,7 @@ export function licensePayload({ orderId, customer = "", email = "", plan, issue
     orderId: String(orderId),
     plan,
     scope,
+    features: featureSet,
     machine: String(machine || ""),
     issuedUtc,
     expiresUtc: addMonths(issuedUtc, PLANS[plan].months),
@@ -151,6 +174,7 @@ export function licenseForOrder(order, { machine = "", privateKeyPem } = {}) {
   if (!line) return null;
   const plan = planFor(line);
   const scope = scopeFor(line);
+  const features = featuresFor(line);
   const issuedUtc = order.paidAt || order.createdAt || new Date().toISOString();
   const payloadJson = licensePayload({
     orderId: order.id,
@@ -159,8 +183,9 @@ export function licenseForOrder(order, { machine = "", privateKeyPem } = {}) {
     plan,
     issuedUtc,
     scope,
+    features,
     machine: scope === "single" ? String(machine || "") : "",
   });
   const payload = JSON.parse(payloadJson);
-  return { licenseId: order.id, plan, scope, customer: payload.customer, expiresUtc: payload.expiresUtc, key: mintLicense(payloadJson, privateKeyPem) };
+  return { licenseId: order.id, plan, scope, features, customer: payload.customer, expiresUtc: payload.expiresUtc, key: mintLicense(payloadJson, privateKeyPem) };
 }

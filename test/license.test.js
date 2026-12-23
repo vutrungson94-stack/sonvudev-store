@@ -5,7 +5,7 @@ import './helpers/env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { addMonths, gtestItem, isGTestItem, licenseForOrder, licensePayload, mintLicense, planFor, scopeFor, verifyLicense } from '../src/license.js';
+import { addMonths, featuresFor, gtestItem, isGTestItem, licenseForOrder, licensePayload, mintLicense, planFor, scopeFor, verifyLicense } from '../src/license.js';
 
 const newKey = () => crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
 const pem = (key, kind) => kind === 'private' ? key.privateKey.export({ type: 'pkcs8', format: 'pem' }) : key.publicKey.export({ type: 'spki', format: 'pem' });
@@ -43,6 +43,30 @@ test('scope: company plans are not machine-bound, everything else is single', ()
   assert.equal(scopeFor({ slug: 'gtest-enterprise' }), 'company');
   assert.equal(scopeFor({ name: 'GTest tháng' }), 'single');
   assert.equal(scopeFor(null), 'single');
+});
+
+test('2D license matrix: scope and features are independent axes', () => {
+  const key = newKey();
+  const publicKeyPem = pem(key, 'public');
+  const privateKeyPem = pem(key, 'private');
+  const cells = [
+    { slug: 'gtest-personal-1m', scope: 'single', features: 'core' },
+    { slug: 'gtest-personal-full-1m', scope: 'single', features: 'full' },
+    { slug: 'gtest-business-core-1m', scope: 'company', features: 'core' },
+    { slug: 'gtest-company-1m', scope: 'company', features: 'full' },
+  ];
+  for (const cell of cells) {
+    const line = { slug: cell.slug, name: 'GTest 1 tháng' };
+    assert.equal(scopeFor(line), cell.scope, `${cell.slug} scope`);
+    assert.equal(featuresFor(line), cell.features, `${cell.slug} features`);
+    const issued = licenseForOrder({ id: 'ord-matrix', paidAt: '2026-12-23T00:00:00.000Z', items: [line] },
+      { privateKeyPem });
+    assert.equal(issued.scope, cell.scope);
+    assert.equal(issued.features, cell.features);
+    assert.equal(verifyLicense(issued.key, publicKeyPem).payload.features, cell.features);
+  }
+  // Explicit claim on the order line wins over slug inference.
+  assert.equal(featuresFor({ slug: 'gtest-company-1m', name: 'GTest', licenseFeatures: 'core' }), 'core');
 });
 
 test('payload is deterministic and carries order, buyer and expiry', () => {

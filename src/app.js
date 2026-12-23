@@ -2083,7 +2083,7 @@ app.post("/api/license/activate", json, async (req, res) => {
       return res.status(400).json(refuse("api.err.machineRequired", "Bản cá nhân cần mã máy để kích hoạt", 400));
     const license = licenseForOrder(order, { machine });
     if (!license) return res.status(404).json(refuse("api.err.licenseNotFound", "Không tìm thấy license cho mã này", 404));
-    return res.set("Cache-Control", "no-store").json({ license: license.key, plan, scope, expiresUtc });
+    return res.set("Cache-Control", "no-store").json({ license: license.key, plan, scope, features: license.features, expiresUtc });
   } catch (error) {
     console.error(error);
     res.status(500).json(refuse("api.err.internal", "Lỗi máy chủ", 500));
