@@ -957,8 +957,10 @@
       "Gate chất lượng: hygiene, secret-scan, kiểm tra nguồn, kiểm tra runtime",
       "Report JSON/JUnit, lịch sử report và dọn rác sau test",
       "Giao diện 7 ngôn ngữ, dark theme, phím tắt",
+      "Cấp Core (cơ bản): chưa có HTML/SARIF, OTLP, workspace nhiều project hay chạy song song",
       "License - 1 tháng, kích hoạt online một lần rồi chạy offline",
-      "License gắn 1 máy, mang theo được mọi nơi (mạng công ty, gia đình hoặc công cộng); không cần quyền Admin hay mạng LAN cố định."
+      "License gắn 1 máy, mang theo được mọi nơi (mạng công ty, gia đình hoặc công cộng); không cần quyền Admin hay mạng LAN cố định.",
+      "Muốn đầy đủ tính năng trên 1 máy: nâng Cá nhân Full; triển khai nhiều máy: Doanh nghiệp hoặc Doanh nghiệp Full"
     ],
     "requirements": "Windows 10/11 (x64). Giải nén file ZIP và chạy GTest.exe - không cần cài .NET, không cần quyền Admin. Dùng thử 30 ngày; sau đó cần license để chạy test.",
     "status": "active",
@@ -973,8 +975,10 @@
       "Quality gates: hygiene, secret-scan, source validation, runtime smoke",
       "JSON/JUnit reports, report history and post-run artifact cleanup",
       "7-language UI, dark theme, keyboard shortcuts",
+      "Core tier (basic): no HTML/SARIF, OTLP, multi-project workspace or parallel runs yet",
       "License - 1 month, activate online once then run offline",
-      "Bound to one machine that travels anywhere (office, home or public network); no Admin rights or fixed LAN needed."
+      "Bound to one machine that travels anywhere (office, home or public network); no Admin rights or fixed LAN needed.",
+      "Want full features on one machine? Upgrade to Personal Full; many machines: Business or Business Full"
     ],
     "seoTitle": "GTest Cá nhân - 1 tháng - chạy test đa ngôn ngữ, gate chất lượng | SonVuDev",
     "seoDescription": "GTest Cá nhân - 1 tháng (1 máy): tính năng cơ bản, kích hoạt offline bằng license key, không cần quyền Admin hay mạng LAN.",
@@ -1240,8 +1244,10 @@
       "Gate chất lượng: hygiene, secret-scan, kiểm tra nguồn, kiểm tra runtime",
       "Report JSON/JUnit, lịch sử report và dọn rác sau test",
       "Giao diện 7 ngôn ngữ, dark theme, phím tắt",
+      "Cấp Core (cơ bản): chưa có HTML/SARIF, OTLP, workspace nhiều project hay chạy song song",
       "License - 3 tháng, kích hoạt online một lần rồi chạy offline",
-      "License gắn 1 máy, mang theo được mọi nơi (mạng công ty, gia đình hoặc công cộng); không cần quyền Admin hay mạng LAN cố định."
+      "License gắn 1 máy, mang theo được mọi nơi (mạng công ty, gia đình hoặc công cộng); không cần quyền Admin hay mạng LAN cố định.",
+      "Muốn đầy đủ tính năng trên 1 máy: nâng Cá nhân Full; triển khai nhiều máy: Doanh nghiệp hoặc Doanh nghiệp Full"
     ],
     "requirements": "Windows 10/11 (x64). Giải nén file ZIP và chạy GTest.exe - không cần cài .NET, không cần quyền Admin. Dùng thử 30 ngày; sau đó cần license để chạy test.",
     "status": "active",
@@ -1256,8 +1262,10 @@
       "Quality gates: hygiene, secret-scan, source validation, runtime smoke",
       "JSON/JUnit reports, report history and post-run artifact cleanup",
       "7-language UI, dark theme, keyboard shortcuts",
+      "Core tier (basic): no HTML/SARIF, OTLP, multi-project workspace or parallel runs yet",
       "License - 3 months, activate online once then run offline",
-      "Bound to one machine that travels anywhere (office, home or public network); no Admin rights or fixed LAN needed."
+      "Bound to one machine that travels anywhere (office, home or public network); no Admin rights or fixed LAN needed.",
+      "Want full features on one machine? Upgrade to Personal Full; many machines: Business or Business Full"
     ],
     "seoTitle": "GTest Cá nhân - 3 tháng - chạy test đa ngôn ngữ, gate chất lượng | SonVuDev",
     "seoDescription": "GTest Cá nhân - 3 tháng (1 máy): tính năng cơ bản, kích hoạt offline bằng license key, không cần quyền Admin hay mạng LAN.",
@@ -1523,8 +1531,10 @@
       "Gate chất lượng: hygiene, secret-scan, kiểm tra nguồn, kiểm tra runtime",
       "Report JSON/JUnit, lịch sử report và dọn rác sau test",
       "Giao diện 7 ngôn ngữ, dark theme, phím tắt",
+      "Cấp Core (cơ bản): chưa có HTML/SARIF, OTLP, workspace nhiều project hay chạy song song",
       "License - 6 tháng, kích hoạt online một lần rồi chạy offline",
-      "License gắn 1 máy, mang theo được mọi nơi (mạng công ty, gia đình hoặc công cộng); không cần quyền Admin hay mạng LAN cố định."
+      "License gắn 1 máy, mang theo được mọi nơi (mạng công ty, gia đình hoặc công cộng); không cần quyền Admin hay mạng LAN cố định.",
+      "Muốn đầy đủ tính năng trên 1 máy: nâng Cá nhân Full; triển khai nhiều máy: Doanh nghiệp hoặc Doanh nghiệp Full"
     ],
     "requirements": "Windows 10/11 (x64). Giải nén file ZIP và chạy GTest.exe - không cần cài .NET, không cần quyền Admin. Dùng thử 30 ngày; sau đó cần license để chạy test.",
     "status": "active",
@@ -1539,8 +1549,10 @@
       "Quality gates: hygiene, secret-scan, source validation, runtime smoke",
       "JSON/JUnit reports, report history and post-run artifact cleanup",
       "7-language UI, dark theme, keyboard shortcuts",
+      "Core tier (basic): no HTML/SARIF, OTLP, multi-project workspace or parallel runs yet",
       "License - 6 months, activate online once then run offline",
-      "Bound to one machine that travels anywhere (office, home or public network); no Admin rights or fixed LAN needed."
+      "Bound to one machine that travels anywhere (office, home or public network); no Admin rights or fixed LAN needed.",
+      "Want full features on one machine? Upgrade to Personal Full; many machines: Business or Business Full"
     ],
     "seoTitle": "GTest Cá nhân - 6 tháng - chạy test đa ngôn ngữ, gate chất lượng | SonVuDev",
     "seoDescription": "GTest Cá nhân - 6 tháng (1 máy): tính năng cơ bản, kích hoạt offline bằng license key, không cần quyền Admin hay mạng LAN.",
@@ -1806,8 +1818,10 @@
       "Gate chất lượng: hygiene, secret-scan, kiểm tra nguồn, kiểm tra runtime",
       "Report JSON/JUnit, lịch sử report và dọn rác sau test",
       "Giao diện 7 ngôn ngữ, dark theme, phím tắt",
+      "Cấp Core (cơ bản): chưa có HTML/SARIF, OTLP, workspace nhiều project hay chạy song song",
       "License - 12 tháng, kích hoạt online một lần rồi chạy offline",
-      "License gắn 1 máy, mang theo được mọi nơi (mạng công ty, gia đình hoặc công cộng); không cần quyền Admin hay mạng LAN cố định."
+      "License gắn 1 máy, mang theo được mọi nơi (mạng công ty, gia đình hoặc công cộng); không cần quyền Admin hay mạng LAN cố định.",
+      "Muốn đầy đủ tính năng trên 1 máy: nâng Cá nhân Full; triển khai nhiều máy: Doanh nghiệp hoặc Doanh nghiệp Full"
     ],
     "requirements": "Windows 10/11 (x64). Giải nén file ZIP và chạy GTest.exe - không cần cài .NET, không cần quyền Admin. Dùng thử 30 ngày; sau đó cần license để chạy test.",
     "status": "active",
@@ -1822,8 +1836,10 @@
       "Quality gates: hygiene, secret-scan, source validation, runtime smoke",
       "JSON/JUnit reports, report history and post-run artifact cleanup",
       "7-language UI, dark theme, keyboard shortcuts",
+      "Core tier (basic): no HTML/SARIF, OTLP, multi-project workspace or parallel runs yet",
       "License - 12 months, activate online once then run offline",
-      "Bound to one machine that travels anywhere (office, home or public network); no Admin rights or fixed LAN needed."
+      "Bound to one machine that travels anywhere (office, home or public network); no Admin rights or fixed LAN needed.",
+      "Want full features on one machine? Upgrade to Personal Full; many machines: Business or Business Full"
     ],
     "seoTitle": "GTest Cá nhân - 12 tháng - chạy test đa ngôn ngữ, gate chất lượng | SonVuDev",
     "seoDescription": "GTest Cá nhân - 12 tháng (1 máy): tính năng cơ bản, kích hoạt offline bằng license key, không cần quyền Admin hay mạng LAN.",
