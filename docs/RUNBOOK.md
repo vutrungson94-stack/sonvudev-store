@@ -451,15 +451,17 @@ Log Caddy và log ứng dụng nằm ngoài `ReadWritePaths`, hãy kiểm tra `d
 
 ### Edge failover khi origin suspend (18/11/2026)
 
-- HTML công khai gửi `Cache-Control: public, max-age=86400,
-  stale-while-revalidate=604800, stale-if-error=2592000`. Khi Render suspend
-  (hết bandwidth/trả 503), Cloudflare **phục vụ HTML đã cache** thay vì trang
-  "This service has been suspended" — cửa hàng vẫn đọc được (đọc, không đặt
-  hàng). `/api/*` luôn `no-store`, nên checkout/lookup không bị cache.
-- Đây là lý do TTL 1 ngày được chọn dù nonce CSP bị "đóng băng" trong thời gian
-  cache: nonce vẫn khác nhau giữa các response do origin tạo, và Cloudflare JSD
-  chèn script theo nonce của header được cache. Đổi TTL xuống 300 giây là đưa
-  288 lần revalidation/ngày/trang trở lại — chính là nguyên nhân hết 5GB.
+- **Cập nhật 23/12/2026 (chủ shop quyết định):** HTML công khai gửi
+  `Cache-Control: public, no-cache, s-maxage=300, stale-while-revalidate=86400,
+  stale-if-error=2592000`. Trình duyệt **luôn revalidate** (ETag → 304 rẻ) để
+  deploy tới mọi người ngay, khách không phải Ctrl+F5; **edge vẫn cache 5 phút**
+  và vẫn phục vụ bản cũ khi origin suspend qua `stale-if-error` nên failover
+  18/11 giữ nguyên. `/api/*` luôn `no-store`.
+- Bản gốc 18/11 dùng `max-age=86400` cho trình duyệt để cắt revalidation
+  (288/ngày/trang) sau sự cố hết 5GB; đổi lại là người dùng kẹt bản cũ tới 1
+  ngày sau mỗi deploy (chủ shop gặp thật 23/12 khi thấy "vài trang mới, còn lại
+  cũ"). Revalidation 304 không tải lại nội dung nên chi phí bandwidth thấp hơn
+  hẳn; purge sau deploy (mục trên) vẫn bắt buộc.
 - Purge sau deploy (mục trên) là điều kiện bắt buộc để TTL dài không phục vụ bản
   cũ: `checks.yml` purge ngay sau khi sha khớp, trước `seo:check`.
 - `cloudflare/keep-awake` ping mỗi **5 phút** (`*/5 * * * *`), vẫn dưới ngưỡng ngủ

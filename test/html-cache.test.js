@@ -1,8 +1,10 @@
-// Edge failover regression: public HTML carries a long shared cache with
-// stale-if-error so Cloudflare can keep serving the storefront while the Render
-// origin is suspended, while anything under /api/* stays no-store. This is the
-// guard on the 2026-11-18 bandwidth incident — a regression to `max-age=300`
-// silently restores 288 origin revalidations per page per day.
+// Edge failover + freshness: public HTML must revalidate in the browser so a
+// deploy reaches every reader without a hard refresh (owner decision
+// 2026-12-23, superseding the 2026-11-18 one-day browser TTL), while the EDGE
+// keeps a short shared TTL with stale-while-revalidate/stale-if-error so
+// Cloudflare can keep serving the storefront while the Render origin is
+// suspended. Anything under /api/* stays no-store. ETag makes the browser
+// revalidation a 304, not a page download.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { promises as fs } from 'node:fs';
@@ -40,12 +42,13 @@ test.before(async () => {
 });
 test.after(async () => { await closeTest(server, tempDir); });
 
-test('public HTML is cacheable for a day and survives an origin error via stale-if-error', async () => {
+test('public HTML revalidates in the browser, is edge-cached briefly and survives an origin error', async () => {
   for (const route of ['/', '/en/', '/404.html']) {
     const response = await fetch(`${base}${route}`);
     const cc = response.headers.get('cache-control') || '';
     assert.match(cc, /public/, `${route} must be a shared cache`);
-    assert.match(cc, /max-age=86400/, `${route} must cache for one day, not five minutes`);
+    assert.match(cc, /no-cache/, `${route} must revalidate in the browser so a deploy reaches readers at once`);
+    assert.match(cc, /s-maxage=300/, `${route} keeps a short edge TTL`);
     assert.match(cc, /stale-while-revalidate/, `${route} must refresh in the background`);
     assert.match(cc, /stale-if-error=2592000/, `${route} must serve cached HTML when the origin is suspended`);
     // JSD is disabled at the zone, so the edge is allowed to Brotli-compress this
@@ -55,7 +58,7 @@ test('public HTML is cacheable for a day and survives an origin error via stale-
   }
 });
 
-test('API responses stay no-store even though HTML is now long-cached', async () => {
+test('API responses stay no-store while HTML is cached', async () => {
   const response = await fetch(`${base}/api/health`);
   const cc = response.headers.get('cache-control') || '';
   assert.match(cc, /no-store/, 'order/token/health data must never be shared-cached');
