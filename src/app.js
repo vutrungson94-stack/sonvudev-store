@@ -11,7 +11,7 @@ import { paypalEnvironmentIsSet } from "./config.js";
 import { createDownloadUrl, createUploadUrl } from "./r2.js";
 import { captureOrder, createPayPalOrder, hashToken, newOrderId, newToken, paypalChargeForProduct, paymentMatchesOrder, readOrder, verifyWebhook } from "./paypal.js";
 import { paymentInstructions, paymentOptions } from "./payments.js";
-import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, groupProductsByFamily, isFreeProduct, localizeStaticHtml, pageTokenValues, renderAppPromo, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
+import { analyticsMeta, brandMeta, esc, fillCopy, fillPageTokens, groupProductsByFamily, isFreeProduct, pickRelatedProducts, localizeStaticHtml, pageTokenValues, renderAppPromo, renderFeed, renderFinderSection, renderGuideIndexJson, renderIndexCount, renderIndexFilters, renderIndexGrid, renderLlmsTxt, renderMerchantFeed, renderFreeProductsFeed, renderOgImage, renderProductPage, renderSponsorAd, adsenseMeta, monetagIppMeta, monetagMeta, monetagVignetteMeta, renderAdSenseUnit, renderStats, tokenMeta, verificationFile, verificationMeta, REFUND_POLICY_UPDATED } from "./pages.js";
 import { assetUrl, isVersionedRequest } from "./lib/assets.mjs";
 import { appendSponsorClick } from "./lib/sponsors.mjs";
 import { inlineStyles } from "./lib/inline-styles.mjs";
@@ -1099,6 +1099,34 @@ app.get("/blog.json", async (_req, res, next) => {
   } catch (error) { next(error); }
 });
 
+// Popularity for the "other products" strip. There is no view counter, so the
+// honest proxy is paid orders: every paid order is a download. Cached briefly
+// because the strip only needs a rough ranking and each product page would
+// otherwise rescan the order history.
+let popularityCache = { at: 0, byFamily: {} };
+async function productPopularity(products) {
+  if (Date.now() - popularityCache.at < 10 * 60 * 1000) return popularityCache.byFamily;
+  const familyOf = new Map((products || []).map((item) => [String(item.id),
+    String(item.itemGroupId || item.item_group_id || item.slug || item.id)]));
+  const byFamily = {};
+  try {
+    for (const order of await listOrdersForRevenue()) {
+      const paid = Number(order.paidCount || order.paid_count || 0) > 0
+        || ["paid", "delivered"].includes(String(order.status || ""));
+      if (!paid) continue;
+      for (const line of order.items || []) {
+        const family = familyOf.get(String(line.productId || line.id || ""));
+        if (family) byFamily[family] = (byFamily[family] || 0) + 1;
+      }
+    }
+  } catch (error) {
+    // No popularity data is not an error for the strip: it just goes uniform.
+    console.warn(`[related] popularity unavailable: ${error.message}`);
+  }
+  popularityCache = { at: Date.now(), byFamily };
+  return byFamily;
+}
+
 /**
  * The product page, in whichever language the URL asks for.
  *
@@ -1124,7 +1152,10 @@ const productPage = (lang) => async (req, res) => {
       if (!isSellable(product)) return null;
       const reviews = await listReviewsForProduct(product.id);
       const products = await listProducts();
-      const related = (products || []).filter((item) => item.id !== product.id && isSellable(item)).slice(0, 6);
+      // "Sản phẩm khác": one card per OTHER family, a few of them, weighted by
+      // measured sales so a popular family appears more often without pinning
+      // the same strip forever (owner 23/12).
+      const related = pickRelatedProducts(products, product, { limit: 4, popularity: await productPopularity(products) });
       // The family page is the product page itself: one edition lists its siblings.
       const family = groupProductsByFamily(products || []).find((group) => group.family === String(product.itemGroupId || product.item_group_id || product.slug));
       return renderProductPage(product, lang, reviews, related, family?.members || []);

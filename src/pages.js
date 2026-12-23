@@ -2375,6 +2375,37 @@ const familyText = (entry, lang) => (entry ? String(entry[lang] || entry.en || e
 const ARROW_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>';
 
 /**
+ * The "other products" strip of a product page: ONE card per other family, a
+ * handful of them, and a family that sells more shows up more often.
+ *
+ * Real view counters do not exist yet, so the caller passes paid-order counts
+ * per family as the popularity proxy (each paid order is a download). Weighted
+ * sampling WITHOUT replacement keeps the strip rotating - a bestseller is more
+ * likely, never pinned forever - and `random` is injectable so the choice is
+ * testable. Same-family editions are excluded: the family list already lives on
+ * the page above.
+ */
+export const pickRelatedProducts = (products, current, { limit = 4, popularity = {}, random = Math.random } = {}) => {
+  const currentFamily = String(current?.itemGroupId || current?.item_group_id || current?.slug || current?.id || "");
+  const pool = groupProductsByFamily(products)
+    .filter((group) => group.family !== currentFamily)
+    .map((group) => ({ product: group.representative, weight: 1 + Math.max(0, Number(popularity[group.family] || 0)) }));
+  const picked = [];
+  // Target once: pool shrinks while sampling, so comparing against its live
+  // length stopped the loop after the second pick.
+  const target = Math.min(limit, pool.length);
+  while (picked.length < target) {
+    const total = pool.reduce((sum, entry) => sum + entry.weight, 0);
+    let ticket = random() * total;
+    let index = pool.findIndex((entry) => (ticket -= entry.weight) < 0);
+    if (index < 0) index = pool.length - 1;
+    picked.push(pool[index].product);
+    pool.splice(index, 1);
+  }
+  return picked;
+};
+
+/**
  * The homepage product grid, rendered in Vietnamese with data attributes
  * for client-side translation. Categories and badges include both VI and EN
  * so the browser can switch languages without a server round-trip.
@@ -3515,7 +3546,7 @@ ${footerBar("", copy, homePrefix, lang)}
 <script defer src="/locale-registry.js"></script>
 <script defer src="${assetUrl('/order-client.js')}"></script>
 <script defer src="${assetUrl('/quality.js')}"></script>
-<script defer src="${assetUrl('/hydrate-storefront.js')}"></script>
+<script defer src="${assetUrl('/hydrate-storefront.js')}" data-on-intent></script>
 </body>
 </html>`);
 }

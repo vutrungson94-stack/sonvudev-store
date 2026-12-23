@@ -3,7 +3,7 @@
 import './helpers/env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupProductsByFamily, renderIndexGrid, renderProductPage } from '../src/pages.js';
+import { groupProductsByFamily, pickRelatedProducts, renderIndexGrid, renderProductPage } from '../src/pages.js';
 
 const p = (slug, price, extra = {}) => ({
   id: slug, slug, name: slug, nameEn: slug, shortDescription: 'x', description: 'x',
@@ -41,6 +41,28 @@ test('lưới trang chủ chỉ một thẻ cho mỗi họ, thẻ họ là đi�
   // links its product page instead of opening checkout.
   assert.doesNotMatch(soloCard, /data-buy-id/);
   assert.match(soloCard, /class="round-arrow" href="[^"]*\/product\/solo"/);
+});
+
+// Owner 23/12: the strip shows a few products of OTHER families, rotating, with
+// the more-sold family more likely - never the current family, never everyone.
+test('khoi "Sản phẩm khác" chon ho khac, toi da 4, ho ban chay de xuat hien hon', () => {
+  const items = [
+    ...Array.from({ length: 3 }, (_, i) => p(`a-${i}`, 1000 + i, { itemGroupId: 'fam-a' })),
+    ...Array.from({ length: 2 }, (_, i) => p(`b-${i}`, 2000, { itemGroupId: 'fam-b' })),
+    ...Array.from({ length: 2 }, (_, i) => p(`c-${i}`, 3000, { itemGroupId: 'fam-c' })),
+    p('cur-1', 500, { itemGroupId: 'fam-cur' }),
+  ];
+  const current = { id: 'cur-1', slug: 'cur-1', itemGroupId: 'fam-cur' };
+  const all = pickRelatedProducts(items, current, { limit: 4, random: () => 0 });
+  assert.equal(all.length, 3, 'chỉ có 3 họ khác thì trả 3, không bịa thêm');
+  assert.ok(!all.some((x) => x.itemGroupId === 'fam-cur'), 'không lặp lại họ đang xem');
+  assert.equal(new Set(all.map((x) => x.itemGroupId)).size, all.length, 'mỗi họ một thẻ');
+  // Weighted: fam-b has popularity 100, so at random=0.99 it is drawn first.
+  const weighted = pickRelatedProducts(items, current, { limit: 1, popularity: { 'fam-b': 100 }, random: () => 0.99 });
+  assert.equal(weighted[0].itemGroupId, 'fam-b');
+  // Still bounded by the requested limit across many families.
+  const many = Array.from({ length: 9 }, (_, i) => p(`m-${i}`, 1000, { itemGroupId: `mix-${i}` }));
+  assert.equal(pickRelatedProducts(many, current, { limit: 4, random: () => 0.5 }).length, 4);
 });
 
 test('họ không có bản miễn phí vẫn hiện giá từ thấp nhất và tiêu đề dự phòng', () => {

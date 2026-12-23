@@ -79,6 +79,13 @@ test('deferred loader forwards its build version to i18n.js and app.js', async (
   assert.match(loader, /s\.src = src \+ version/, 'both deferred scripts must receive that version');
   assert.match(loader, /load\('\/i18n\.js'\)\.then\(function \(\) \{ return load\('\/app\.js'\); \}\)/,
     'i18n.js must still load before app.js');
+  // Product pages opt into intent loading: the 145 KB dictionary is fetched
+  // only when a buy CTA is hovered/clicked (owner 23/12: load felt slow).
+  assert.match(loader, /data-on-intent/, 'the loader supports an intent mode');
+  const { renderProductPage } = await import('../src/pages.js');
+  const product = renderProductPage({ id: 'p1', slug: 'p1', name: 'P1', shortDescription: 'x', description: 'x',
+    category: 'Công cụ', platform: 'Windows', version: '1', price: 1000, currency: 'VND', fileKey: 'k', status: 'active' }, 'vi');
+  assert.match(product, /hydrate-storefront\.js[^"]*"[^>]*data-on-intent/, 'the product page defers the heavy scripts to buy intent');
 });
 
 test('build hashes the hydration loader over itself and the two scripts it loads', async () => {
