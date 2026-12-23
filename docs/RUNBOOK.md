@@ -462,6 +462,16 @@ Log Caddy và log ứng dụng nằm ngoài `ReadWritePaths`, hãy kiểm tra `d
   ngày sau mỗi deploy (chủ shop gặp thật 23/12 khi thấy "vài trang mới, còn lại
   cũ"). Revalidation 304 không tải lại nội dung nên chi phí bandwidth thấp hơn
   hẳn; purge sau deploy (mục trên) vẫn bắt buộc.
+- **Phía Cloudflare (chủ shop thao tác trên dashboard, không cần code):**
+  (a) Caching → Cache Rules → tạo rule "Bypass HTML cache": Hostname = `sonvudev.com`
+  AND File extension is not in (`css`, `js`, `png`, `jpg`, `webp`, `svg`, `ico`, `woff2`)
+  → Bypass cache; (b) Caching → Configuration → Browser Cache TTL =
+  *Respect Existing Headers*; (c) sau deploy có thể *Purge Everything*
+  (Caching → Configuration) để mọi edge đổi ngay. CSS/JS/ảnh đã mang
+  `?v=<hash>` từ `asset-manifest.json` nên giữ cache 1 năm vẫn an toàn.
+- `public/sw.js` là **service worker quảng cáo bên thứ ba** (Monetag/3nbf4), không
+  cache giao diện: không cần `skipWaiting()` cho UI. Nếu sau này thêm PWA thật thì
+  phải cấu hình `skipWaiting`/`clientsClaim` và chừa HTML khỏi cache của nó.
 - Purge sau deploy (mục trên) là điều kiện bắt buộc để TTL dài không phục vụ bản
   cũ: `checks.yml` purge ngay sau khi sha khớp, trước `seo:check`.
 - `cloudflare/keep-awake` ping mỗi **5 phút** (`*/5 * * * *`), vẫn dưới ngưỡng ngủ
