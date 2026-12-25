@@ -8,9 +8,11 @@ import { inlineBlogStyles, inlineStyles } from '../src/lib/inline-styles.mjs';
 
 const source = readFileSync(new URL('../public/view-nav.js', import.meta.url), 'utf8');
 
-test('view-nav: mỗi lần nhảy = 1 viewport trừ 1 dòng, dòng cuối view trước vẫn thấy', () => {
+test('view-nav: mỗi lần nhảy = 1 viewport trừ header dính trừ 1 dòng, dòng gối hiện dưới header', () => {
   assert.match(source, /var line = parseFloat\(window\.getComputedStyle\(doc\.body\)\.lineHeight\)/);
-  assert.match(source, /window\.innerHeight - line/, 'bước nhảy phải gối ít nhất 1 dòng');
+  assert.match(source, /var visible = window\.innerHeight - stickyBarHeight\(\)/, 'phải trừ thanh header đang dính trên cùng');
+  assert.match(source, /visible - line/, 'bước nhảy phải gối ít nhất 1 dòng');
+  assert.match(source, /'\.site-header', '\.blog-topbar'/, 'đo cả site-header lẫn blog-topbar');
   assert.match(source, /window\.scrollY \+ direction \* step\(\)/, 'lên/xuống cùng một bước');
 });
 

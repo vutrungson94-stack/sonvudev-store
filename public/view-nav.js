@@ -66,12 +66,28 @@
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var behavior = reduceMotion ? 'auto' : 'smooth';
 
-  // One viewport minus one line: the last line of this view is the first line
-  // of the next, which is the overlap the owner asked for.
+  // One visible viewport minus one line: the last line of this view is the
+  // first line of the next (the overlap the owner asked for). The sticky bar
+  // (site header on store pages, blog topbar on posts) covers the top of the
+  // viewport, so it is subtracted too - otherwise the overlap line lands
+  // underneath it and is never seen.
+  function stickyBarHeight() {
+    var best = 0;
+    ['.site-header', '.blog-topbar'].forEach(function (sel) {
+      var el = doc.querySelector(sel);
+      if (!el) return;
+      var style = window.getComputedStyle(el);
+      if (style.position !== 'sticky' && style.position !== 'fixed') return;
+      var h = el.getBoundingClientRect().height;
+      if (h > best) best = h;
+    });
+    return best;
+  }
   function step() {
     var line = parseFloat(window.getComputedStyle(doc.body).lineHeight);
     if (!isFinite(line) || line <= 0) line = 24;
-    return Math.max(120, window.innerHeight - line);
+    var visible = window.innerHeight - stickyBarHeight();
+    return Math.max(120, visible - line);
   }
   function maxScroll() {
     return Math.max(0, doc.documentElement.scrollHeight - window.innerHeight);
