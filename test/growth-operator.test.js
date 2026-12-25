@@ -107,6 +107,64 @@ test('growth: file quá lớn đã được chủ shop chấp nhận qua GROWTH_
   assert.ok(!ids(evaluateGrowthPlan(accepted)).includes('oversize-file:big-all-platforms'));
 });
 
+// Issue #16 catalog-size-review: 17 GTest license SKUs share ONE installer
+// file. Summing fileSize per SKU reported 1028.2 MB for 261.4 MB of unique
+// files. Shared files count once; distinct files over the ceiling still fire.
+test('growth: catalog size tính theo file duy nhất — SKU dùng chung fileKey chỉ đếm một lần, file riêng thật vẫn bắn', () => {
+  const MB = 1048576;
+  const shared = {
+    ...clean(),
+    products: [
+      { slug: 'lic-1m', price: 49000, fileSize: 200 * MB, fileKey: 'products/tool/1.0.0/tool.zip' },
+      { slug: 'lic-3m', price: 129000, fileSize: 200 * MB, fileKey: 'products/tool/1.0.0/tool.zip' },
+      { slug: 'lic-12m', price: 399000, fileSize: 200 * MB, fileKey: 'products/tool/1.0.0/tool.zip' },
+      { slug: 'free-tool', price: 0, fileSize: 1024, fileKey: 'products/free/1.0.0/free.zip' },
+    ],
+  };
+  assert.ok(!ids(evaluateGrowthPlan(shared)).includes('catalog-size-review'),
+    '3 SKU trên cùng 1 file 200 MB là 200 MB lưu trữ thật, không phải 600 MB');
+
+  const distinct = {
+    ...clean(),
+    products: [
+      { slug: 'tool-a', price: 99000, fileSize: 200 * MB, fileKey: 'products/a/1.0.0/a.zip' },
+      { slug: 'tool-b', price: 99000, fileSize: 200 * MB, fileKey: 'products/b/1.0.0/b.zip' },
+      { slug: 'tool-c', price: 99000, fileSize: 200 * MB, fileKey: 'products/c/1.0.0/c.zip' },
+      { slug: 'free-tool', price: 0, fileSize: 1024, fileKey: 'products/free/1.0.0/free.zip' },
+    ],
+  };
+  const fired = evaluateGrowthPlan(distinct).find((t) => t.id === 'catalog-size-review');
+  assert.ok(fired && fired.priority === 'P2', '3 file riêng 200 MB vẫn vượt ngưỡng 500 MB');
+  assert.match(fired.evidence, /totalMB=600\.0/);
+  assert.match(fired.evidence, /uniqueFiles=4/);
+});
+
+test('growth: API live không có fileKey (publicProduct loại bỏ) — khử trùng theo fileName+fileSize+version, khác tên vẫn đếm riêng', () => {
+  const MB = 1048576;
+  const liveShared = {
+    ...clean(),
+    products: [
+      { slug: 'lic-1m', price: 49000, fileSize: 200 * MB, fileName: 'Tool-1.0.0-win-x64.zip', version: '1.0.0' },
+      { slug: 'lic-12m', price: 399000, fileSize: 200 * MB, fileName: 'Tool-1.0.0-win-x64.zip', version: '1.0.0' },
+      { slug: 'free-tool', price: 0, fileSize: 1024, fileName: 'Free.zip', version: '1.0.0' },
+    ],
+  };
+  assert.ok(!ids(evaluateGrowthPlan(liveShared)).includes('catalog-size-review'),
+    'live: cùng fileName+size+version là cùng một file tải');
+
+  const sameSizeDifferentName = {
+    ...clean(),
+    products: [
+      { slug: 'ed-a', price: 99000, fileSize: 200 * MB, fileName: 'Tool-personal.zip', version: '1.0.0' },
+      { slug: 'ed-b', price: 99000, fileSize: 200 * MB, fileName: 'Tool-business.zip', version: '1.0.0' },
+      { slug: 'ed-c', price: 99000, fileSize: 200 * MB, fileName: 'Tool-earlybird.zip', version: '1.0.0' },
+      { slug: 'free-tool', price: 0, fileSize: 1024, fileName: 'Free.zip', version: '1.0.0' },
+    ],
+  };
+  assert.ok(ids(evaluateGrowthPlan(sameSizeDifferentName)).includes('catalog-size-review'),
+    'cùng dung lượng nhưng khác fileName là file thật khác nhau, vẫn đếm riêng');
+});
+
 test('growth: markdown chứa P0 trước, việc đã rụng và dấu cần chủ shop duyệt tiền', () => {
   const plan = buildPlan({ ...clean(), products: [{ slug: 'x', price: 0, fileSize: 1 }] }, ['deploy-parity']);
   const md = renderPlanMarkdown(plan);

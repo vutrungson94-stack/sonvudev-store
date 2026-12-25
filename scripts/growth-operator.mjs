@@ -72,7 +72,9 @@ const task = (id, priority, title, evidence, nextStep, approvalRequired = false)
 /**
  * Pure rules engine. `signals`:
  *   headSha, healthCommit          — repo HEAD vs what production serves
- *   products: [{slug, price, fileSize}]
+ *   products: [{slug, price, fileSize, fileKey?, fileName?, version?}]
+ *             — license SKUs can share one installer file (e.g. the 17
+ *               GTest SKUs over one zip); catalog size counts unique files
  *   downloadTtlSeconds             — R2_DOWNLOAD_URL_TTL_SECONDS in effect
  *   slo: {availability, gaps[], availabilityManaged}
  *                                  — from metrics-slo.json (null = unmeasured);
@@ -126,11 +128,26 @@ export function evaluateGrowthPlan(signals = {}) {
     }
   }
 
-  const totalMb = products.reduce((s, p) => s + (Number(p.fileSize) || 0), 0) / MB;
+  // R2 stores unique files, not SKU rows: license-duration SKUs over one
+  // installer (17 GTest SKUs, one zip) must count once. The repo payload
+  // carries fileKey; the live API strips it (publicProduct) but keeps
+  // fileName/fileSize/version, so that triple is the fallback identity.
+  // No identity at all keeps the old per-SKU count (fail-safe visibility).
+  const uniqueFiles = new Map();
+  products.forEach((p, i) => {
+    const key = String(p.fileKey || p.file_key || '').trim();
+    const name = String(p.fileName || p.file_name || '').trim();
+    const id = key ? `k:${key}`
+      : name ? `n:${name}|${Number(p.fileSize) || 0}|${p.version || ''}`
+        : `u:${i}`;
+    const size = Number(p.fileSize) || 0;
+    uniqueFiles.set(id, Math.max(uniqueFiles.get(id) || 0, size));
+  });
+  const totalMb = [...uniqueFiles.values()].reduce((s, n) => s + n, 0) / MB;
   if (totalMb > CATALOG_REVIEW_MB) {
     tasks.push(task('catalog-size-review', 'P2',
       `Tổng dung lượng catalog ${totalMb.toFixed(0)} MB — rà soát lưu trữ R2 và gói tải`,
-      `totalMB=${totalMb.toFixed(1)} products=${products.length}`,
+      `totalMB=${totalMb.toFixed(1)} products=${products.length} uniqueFiles=${uniqueFiles.size}`,
       'Kiểm tra R2 bucket và chi phí egress thực tế (R2 miễn phí egress; rà soát chủ yếu để cắt gói thừa).'));
   }
 
