@@ -555,6 +555,7 @@ jobs:
         # deployed here. The deployed-site gate waits for this exact sha.
         run: flyctl deploy --remote-only --build-arg "GIT_COMMIT=${{ github.sha }}" -a sonvudev-store
 
+
   # Deploy the edge balancer from the SAME commit the checks just certified.
   # Until 20/11 this was a manual `wrangler deploy` from a developer laptop, so
   # a correct source fix could be pushed and still leave the old Worker serving
@@ -707,6 +708,9 @@ jobs:
     # Only on the branch that is live. Every other run would report against a URL
     # that is not the one people visit.
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    permissions:
+      contents: read
+      deployments: write
     steps:
       - uses: actions/checkout@v5
 
@@ -825,6 +829,27 @@ jobs:
         env:
           APP_URL: ${{ secrets.APP_URL }}
         run: npm run cache:purge
+
+      # Record this verified deploy in the GitHub Deployments panel. The panel
+      # showed a stale red "production" badge for months: its only record was
+      # the Fly GitHub-bot attempt of 2026-11-18 (failure), and CI deploys
+      # never created a newer record, so the latest stayed red while every
+      # origin was healthy. This step runs only after the live-sha gate and
+      # the edge purge above, so "success" here means visitors serve this sha.
+      # required_contexts is emptied explicitly: with branch-protection
+      # defaults the API answers 409 while sibling jobs (e.g. deploy-gcp) are
+      # still running, even though this job already verified the deploy.
+      - name: record GitHub deployment (production)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHOP_URL: ${{ secrets.APP_URL }}
+        run: |
+          payload=$(jq -cn --arg ref "$GITHUB_SHA" '{ref:$ref, environment:"production", description:"Verified live by deployed-site gate", production_environment:true, transient_environment:false, required_contexts:[]}')
+          DEPLOY_ID=$(printf '%s' "$payload" | gh api -X POST "repos/${{ github.repository }}/deployments" --input - --jq .id)
+          test -n "$DEPLOY_ID" || { echo "::error::Không tạo được GitHub deployment"; exit 1; }
+          args=(-f state=success -f description="Origin serving $GITHUB_SHA (verified + edge purged)" -f log_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}")
+          if [ -n "$SHOP_URL" ]; then args+=(-f environment_url="$SHOP_URL"); fi
+          gh api -X POST "repos/${{ github.repository }}/deployments/$DEPLOY_ID/statuses" "${args[@]}"
 
       - name: check the live site
         run: npm run seo:check -- "${{ secrets.APP_URL }}"
