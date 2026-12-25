@@ -33,16 +33,18 @@
 
   var style = doc.createElement('style');
   style.textContent = [
-    '.view-nav{position:fixed;right:14px;bottom:18px;z-index:15;display:flex;flex-direction:column;gap:8px}',
+    '.view-nav{position:fixed;right:14px;bottom:18px;z-index:15;display:flex;flex-direction:column;align-items:center;gap:8px}',
     // display:flex above would otherwise override the hidden attribute.
     '.view-nav[hidden]{display:none}',
-    '.view-nav button{width:40px;height:40px;border-radius:50%;border:1px solid #d8e5de;background:rgba(255,255,255,.94);color:#0d6b4d;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 8px 20px rgba(18,54,46,.14)}',
+    // box-sizing keeps button (content-box by default) and the anchor the
+    // same 40px outer size, so the circles line up on one axis.
+    '.view-nav button{box-sizing:border-box;width:40px;height:40px;border-radius:50%;border:1px solid #d8e5de;background:rgba(255,255,255,.94);color:#0d6b4d;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 8px 20px rgba(18,54,46,.14)}',
     '.view-nav button[hidden]{display:none}',
     '.view-nav button:hover{background:#12362e;color:#c8f4dc}',
     // Download action (blog posts): icon-only round button standing alone
     // fixed until this script adopts it into the stack; hover/focus shows
     // the hint to its left.
-    '.view-download{position:fixed;right:14px;bottom:18px;z-index:15;width:40px;height:40px;border-radius:50%;border:1px solid #d8e5de;background:#0d6b4d;color:#c8f4dc;display:grid;place-items:center;text-decoration:none;box-shadow:0 8px 20px rgba(18,54,46,.18)}',
+    '.view-download{box-sizing:border-box;position:fixed;right:14px;bottom:18px;z-index:15;width:40px;height:40px;border-radius:50%;border:1px solid #d8e5de;background:#0d6b4d;color:#c8f4dc;display:grid;place-items:center;text-decoration:none;box-shadow:0 8px 20px rgba(18,54,46,.18)}',
     '.view-nav a.view-download{position:relative}',
     '.view-download:hover{background:#12362e}',
     '.view-download::after{content:attr(data-hint);position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%) translateX(4px);background:#12362e;color:#fff;font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s ease}',

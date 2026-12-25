@@ -78,7 +78,7 @@ test('họ không có bản miễn phí vẫn hiện giá từ thấp nhất và
 
 // Owner 23/12: editions are compared right on the product page (not a separate
 // blog post). A free edition opens the free download page and a paid edition
-// opens its own product page (where Mua ngay shows the form in place) - never
+// opens its own product page (where Tải ngay shows the form in place) - never
 // checkout straight from the comparison.
 test('trang sản phẩm so sánh mọi bản trong họ ngay trên trang', () => {
   const flagship = p('gtest-3m', 129000);

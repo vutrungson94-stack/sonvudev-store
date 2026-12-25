@@ -416,7 +416,7 @@ const productCallout = (post, lang, products) => {
   const name = lang === "en" ? (product.nameEn || product.name) : product.name;
   const blurb = lang === "en" ? (product.shortDescriptionEn || product.shortDescription || "") : (product.shortDescription || "");
   const price = free ? (isVi ? "Miễn phí" : "Free") : money(product.price, product.currency || "VND");
-  const cta = free ? (isVi ? "Tải ngay" : "Download now") : (isVi ? "Mua ngay" : "Buy now");
+  const cta = isVi ? "Tải ngay" : "Download now";
   return `<aside class="blog-product-cta" aria-label="${esc(isVi ? "Sản phẩm đi kèm" : "Related product")}">
 <p class="blog-product-cta-eyebrow">${esc(isVi ? "Sản phẩm đi kèm bài viết" : "Product from this guide")}</p>
 <p class="blog-product-cta-title">${esc(name)}</p>

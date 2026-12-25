@@ -52,7 +52,7 @@ test('trang sản phẩm SSR: nút mua chính dùng /?buy=<id>, sản phẩm kh�
   assert.match(vi, /rel="nofollow"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"|href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"[^>]*rel="nofollow"/,
     'nút mua chính phải có rel="nofollow"');
   assert.match(vi, /class="header-cta[^"]*"[^>]*href="(?:https?:\/\/[^"]+)?\/\?buy=p-main#products"/,
-    'header "Mua ngay" phải mở form mua của chính sản phẩm, không đẩy về danh sách');
+    'header "Tải ngay" phải mở form mua của chính sản phẩm, không đẩy về danh sách');
   assert.match(vi, /class="header-cta buy-btn"[^>]*data-buy-id="p-main"/,
     'header CTA phải mở form tại chỗ bằng buy-btn + data-buy-id (owner 23/12)');
   assert.match(vi, /class="header-cta[^"]*"[^>]*rel="nofollow"/,

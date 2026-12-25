@@ -76,7 +76,7 @@ export const renderFreePromo = (lang = DEFAULT_LOCALE, homePrefix = "", slug = "
   const pick = (key, vi) => String((json && json[key]) || vi);
   const eyebrow = pick("free.eyebrow", "Công cụ miễn phí");
   const text = pick("blog.freeCta", "Bạn muốn làm nhanh? Tải công cụ miễn phí, không cần thanh toán.");
-  const cta = pick("free.cta", "Tải miễn phí");
+  const cta = pick("free.cta", "Tải ngay");
   // Carry the product being viewed: /free without it defaults to the Spark
   // magnet, so a MouseWheel visitor landed on a USB-storage page (2026-12-06).
   const href = freeProductHref(slug, lang);
@@ -168,7 +168,8 @@ export const renderSponsorAd = (lang = DEFAULT_LOCALE, copy = getCopy(lang), slo
   const tagline = String(slot?.tagline || "").trim();
   const badge = String(slot?.badge || "").trim();
   const label = String(copy?.sponsored || (lang === "vi" ? "Quảng cáo" : "Advertisement"));
-  const cta = String(copy?.buyNow || (lang === "vi" ? "Mua ngay" : "Buy now"));
+  // Owner 25/12: every obtain-action button reads "Tải ngay", sponsor included.
+  const cta = lang === "vi" ? "Tải ngay" : "Download now";
   // One card per placement on a page, so the landmark name carries the slot
   // name: three complementary landmarks with one identical label is exactly
   // what axe's landmark-unique rule rejects.
@@ -308,7 +309,7 @@ export const renderFreeProductsList = (products, lang = DEFAULT_LOCALE, homePref
   if (!free.length) return "";
   const json = loadLocaleJson(lang);
   const heading = String((json && json["free.eyebrow"]) || "Công cụ miễn phí");
-  const cta = String((json && json["free.cta"]) || "Tải miễn phí");
+  const cta = String((json && json["free.cta"]) || "Tải ngay");
   const items = free.map((product) => {
     const shown = localize(product, lang);
     const name = esc(String(shown.name || product.name || ""));
@@ -3523,10 +3524,10 @@ export function renderProductPage(rawProduct, lang = "vi", reviews = [], related
   const buyHref = isFree
     ? freeProductHref(product.slug, lang)
     : `${homePrefix}/?buy=${encodeURIComponent(product.id)}#products`;
-  // Free/trial: "Tải ngay" (it really downloads). Paid: keep "Mua ngay" - the
-  // file only opens after payment, so "Tải ngay" would promise a download the
-  // buyer has not paid for (owner asked 23/12; honesty wins over one label).
-  const buyLabel = isFree ? (lang === "vi" ? "Tải ngay" : "Download now") : copy.buyNow;
+  // Owner 23/12 (revised): every shop action button reads "Tải ngay", free or
+  // paid. A paid click still opens the purchase form on this page - it never
+  // starts a free download.
+  const buyLabel = lang === "vi" ? "Tải ngay" : "Download now";
   // The header below closes the brand link before the navigation.
   //
   // It did not, and the cost was not visible in the markup: the HTML parser
