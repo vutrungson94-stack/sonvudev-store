@@ -613,16 +613,14 @@ export function renderBlogPost(post, lang = "vi", products = []) {
 ${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${freeGuideAds(post.slug)}
 </head>
 <body>
-  <!-- Owner 23/12: the download CTA stays pinned at the top like the site
-       header while the article scrolls, so the way to the free tool is always
-       one click away. The wrapper owns the stickiness; the language row rides
-       along inside it. -->
+  <!-- Sticky language row. The download action does NOT live here any more:
+       owner 23/12 moved it into the jump-button stack at the bottom right,
+       icon-only, with the hint on hover. -->
   <div class="blog-topbar">
   <nav class="blog-lang">
     <a href="${absolute("/")}" class="blog-home">← ${ui.home}</a>
     ${blogLanguageCombobox(post.slug, lang, ui.language)}
   </nav>
-  <div class="blog-cta-bar"><a class="button button-primary blog-cta-bar-btn" href="${esc(freeToolInfo(lang).href)}">${esc(freeToolInfo(lang).cta)} <span>→</span></a></div>
   </div>
   <!-- deferred: neither script is needed to paint the page. blog-lang.js only
        wires the combobox, and lang-detect.js only redirects when the URL has no
@@ -655,6 +653,10 @@ ${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${freeGuideAds(post.slug)}
       ${renderMorePosts(relatedPostsFor(post), lang)}
     </footer>
   </article>
+  <!-- Owner 23/12: the download action lives in the jump-button stack
+       (bottom right), icon-only; hover/focus shows the hint. view-nav.js
+       adopts this anchor into the stack; without JS it stands alone fixed. -->
+  <a class="view-download" href="${esc(freeToolInfo(lang).href)}" title="${esc(freeToolInfo(lang).cta)}" aria-label="${esc(freeToolInfo(lang).cta)}" data-hint="${esc(freeToolInfo(lang).cta)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M5 20h14"/></svg></a>
   <script defer src="${assetUrl('/lang-detect.js')}"></script>
   <script defer src="${assetUrl('/quality.js')}"></script>
   <script defer src="${assetUrl('/blog-video.js')}"></script>

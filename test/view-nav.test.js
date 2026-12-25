@@ -24,9 +24,16 @@ test('view-nav: đầu trang chỉ xuống, giữa có lên+xuống, cuối tran
   assert.match(source, /buttons\.top\.hidden = !atBottom;/);
 });
 
-test('view-nav: ẩn hoàn toàn khi trang ngắn hơn 1 view', () => {
+test('view-nav: ẩn khi trang ngắn, trừ khi có nút tải đi kèm', () => {
   assert.match(source, /var longEnough = doc\.documentElement\.scrollHeight > window\.innerHeight \+ 8;/);
-  assert.match(source, /nav\.hidden = !longEnough;/);
+  assert.match(source, /nav\.hidden = !longEnough && !download;/);
+});
+
+test('view-nav: nút tải của blog được xếp đầu cột jump, icon-only + hint khi hover', () => {
+  assert.match(source, /var download = doc\.querySelector\('a\.view-download'\);/);
+  assert.match(source, /nav\.insertBefore\(download, nav\.firstChild\)/, 'nút tải đứng đầu cột, trên các nút jump');
+  assert.match(source, /content:attr\(data-hint\)/, 'hint đọc từ data-hint của nút tải');
+  assert.match(source, /\.view-download:hover::after/, 'hover hiện hint');
 });
 
 test('view-nav: nút chỉ có icon + aria-label, không text thừa', () => {

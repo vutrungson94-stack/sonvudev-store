@@ -362,6 +362,17 @@ test('blog post: callout sản phẩm đi kèm từ catalogue, và bài viết l
   assert.doesNotMatch(renderBlogPost(post, 'vi'), /Sản phẩm đi kèm bài viết/);
 });
 
+// Owner 23/12: the download action is not a text bar in the header any more -
+// it is an icon-only button in the jump stack (bottom right), hint on hover.
+test('blog post: nút tải là icon trong cột jump, topbar không còn thanh CTA', () => {
+  const post = getBlogPostBySlug('kiem-tra-dung-luong-usb');
+  const vi = renderBlogPost(post, 'vi');
+  assert.doesNotMatch(vi, /blog-cta-bar/, 'topbar không còn nút chữ');
+  assert.match(vi, /<a class="view-download" href="[^"]*\/free\?product=spark-capacity-tester-pro" title="Tải ngay" aria-label="Tải ngay" data-hint="Tải ngay">/);
+  const en = renderBlogPost(post, 'en');
+  assert.match(en, /data-hint="Download now"/, 'hint theo ngôn ngữ trang');
+});
+
 // Owner 23/12: the footer card leads to the blog index (all posts); product
 // pages (free/slug) are reached from the in-article "tải ngay" CTAs only.
 test('thẻ cuối bài trên blog đi tới trang blog tổng, không tới trang sản phẩm', async () => {

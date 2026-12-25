@@ -39,7 +39,15 @@
     '.view-nav button{width:40px;height:40px;border-radius:50%;border:1px solid #d8e5de;background:rgba(255,255,255,.94);color:#0d6b4d;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 8px 20px rgba(18,54,46,.14)}',
     '.view-nav button[hidden]{display:none}',
     '.view-nav button:hover{background:#12362e;color:#c8f4dc}',
-    '@media(max-width:520px){.view-nav{right:10px;bottom:12px}.view-nav button{width:36px;height:36px}}',
+    // Download action (blog posts): icon-only round button standing alone
+    // fixed until this script adopts it into the stack; hover/focus shows
+    // the hint to its left.
+    '.view-download{position:fixed;right:14px;bottom:18px;z-index:15;width:40px;height:40px;border-radius:50%;border:1px solid #d8e5de;background:#0d6b4d;color:#c8f4dc;display:grid;place-items:center;text-decoration:none;box-shadow:0 8px 20px rgba(18,54,46,.18)}',
+    '.view-nav a.view-download{position:relative}',
+    '.view-download:hover{background:#12362e}',
+    '.view-download::after{content:attr(data-hint);position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%) translateX(4px);background:#12362e;color:#fff;font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s ease}',
+    '.view-download:hover::after,.view-download:focus-visible::after{opacity:1;transform:translateY(-50%) translateX(0)}',
+    '@media(max-width:520px){.view-nav{right:10px;bottom:12px}.view-nav button{width:36px;height:36px}.view-download{right:10px;bottom:12px;width:36px;height:36px}}',
   ].join('\n');
   doc.head.appendChild(style);
 
@@ -61,6 +69,11 @@
     buttons[kind] = b;
     nav.appendChild(b);
   });
+  // Adopt the page's download action (a.view-download, rendered by the blog
+  // template) as the first item of the stack, above the jump buttons. It
+  // stays visible even when the page fits in one view.
+  var download = doc.querySelector('a.view-download');
+  if (download) nav.insertBefore(download, nav.firstChild);
   doc.body.appendChild(nav);
 
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -120,7 +133,7 @@
   function update() {
     frame = 0;
     var longEnough = doc.documentElement.scrollHeight > window.innerHeight + 8;
-    nav.hidden = !longEnough;
+    nav.hidden = !longEnough && !download;
     if (!longEnough) return;
     var y = window.scrollY || doc.documentElement.scrollTop || 0;
     var atTop = y <= 2;
