@@ -231,6 +231,11 @@
    and 1160px of 14px type is a scan. Every block on this page and the ones it
    links to now shares one grid. */
 .legal{width:min(1144px,calc(100% - var(--gutter) - var(--gutter)));margin:0 auto;padding:70px 0 90px}
+/* Quick navigation between the legal/info pages (shared legalNav component). */
+.legal-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.legal-nav a{border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;color:var(--brand-deep);text-decoration:none;background:#fff}
+.legal-nav a:hover{border-color:var(--brand)}
+.legal-nav a[aria-current="page"]{background:var(--brand-ink);border-color:var(--brand-ink);color:#fff}
 /* One project-wide indent ladder: every nesting level is 10px deeper.
    h1 sits on the frame margin, h2 steps in 10px, the content a section
    introduces is 20px, and sub-content (list items under a lead line) 30px.

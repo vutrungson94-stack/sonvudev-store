@@ -195,6 +195,20 @@ test('the sitemap lists every locale homepage with hreflang, not the legal pages
   assert.ok(!body.includes('<changefreq>') && !body.includes('<priority>'), 'Google ignores changefreq/priority');
 });
 
+test('legal pages carry the shared policy nav with the current page marked', async () => {
+  for (const [path, route] of [['/terms', '/terms'], ['/privacy', '/privacy'], ['/refund', '/refund'], ['/about', '/about'], ['/contact', '/contact']]) {
+    const { body } = await get(path);
+    const nav = body.match(/<nav class="legal-nav"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '';
+    assert.ok(nav, `${path} phải có legal-nav dùng chung`);
+    assert.equal((nav.match(/<a href=/g) || []).length, 5, `${path}: đủ 5 link chính sách`);
+    assert.ok(nav.includes(`aria-current="page"`), `${path}: trang hiện tại phải được đánh dấu`);
+    assert.ok(!body.includes('{{legalNav}}'), `${path}: token phải được điền, không lộ ra HTML`);
+  }
+  const en = await get('/en/terms');
+  assert.match(en.body, /<nav class="legal-nav"[^>]*>[\s\S]*?href="\/en\/privacy"/, 'bản tiếng Anh giữ prefix locale');
+  assert.match(en.body, /Terms|Terms of Service/i, 'nhãn tiếng Anh');
+});
+
 test('/api/health reports the deployed commit', async () => {
   const { status, body } = await get('/api/health');
   assert.equal(status, 200);

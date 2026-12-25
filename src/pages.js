@@ -1709,6 +1709,27 @@ export const footerLinks = (route, copy = null, prefix = "") =>
     .map((link) => chromeLink(link, route, copy, prefix)).join("");
 
 /**
+ * Quick navigation between the legal/info pages, rendered at the top of each
+ * one (owner architecture 23/12, StaticDocTemplate): a reader on /terms can
+ * reach /refund or /contact without going back to the footer. Labels come
+ * from the same locale dictionary the footer uses; the current page carries
+ * aria-current="page".
+ */
+export const legalNav = (route, lang = DEFAULT_LOCALE) => {
+  const prefix = lang === DEFAULT_LOCALE ? "" : `/${lang}`;
+  const json = loadLocaleJson(lang);
+  const links = FOOTER_LINKS
+    .filter((link) => ["/terms", "/privacy", "/refund", "/about", "/contact"].includes(link.route))
+    .map((link) => {
+      const label = String((json && json[link.key]) || link.vi || "");
+      const current = route === link.route ? ' aria-current="page"' : "";
+      return `<a href="${esc(`${prefix}${link.href}`)}"${current}>${esc(label)}</a>`;
+    }).join("");
+  const label = lang === "vi" ? "Trang chính sách" : "Policies";
+  return `<nav class="legal-nav" aria-label="${esc(label)}">${links}</nav>`;
+};
+
+/**
  * The footer as one element, for the page rendered in code rather than from a
  * template. The template pages get their <footer> from their own file so the brand
  * wordmark and the tagline stay in the markup; this is the same bar without the
@@ -1750,7 +1771,7 @@ export const PAGE_TOKENS = [
   "site", "brandName", "brandWordmark", "support", "paymentWindowHours",
   "localeRegistry",
   "reviewMinLength", "reviewMaxLength", "year", "legalEntityLine", "businessContactHtml", "jsonLd", "iconLinks", "cssVersion",
-  "policyUpdated", "policyUpdatedDisplay", "headerNav", "footerLinks", "founder", "brandPhone", "brandAddress",
+  "policyUpdated", "policyUpdatedDisplay", "headerNav", "footerLinks", "legalNav", "founder", "brandPhone", "brandAddress",
   "contactPhoneCardAttr", "contactAddressCardAttr", "freeGuideHref", "freeProductsHtml", "freeHeroHtml",
   "gcrOptInScript",
   "freeMetaTitle", "freeMetaDescription", "freeMetaImage",
@@ -1847,6 +1868,7 @@ export function pageTokenValues({ products = [], reviewLimits = null, page = "",
     // inside its own language.
     headerNav: headerNav(route, null, prefix),
     footerLinks: footerLinks(route, null, prefix),
+    legalNav: legalNav(route, lang),
     // The /free page closes the loop with the guide that already links to it,
     // and lists every free product the admin published — no code edit needed.
     freeGuideHref: freeGuideHref(lang, freeProductSlug),
