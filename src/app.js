@@ -880,12 +880,15 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
 // (orders and account pages are /api/* and no-store). Owner decision 2026-12-23,
 // superseding the 2026-11-18 one-day TTL: a deploy must reach every reader at
 // once without asking them to hard-refresh, and customers must not be stuck on
-// yesterday's page. So browsers get `no-cache` (they revalidate; Express sends
-// an ETag, so an unchanged page is a cheap 304, not a full download), while the
-// EDGE keeps `s-maxage=300` and serves stale copies while revalidating
-// (stale-while-revalidate) or when the origin is suspended (stale-if-error) -
-// the failover from 18/11 is preserved. A verified deploy still purges the edge
-// (checks.yml).
+// yesterday's page. Revised 2026-12-25 for scale: browsers get `max-age=0`
+// (they revalidate every load; Express sends an ETag, so an unchanged page is
+// a cheap 304), while SHARED caches may serve the response for `s-maxage=300`
+// and refresh in the background (stale-while-revalidate), with stale-if-error
+// preserving the failover from 18/11. `no-cache` was replaced by `max-age=0`
+// because no-cache also forces EDGE revalidation on every request, defeating
+// the shared-cache TTL (and Tiered Cache aggregation) under load. A verified
+// deploy still purges the edge (checks.yml), so the 300s window does not pin
+// a stale release after a deploy.
 // Do NOT add `no-transform`. It stopped Cloudflare from injecting the JavaScript
 // Detection loader (/cdn-cgi/challenge-platform/scripts/jsd/main.js), but it also
 // stopped Brotli: the 116 KB page travelled uncompressed. Since 2026-11-20 JSD is
@@ -894,7 +897,7 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
 // before re-adding it: if JSD is ever turned back on, its deprecated Chrome APIs
 // drop live Best Practices to 81 again (gate: 0.90), and `no-transform` is the
 // fallback. Only HTML uses this constant; CSS/JS/images keep their own cache.
-const PUBLIC_PAGE_CACHE = "public, no-cache, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000";
+const PUBLIC_PAGE_CACHE = "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000";
 
 const sendPage = (file, lang = DEFAULT_LOCALE) => async (req, res) => {
   try {

@@ -47,7 +47,8 @@ test('public HTML revalidates in the browser, is edge-cached briefly and survive
     const response = await fetch(`${base}${route}`);
     const cc = response.headers.get('cache-control') || '';
     assert.match(cc, /public/, `${route} must be a shared cache`);
-    assert.match(cc, /no-cache/, `${route} must revalidate in the browser so a deploy reaches readers at once`);
+    assert.match(cc, /max-age=0/, `${route} must revalidate in the browser so a deploy reaches readers at once`);
+    assert.doesNotMatch(cc, /no-cache/, `${route} must let shared caches serve within s-maxage (Tiered Cache aggregation)`);
     assert.match(cc, /s-maxage=300/, `${route} keeps a short edge TTL`);
     assert.match(cc, /stale-while-revalidate/, `${route} must refresh in the background`);
     assert.match(cc, /stale-if-error=2592000/, `${route} must serve cached HTML when the origin is suspended`);

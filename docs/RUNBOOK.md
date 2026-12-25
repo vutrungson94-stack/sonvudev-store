@@ -452,7 +452,7 @@ Log Caddy và log ứng dụng nằm ngoài `ReadWritePaths`, hãy kiểm tra `d
 ### Edge failover khi origin suspend (18/11/2026)
 
 - **Cập nhật 23/12/2026 (chủ shop quyết định):** HTML công khai gửi
-  `Cache-Control: public, no-cache, s-maxage=300, stale-while-revalidate=86400,
+  `Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=86400,
   stale-if-error=2592000`. Trình duyệt **luôn revalidate** (ETag → 304 rẻ) để
   deploy tới mọi người ngay, khách không phải Ctrl+F5; **edge vẫn cache 5 phút**
   và vẫn phục vụ bản cũ khi origin suspend qua `stale-if-error` nên failover
@@ -465,8 +465,11 @@ Log Caddy và log ứng dụng nằm ngoài `ReadWritePaths`, hãy kiểm tra `d
 - **Phía Cloudflare (chủ shop thao tác trên dashboard, không cần code):**
   (a) Caching → Cache Rules → tạo rule "Bypass HTML cache": Hostname = `sonvudev.com`
   AND File extension is not in (`css`, `js`, `png`, `jpg`, `webp`, `svg`, `ico`, `woff2`)
-  → Bypass cache; (b) Caching → Configuration → Browser Cache TTL =
-  *Respect Existing Headers*; (c) sau deploy có thể *Purge Everything*
+  → **Eligible for cache** (đổi từ Bypass cache ngày 25/12: HTML nay được edge
+  phục vụ trong `s-maxage=300` và Tiered Cache gộp lượt chạm origin; trình duyệt
+  vẫn luôn kiểm tra bản mới nhờ `max-age=0`); (b) Caching → Tiered Cache →
+  topology **Basic** → Enable; (c) Caching → Configuration → Browser Cache TTL =
+  *Respect Existing Headers*; (d) sau deploy có thể *Purge Everything*
   (Caching → Configuration) để mọi edge đổi ngay. CSS/JS/ảnh đã mang
   `?v=<hash>` từ `asset-manifest.json` nên giữ cache 1 năm vẫn an toàn.
 - `public/sw.js` là **service worker quảng cáo bên thứ ba** (Monetag/3nbf4), không
