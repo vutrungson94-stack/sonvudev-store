@@ -3408,6 +3408,46 @@ ${chip}
 <ul class="rp-files">${rows.join("")}</ul>
 </details>`;
 };
+
+// Shared family comparison (owner 23/12): the editions of one product family
+// compared side by side on the product page itself - name, price, machines and
+// the feature list each edition actually ships. Free editions link to the free
+// download page; paid editions link to their own product page, where the
+// purchase form opens. Ordered by licence tier, then price, so the ladder
+// reads in order instead of catalogue order.
+const editionTierRank = (slug) => {
+  const s = String(slug || "");
+  if (s === "gtest-trial") return 0;
+  if (/^gtest-personal-\d/.test(s)) return 1;
+  if (/^gtest-personal-full-/.test(s)) return 2;
+  if (/^gtest-business-core-/.test(s)) return 3;
+  if (/^gtest-company-/.test(s)) return 4;
+  return 0;
+};
+const familyScopeLabel = (member, shown, lang) => {
+  const text = [member.slug, shown?.name, shown?.shortDescription, ...(shown?.features || [])].join(" ").toLowerCase();
+  const vi = lang === "vi";
+  if (/nhiều máy|nhieu may|many machines|không giới hạn số máy|unlimited.*machine|10 thiết bị|10 devices/.test(text)) return vi ? "Nhiều máy" : "Many machines";
+  if (/1 máy|1 thiết bị|one machine|single-machine|gắn 1 máy|1 device/.test(text)) return vi ? "1 máy" : "1 machine";
+  return "—";
+};
+const renderFamilyComparison = (members, currentSlug, lang, formatPrice) => {
+  const sellable = (members || []).filter(isSellable);
+  if (!sellable.filter((m) => m.slug !== currentSlug).length) return "";
+  const vi = lang === "vi";
+  const ordered = [...sellable].sort((a, b) => editionTierRank(a.slug) - editionTierRank(b.slug) || Number(a.price || 0) - Number(b.price || 0));
+  const head = [vi ? "Phiên bản" : "Edition", vi ? "Giá" : "Price", vi ? "Số máy" : "Machines", vi ? "Tính năng" : "Features", ""];
+  const rows = ordered.map((m) => {
+    const shown = localize(m, lang);
+    const free = isFreeProduct(m);
+    const href = free ? freeProductHref(m.slug, lang) : productUrl(m.slug, lang);
+    const cta = free ? freeLabel(lang) : (vi ? "Xem bản" : "View edition");
+    const feats = (shown.features || m.features || []).filter(Boolean);
+    return `<tr${m.slug === currentSlug ? ' class="is-current"' : ""}><td><a href="${esc(href)}">${esc(shown.name)}</a>${m.slug === currentSlug ? ` <em>(${vi ? "bản đang xem" : "viewing"})</em>` : ""}</td><td>${esc(free ? freeLabel(lang) : formatPrice(m))}</td><td>${esc(familyScopeLabel(m, shown, lang))}</td><td>${feats.length ? feats.map((f) => esc(f)).join("<br>") : "—"}</td><td><a href="${esc(absolute(href))}">${esc(cta)}</a></td></tr>`;
+  }).join("");
+  return `<section class="detail-block family-compare"><h2>${vi ? "So sánh các phiên bản" : "Compare editions"}</h2><div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+};
+
 export function renderProductPage(rawProduct, lang = "vi", reviews = [], related = [], familyMembers = []) {
   const product = localize(rawProduct, lang);
   const url = absolute(productUrl(product.slug, lang));
@@ -3522,7 +3562,7 @@ ${renderReleasePreview(product, lang, buyHref, isFreeProduct(product) ? "" : pro
 ${renderProductGuideLink(product, lang, homePrefix, familyMembers.map((m) => m.slug))}
 ${isFreeProduct(product) ? renderFreePromo(lang, homePrefix, product.slug) : ""}
 ${aiSummaryBlock(product, lang, copy)}
-${familyMembers.filter((m) => isSellable(m) && m.slug !== product.slug).length ? `<section class="detail-block"><h2>${lang === "vi" ? "Các bản phát hành" : "Editions"}</h2><ul class="feature-grid">${familyMembers.filter((m) => isSellable(m)).map((m) => { const shown = localize(m, lang); const href = isFreeProduct(m) ? freeProductHref(m.slug, lang) : productUrl(m.slug, lang); return `<li><a href="${esc(href)}">${esc(shown.name)}</a> · ${esc(isFreeProduct(m) ? freeLabel(lang) : displayPrice(m))} · <a href="${esc(absolute(href))}">${esc(isFreeProduct(m) ? freeLabel(lang) : (lang === "vi" ? "Xem bản" : "View edition"))}</a>${m.slug === product.slug ? " (bản đang xem)" : ""}</li>`; }).join("")}</ul></section>` : ""}
+${renderFamilyComparison(familyMembers, product.slug, lang, displayPrice)}
 ${features.length ? `<section class="detail-block"><h2>${esc(copy.features)}</h2><ul class="feature-grid">${features.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>` : ""}
 ${product.requirements ? `<section class="detail-block"><h2>${esc(copy.requirements)}</h2><p>${esc(product.requirements).replace(/\n/g, "<br>")}</p></section>` : ""}
 ${(product.fileSize || product.file_size) ? `<section class="detail-block"><h2>${esc(copy.fileSizeLabel)}</h2><p>${esc(formatBytes(product.fileSize || product.file_size))}</p></section>` : ""}

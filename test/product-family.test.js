@@ -76,21 +76,24 @@ test('họ không có bản miễn phí vẫn hiện giá từ thấp nhất và
   assert.match(card, /Fam A/);
 });
 
-// Owner 23/12: from the edition list, a free edition opens the free download
-// page and a paid edition opens its own product page (where Mua ngay shows the
-// form in place) - never checkout straight from the list.
-test('trang sản phẩm liệt kê mọi bản trong họ', () => {
+// Owner 23/12: editions are compared right on the product page (not a separate
+// blog post). A free edition opens the free download page and a paid edition
+// opens its own product page (where Mua ngay shows the form in place) - never
+// checkout straight from the comparison.
+test('trang sản phẩm so sánh mọi bản trong họ ngay trên trang', () => {
   const flagship = p('gtest-3m', 129000);
   const html = renderProductPage(flagship, 'vi', [], [], [p('gtest-trial', 0), p('gtest-1m', 49000), flagship]);
-  assert.match(html, /Các bản phát hành/);
+  assert.match(html, /So sánh các phiên bản/);
+  assert.match(html, /<table>/, 'so sánh dạng bảng, không phải danh sách rời');
+  assert.match(html, /49\.000/, 'bảng có giá từng bản');
   assert.match(html, /free\?product=gtest-trial/, 'bản miễn phí dẫn về trang tải free');
   assert.match(html, /href="[^"]*\/product\/gtest-1m"/, 'bản trả phí dẫn về trang sản phẩm của bản đó');
-  assert.doesNotMatch(html, /\?buy=gtest-1m/, 'danh sách bản không mở thẳng form mua');
+  assert.doesNotMatch(html, /\?buy=gtest-1m/, 'bảng so sánh không mở thẳng form mua');
   assert.match(html, /\(bản đang xem\)/);
 });
 
-test('họ một bản không hiện khối các bản phát hành', () => {
+test('họ một bản không hiện bảng so sánh', () => {
   const only = { ...p('solo', 99000), itemGroupId: '' };
   const html = renderProductPage(only, 'vi', [], [], [only]);
-  assert.doesNotMatch(html, /Các bản phát hành/);
+  assert.doesNotMatch(html, /So sánh các phiên bản/);
 });
