@@ -508,7 +508,7 @@ export function renderBlogPost(post, lang = "vi", products = []) {
     (m, _attrs, slug, inner) => {
       const text = inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
       const hay = `${m} ${text}`.toLowerCase();
-      const isBuy = /\bdata-buy\b|\bdata-purchase\b|class="[^"]*\b(?:buy|purchase|checkout|btn-buy|btn-purchase|order-now|add-to-cart|cart)\b[^"]*"|\b(?:mua ngay|đặt mua|mua hàng|thanh toán ngay|buy now|purchase now|order now|checkout|add to cart)\b/i.test(hay);
+      const isBuy = /\bdata-buy\b|\bdata-purchase\b|class="[^"]*\b(?:buy|purchase|checkout|btn-buy|btn-purchase|order-now|add-to-cart|cart|download)\b[^"]*"|\b(?:mua ngay|đặt mua|mua hàng|thanh toán ngay|tải ngay|tải xuống ngay|buy now|purchase now|order now|checkout|add to cart|download now)\b/i.test(hay);
       const href = isBuy ? buyHref(slug, lang) : productPageHref(slug, lang);
       const rewritten = m.replace(/href="\/product\/[^"?#\s]+"/i, `href="${href}"`);
       // A buy CTA opens /?buy=<id>, which serves the homepage bytes under a query
@@ -520,8 +520,12 @@ export function renderBlogPost(post, lang = "vi", products = []) {
         : rewritten.replace(/<a\b/i, '<a rel="nofollow"');
     }
   );
+  // Authored images below the fold must not compete with first paint on a
+  // weak network. Current posts already lazy-load their screenshots; this
+  // guards any future image that forgets the attribute.
+  const lazyContentHtml = contentHtml.replace(/<img(?![^>]*\bloading\s*=)/gi, '<img loading="lazy" decoding="async"');
   // Heading anchors + the table of contents built from them (owner 23/12).
-  const { html: anchoredHtml, items: tocItems } = withHeadingAnchors(contentHtml);
+  const { html: anchoredHtml, items: tocItems } = withHeadingAnchors(lazyContentHtml);
   const tocHtml = renderTableOfContents(tocItems, lang);
   // One guide owns the free tool. The CTA is a normal crawlable link (no ?buy):
   // it leads to the free landing page, where the email + consent form lives.
