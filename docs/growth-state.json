@@ -1,61 +1,82 @@
 {
-  "generatedAt": "2026-12-14T02:10:40.565Z",
+  "generatedAt": "2026-12-25T07:12:57.953Z",
   "summary": {
-    "total": 6,
+    "total": 7,
     "P0": 0,
     "P1": 1,
-    "P2": 5,
-    "dropped": 0
+    "P2": 6,
+    "dropped": 3
   },
   "tasks": [
     {
-      "id": "slo-below-target",
+      "id": "oversize-file:pc-cleanup",
       "priority": "P1",
-      "title": "Availability đo được 95.0703% dưới mục tiêu 99,5%",
-      "evidence": "availability=95.0703",
-      "nextStep": "Đọc docs/SLO.md + postmortem gần nhất, tìm cửa sổ lỗi trong Cloudflare GraphQL rồi xử lý nguyên nhân gốc.",
+      "title": "pc-cleanup nặng 125 MB — tách theo nền tảng để mỗi khách chỉ tải đúng bản của mình",
+      "evidence": "fileSize=131034598 (125.0 MB)",
+      "nextStep": "Build riêng từng nền tảng (vd win-x64), publish từng file, ghi chú SHA-256 từng bản. Khách Windows không phải tải runtime macOS/Linux.",
       "approvalRequired": false
+    },
+    {
+      "id": "expansion:baos",
+      "priority": "P2",
+      "title": "BAOS/BCTC: xác minh phạm vi, bản quyền và thị trường trước khi đóng gói thành sản phẩm bán",
+      "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
+      "nextStep": "Đọc README/source của thư mục BAOS, xác định phần nào là của chủ shop, rồi mới lập kế hoạch đóng gói (publish-product.mjs).",
+      "approvalRequired": true
+    },
+    {
+      "id": "expansion:file-copy-accelerator",
+      "priority": "P2",
+      "title": "File Copy Accelerator: XÁC MINH BẢN QUYỀN trước mọi việc bán hàng (thư mục có dấu hiệu đóng gói ứng dụng bên thứ ba)",
+      "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
+      "nextStep": "Chỉ khi chứng minh được quyền phân phối mới được đưa vào catalog; nếu là bản repack của hãng khác thì bỏ khỏi kế hoạch (GROWTH_REVIEWED).",
+      "approvalRequired": true
     },
     {
       "id": "expansion:toolchain-build",
       "priority": "P2",
-      "title": "_Build (gbuild): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng",
+      "title": "GBuild (UI của _Build): dựng giao diện và phát hành khi chủ shop duyệt — KHÔNG bán bản CLI gbuild",
       "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
-      "nextStep": "Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: xử lý nhiễu OTLP/signing đã ghi nhận, kiểm chứng launcher Linux/macOS trên CI thật.",
+      "nextStep": "Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: kiểm chứng launcher Linux/macOS trên CI thật, rồi chờ chủ shop duyệt hướng UI + bảng giá. Cấm niêm yết CLI _Build.",
       "approvalRequired": true
     },
     {
       "id": "expansion:toolchain-sync",
       "priority": "P2",
-      "title": "_Sync (gsync): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng",
+      "title": "GSync (UI của _Sync): dựng giao diện và phát hành khi chủ shop duyệt — KHÔNG bán bản CLI gsync",
       "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
-      "nextStep": "Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: đánh giá mức sẵn sàng đóng gói (standalone/installer) trước khi niêm yết.",
+      "nextStep": "Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: hoàn tất đánh giá đóng gói, rồi chờ chủ shop duyệt hướng UI + bảng giá. Cấm niêm yết CLI _Sync.",
       "approvalRequired": true
     },
     {
-      "id": "expansion:toolchain-tests",
+      "id": "expansion:usb-format-utility",
       "priority": "P2",
-      "title": "_Tests (gtest): bán riêng bản CLI sau khi ổn định, sau đó dựng UI tương đương đa nền tảng",
+      "title": "USB Format Utility chứa Rufus (phần mềm bên thứ ba): chỉ làm nội dung hướng dẫn/freebie kèm giấy phép, không bán như sản phẩm riêng",
       "evidence": "Ứng viên mở rộng từ kho sản phẩm cục bộ của chủ shop",
-      "nextStep": "Xem docs/TOOLCHAIN-PRODUCTIZATION-PLAN.md giai đoạn 0-1: sửa Node adapter, chạy SelfTest xanh trên Windows + Linux/macOS CI, thêm LICENSE.",
+      "nextStep": "Viết bài hướng dẫn định dạng USB an toàn (SEO) hoặc đóng gói kèm GPL notice đầy đủ; cấm đặt giá bán cho binary của bên thứ ba.",
       "approvalRequired": true
-    },
-    {
-      "id": "slo-partial-window",
-      "priority": "P2",
-      "title": "SLO availability chưa đo đủ cửa sổ 30 ngày — giữ nguyên trạng \"chưa đo được\", không công bố 100%",
-      "evidence": "gaps=availability,errorRate,latencyP95,testPassRate,buildSuccessRate,deploySuccessRate",
-      "nextStep": "Chạy npm run slo:ingest:cloudflare:30d và để metrics-trends tích lũy điểm; chỉ claim SLO khi coverage đủ 30 ngày.",
-      "approvalRequired": false
     },
     {
       "id": "spc-measuring",
       "priority": "P2",
       "title": "SPC chưa đủ điểm (cần >=25) — tiếp tục tích lũy metrics-trends hằng ngày, không kết luận",
-      "evidence": "sufficient=false outOfControl=tests,testFiles,dependencies,i18nKeys,indexablePages,localizedPages,deploymentFrequency,leadTimeDays,changeFailureRate",
+      "evidence": "sufficient=false outOfControl=deploymentFrequency,leadTimeDays,changeFailureRate,escapeRate",
       "nextStep": "Để metrics-trends.yml chạy hằng ngày; xem lại khi sampleSufficient=true.",
       "approvalRequired": false
     }
   ],
-  "dropped": []
+  "dropped": [
+    {
+      "id": "slo-below-target",
+      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
+    },
+    {
+      "id": "expansion:toolchain-tests",
+      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
+    },
+    {
+      "id": "slo-partial-window",
+      "reason": "Signal đã hết (điều kiện tạo việc không còn đúng) — việc tự rụng khỏi kế hoạch."
+    }
+  ]
 }
