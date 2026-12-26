@@ -1,4 +1,5 @@
 {
+<<<<<<< HEAD
   "generatedAt": "2026-12-26T00:22:01.071Z",
   "metrics": {
     "deploymentFrequency": {
@@ -6,11 +7,21 @@
       "stdev": 7.7459,
       "ucl": 33.6406,
       "lcl": -12.8347,
+=======
+  "generatedAt": "2026-12-25T09:44:26.725Z",
+  "metrics": {
+    "deploymentFrequency": {
+      "mean": 9.8543,
+      "stdev": 7.4421,
+      "ucl": 32.1807,
+      "lcl": -12.472,
+>>>>>>> 7d091f3d231e17fa52894cbe4f7414e666c2c496
       "latest": 23.02,
       "inControl": false,
       "signals": [
         "eight-points-one-side-of-mean"
       ],
+<<<<<<< HEAD
       "n": 24,
       "sufficient": false
     },
@@ -19,11 +30,22 @@
       "stdev": 0.0242,
       "ucl": 0.1098,
       "lcl": -0.0356,
+=======
+      "n": 23,
+      "sufficient": false
+    },
+    "leadTimeDays": {
+      "mean": 0.0365,
+      "stdev": 0.0246,
+      "ucl": 0.1103,
+      "lcl": -0.0373,
+>>>>>>> 7d091f3d231e17fa52894cbe4f7414e666c2c496
       "latest": 0.05,
       "inControl": false,
       "signals": [
         "eight-points-one-side-of-mean"
       ],
+<<<<<<< HEAD
       "n": 24,
       "sufficient": false
     },
@@ -32,11 +54,22 @@
       "stdev": 0.0927,
       "ucl": 0.5233,
       "lcl": -0.0329,
+=======
+      "n": 23,
+      "sufficient": false
+    },
+    "changeFailureRate": {
+      "mean": 0.2403,
+      "stdev": 0.0916,
+      "ucl": 0.5151,
+      "lcl": -0.0344,
+>>>>>>> 7d091f3d231e17fa52894cbe4f7414e666c2c496
       "latest": 0.3581,
       "inControl": false,
       "signals": [
         "eight-points-one-side-of-mean"
       ],
+<<<<<<< HEAD
       "n": 24,
       "sufficient": false
     },
@@ -45,12 +78,26 @@
       "stdev": 0.0958,
       "ucl": 0.5905,
       "lcl": 0.0156,
+=======
+      "n": 23,
+      "sufficient": false
+    },
+    "escapeRate": {
+      "mean": 0.3,
+      "stdev": 0.1,
+      "ucl": 0.6,
+      "lcl": 0,
+>>>>>>> 7d091f3d231e17fa52894cbe4f7414e666c2c496
       "latest": 0.3333333333333333,
       "inControl": false,
       "signals": [
         "eight-points-one-side-of-mean"
       ],
+<<<<<<< HEAD
       "n": 11,
+=======
+      "n": 10,
+>>>>>>> 7d091f3d231e17fa52894cbe4f7414e666c2c496
       "sufficient": false
     },
     "sloBreachCount": {
@@ -61,7 +108,11 @@
       "latest": 0,
       "inControl": true,
       "signals": [],
+<<<<<<< HEAD
       "n": 24,
+=======
+      "n": 23,
+>>>>>>> 7d091f3d231e17fa52894cbe4f7414e666c2c496
       "sufficient": false
     }
   },
