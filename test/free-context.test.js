@@ -204,13 +204,26 @@ test('/free?product=<slug> hiện bảng chi tiết gói tải cho sản phẩm 
   // title attribute and is swapped on toggle by view-nav.js.
   assert.match(widget, /class="rp-toggle" data-expand="Xem file" data-collapse="Thu gọn" title="Xem file"/, 'hint thu gọn là Xem file');
   assert.match(enWidget, /data-expand="View files" data-collapse="Collapse"/, 'hint theo ngôn ngữ của trang');
-  assert.match(widget, /<span class="rp-name">[\s\S]*?<\/span><\/span>\s*<span class="rp-toggle"/, 'mũi tên đứng ngay sau tên file nén');
+  // Owner 26/12: the disclosure is a centered handle under the card, not an
+  // item in the action row; it stays inside <summary> so the native toggle
+  // works with no JavaScript, and comes after chip + download in the markup.
+  const head = widget.match(/<summary class="rp-head">[\s\S]*?<\/summary>/)?.[0] || '';
+  assert.ok(head.includes('class="rp-toggle"'), 'tay nắm vẫn nằm trong summary để bấm mở không cần JS');
+  assert.ok(head.indexOf('class="rp-toggle"') > head.indexOf('class="rp-download"'),
+    'tay nắm đứng sau nút tải và chip (đặt dưới đáy khung)');
+  assert.ok(head.indexOf('class="rp-download"') > head.indexOf('class="rp-size"'),
+    'chip dung lượng đứng trước nút tải');
   assert.match(widget, /class="rp-download[^"]*"[^>]*>[\s\S]*?<span>Tải ngay<\/span>/, 'nút tải/mua dùng chung nhãn Tải ngay');
   assert.match(enWidget, /<span>Download now<\/span>/, 'nhãn tiếng Anh của nút tải');
   const nav = await fs.readFile(path.join(process.cwd(), 'public', 'view-nav.js'), 'utf8');
   assert.match(nav, /details\.addEventListener\('toggle', setHint\)/, 'hint phải đổi theo trạng thái mở/thu gọn');
   const css = await fs.readFile(path.join(process.cwd(), 'public', 'styles.css'), 'utf8');
-  assert.match(css, /\.release-preview\[open\] \.rp-toggle svg\{transform:rotate\(90deg\)\}/, 'mũi tên xoay khi mở');
+  assert.match(css, /\.release-preview \.rp-toggle\{position:absolute;left:50%;bottom:-13px;transform:translateX\(-50%\)/,
+    'tay nắm căn giữa dưới đáy khung');
+  assert.match(css, /\.release-preview\[open\] \.rp-toggle svg\{transform:rotate\(180deg\)\}/, 'mũi tên lật lên khi mở');
+  assert.match(css, /\.release-preview \.rp-size\{order:4;/, 'chip dung lượng đứng trước nút tải');
+  assert.match(css, /\.release-preview \.rp-download\{order:5;[^}]*margin-left:auto/, 'nút tải luôn đẩy sát mép phải');
+  assert.match(css, /\.release-preview\[open\] \.rp-files\{[^}]*padding-top:20px/, 'danh sách mở chừa chỗ cho tay nắm');
 
   const bare = await get('/free');
   const bareWidget = bare.match(/<details class="release-preview">[\s\S]*?<\/details>/)?.[0] || '';
