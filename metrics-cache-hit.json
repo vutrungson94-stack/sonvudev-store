@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T09:44:32.459Z",
+  "generatedAt": "2026-12-26T09:17:22.590Z",
   "origin": "https://sonvudev.com",
   "samples": 3,
   "hitRate": 0.667,
@@ -16,24 +16,24 @@
       "path": "/",
       "readings": [
         {
-          "cache": "MISS",
+          "cache": "REVALIDATED",
           "age": null,
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e84ad80fad02-MSP",
+          "ray": "a6fefddf6deaf606-ORD",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e85578f6ad02-MSP",
+          "ray": "a6fefde3cb46f606-ORD",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e855a91ead02-MSP",
+          "ray": "a6fefde3fb8bf606-ORD",
           "status": 200
         }
       ]
@@ -42,24 +42,24 @@
       "path": "/en/",
       "readings": [
         {
-          "cache": "MISS",
+          "cache": "REVALIDATED",
           "age": null,
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e855f949ad02-MSP",
+          "ray": "a6fefde43bcbf606-ORD",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e8577a55ad02-MSP",
+          "ray": "a6fefdef3837f606-ORD",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e857ba7aad02-MSP",
+          "ray": "a6fefdef686df606-ORD",
           "status": 200
         }
       ]
@@ -71,21 +71,21 @@
           "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6f6e857faa7ad02-MSP",
+          "ray": "a6fefdef888ff606-ORD",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6f6e85a4c2aad02-MSP",
+          "ray": "a6fefdf4ee3bf606-ORD",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=31536000",
-          "ray": "a6f6e85a9c72ad02-MSP",
+          "ray": "a6fefdf50e53f606-ORD",
           "status": 200
         }
       ]
@@ -97,21 +97,21 @@
           "cache": "MISS",
           "age": null,
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e85abc9aad02-MSP",
+          "ray": "a6fefdf55e9bf606-ORD",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e8627a35ad02-MSP",
+          "ray": "a6fefdf7f9c2f606-ORD",
           "status": 200
         },
         {
           "cache": "HIT",
           "age": "0",
           "cacheControl": "public, max-age=0, s-maxage=300, stale-while-revalidate=86400, stale-if-error=2592000",
-          "ray": "a6f6e8629a4dad02-MSP",
+          "ray": "a6fefdf819e8f606-ORD",
           "status": 200
         }
       ]
