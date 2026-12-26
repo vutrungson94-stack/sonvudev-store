@@ -26,8 +26,8 @@ variables:
 ## Files changed
 
 1. **src/pages.js**
-   - `RP_ICON.caret`: small right-pointing caret becomes a wide down chevron
-     (28x12 viewBox) matching the handle-under-card design.
+   - `RP_ICON.caret`: small right-pointing caret becomes a slim, wide down
+     chevron (28x12 viewBox, 1.6px stroke) matching the handle-under-card design.
    - `renderReleasePreview()`: toggle span moved after the size chip; comment
      updated to record the owner decision (handle under the card, download at
      the far right). Data attributes `data-expand`/`data-collapse`, title and

@@ -204,6 +204,8 @@ test('/free?product=<slug> hiện bảng chi tiết gói tải cho sản phẩm 
   // title attribute and is swapped on toggle by view-nav.js.
   assert.match(widget, /class="rp-toggle" data-expand="Xem file" data-collapse="Thu gọn" title="Xem file"/, 'hint thu gọn là Xem file');
   assert.match(enWidget, /data-expand="View files" data-collapse="Collapse"/, 'hint theo ngôn ngữ của trang');
+  assert.match(widget, /class="rp-toggle"[\s\S]*?<svg[^>]*stroke-width="1\.6"/,
+    'mũi tên tay nắm mảnh (1.6px), không phải mũi tên dày');
   // Owner 26/12: the disclosure is a centered handle under the card, not an
   // item in the action row; it stays inside <summary> so the native toggle
   // works with no JavaScript, and comes after chip + download in the markup.
