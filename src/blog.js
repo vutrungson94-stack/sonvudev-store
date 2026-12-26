@@ -83,9 +83,12 @@ const buyHref = (slug, lang = "vi") => {
   // A free/0đ product is a lead magnet: its CTA goes to the free download page,
   // never to a payment form — and it carries the product slug, because /free
   // without one defaults to the Spark magnet (a MouseWheel reader landed on a
-  // USB page). Paid products keep the canonical /?buy=<id> flow.
+  // USB page). Paid products now land on the product page itself and open the
+  // purchase form there (owner decision 26/12). The canonical checkout URL is
+  // still /?buy=<id>, but the product page is now its location.
   if (isFreeProduct(product)) return absolute(freeProductHref(slug, lang));
-  return absolute(`/?buy=${encodeURIComponent(product.id)}#products`);
+  // Link to the product page with ?buy= so the purchase form opens in place.
+  return `${productPageHref(slug, lang)}?buy=${encodeURIComponent(product.id)}`;
 };
 
 // Parsed posts, keyed by the directory's mtime+size stamp.
@@ -412,7 +415,7 @@ const productCallout = (post, lang, products) => {
   if (!product) return "";
   const isVi = lang === "vi";
   const free = isFreeProduct(product);
-  const href = free ? freeProductHref(product.slug, lang) : `/?buy=${encodeURIComponent(product.id)}`;
+  const href = free ? freeProductHref(product.slug, lang) : `${productPageHref(product.slug, lang)}?buy=${encodeURIComponent(product.id)}`;
   const name = lang === "en" ? (product.nameEn || product.name) : product.name;
   const blurb = lang === "en" ? (product.shortDescriptionEn || product.shortDescription || "") : (product.shortDescription || "");
   const price = free ? (isVi ? "Miễn phí" : "Free") : money(product.price, product.currency || "VND");
@@ -511,9 +514,11 @@ export function renderBlogPost(post, lang = "vi", products = []) {
       const isBuy = /\bdata-buy\b|\bdata-purchase\b|class="[^"]*\b(?:buy|purchase|checkout|btn-buy|btn-purchase|order-now|add-to-cart|cart|download)\b[^"]*"|\b(?:mua ngay|đặt mua|mua hàng|thanh toán ngay|tải ngay|tải xuống ngay|buy now|purchase now|order now|checkout|add to cart|download now)\b/i.test(hay);
       const href = isBuy ? buyHref(slug, lang) : productPageHref(slug, lang);
       const rewritten = m.replace(/href="\/product\/[^"?#\s]+"/i, `href="${href}"`);
-      // A buy CTA opens /?buy=<id>, which serves the homepage bytes under a query
-      // string. For a crawler that is a duplicate of /, so the link must not invite
-      // a crawl or pass PageRank; the canonical tag already consolidates the two.
+      // A buy CTA opens /product/<slug>?buy=<id>, which serves the product page
+      // bytes under a query string (duplicate of /product/<slug>). The link must
+      // still be nofollow to avoid passing PageRank on a duplicate URL; the
+      // canonical tag already consolidates. (The previous flow used /?buy=<id>
+      // to serve the homepage, which is no longer the case.) the two.
       if (!isBuy) return rewritten;
       return /\brel="/i.test(rewritten)
         ? rewritten.replace(/\brel="[^"]*"/i, 'rel="nofollow"')

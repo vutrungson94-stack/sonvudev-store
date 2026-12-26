@@ -45,7 +45,7 @@
     // fixed until this script adopts it into the stack; hover/focus shows
     // the hint to its left.
     '.view-download{box-sizing:border-box;position:fixed;right:14px;bottom:18px;z-index:15;width:40px;height:40px;border-radius:50%;border:1px solid #d8e5de;background:#0d6b4d;color:#c8f4dc;display:grid;place-items:center;text-decoration:none;box-shadow:0 8px 20px rgba(18,54,46,.18)}',
-    '.view-nav a.view-download{position:relative}',
+    '.view-nav a.view-download{position:relative;right:auto;bottom:auto}',
     '.view-download:hover{background:#12362e}',
     '.view-download::after{content:attr(data-hint);position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%) translateX(4px);background:#12362e;color:#fff;font-size:11px;font-weight:700;padding:5px 9px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s ease}',
     '.view-download:hover::after,.view-download:focus-visible::after{opacity:1;transform:translateY(-50%) translateX(0)}',

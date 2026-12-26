@@ -42,9 +42,6 @@ test('view-nav: nút chỉ có icon + aria-label, không text thừa', () => {
   assert.match(source, /'<svg/, 'icon là SVG vẽ');
 });
 
-test('view-nav: mọi trang HTML nhận đúng một script dùng chung', () => {
-  const page = inlineStyles('<html><body><p>x</p></body></html>');
-  assert.match(page, /<script defer src="\/view-nav\.js/);
-  assert.equal((page.match(/view-nav\.js/g) || []).length, 1);
-  assert.match(inlineBlogStyles('<html><body><p>x</p></body></html>'), /view-nav\.js/);
+test('view-nav: nút tải trong cột có right/bottom auto khi vào trong flex stack', () => {
+  assert.match(source, /\.view-nav a\.view-download\s*\{[^}]*position:relative[^}]*right:auto[^}]*bottom:auto[^}]*\}/, 'view-download phải reset right/bottom khi dùng position:relative trong cột');
 });

@@ -355,7 +355,7 @@ test('blog post: callout sản phẩm đi kèm từ catalogue, và bài viết l
   const vi = renderBlogPost(post, 'vi', products);
   assert.match(vi, /Sản phẩm đi kèm bài viết/);
   assert.match(vi, /RAMCleaner Personal/);
-  assert.match(vi, /href="\/\?buy=rc-1"/, 'sản phẩm trả phí dùng lối mua chuẩn');
+  assert.match(vi, /href="(?:https?:\/\/[^"]+)?\/product\/ramcleaner-personal\?buy=rc-1"/, 'sản phẩm trả phí dùng lối mua chuẩn trên trang sản phẩm');
   assert.match(vi, /Bài viết liên quan/);
   assert.match(vi, /class="blog-more"/);
   // Không có catalogue thì không bịa callout.
@@ -463,12 +463,13 @@ test('liên kết /product trong nội dung blog: xem chi tiết -> trang sản 
   const vi = renderBlogPost(post, 'vi');
   assert.match(vi, /<a[^>]*href="[^"]*\/product\/san-pham-a"[^>]*>Xem chi tiết sản phẩm<\/a>/, 'liên kết xem chi tiết phải tới trang sản phẩm');
   assert.ok(!vi.includes('/product/san-pham-a?buy=') && !/<a[^>]*href="[^"]*\/\?buy=[^"]*"[^>]*>Xem chi tiết/.test(vi), 'anchor xem chi tiết không được mở form mua');
-  assert.ok(vi.includes('/?buy=sp-b-id'), 'CTA mua rõ ràng phải mở luồng mua theo id sản phẩm');
+  assert.ok(vi.includes('/product/san-pham-b?buy=sp-b-id'), 'CTA mua rõ ràng phải mở luồng mua trên trang sản phẩm');
+  assert.ok(!vi.includes('/?buy='), 'blog purchase links phải dẫn đến /product/<slug>?buy= thay vì /?buy= trần');
   assert.ok(vi.includes('Tải ngay'), 'giữ nội dung CTA tải');
   assert.match(vi, /<img loading="lazy" decoding="async" src="\/img\/test\.jpg"/, 'ảnh tác giả quên loading phải được bổ sung để mạng yếu nhẹ tải');
   const en = renderBlogPost(post, 'en');
   assert.ok(en.includes('/en/product/san-pham-a'), 'liên kết xem chi tiết tiếng Anh phải giữ locale');
-  assert.ok(en.includes('/?buy=sp-b-id'), 'CTA mua data-buy phải mở luồng mua');
+  assert.ok(en.includes('/en/product/san-pham-b?buy=sp-b-id'), 'CTA mua data-buy phải mở luồng mua trên trang sản phẩm với locale');
 });
 
 test('blog.json feed trả về cấu trúc hợp lệ', async () => {
