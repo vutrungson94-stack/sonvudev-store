@@ -610,7 +610,7 @@
   "products.suggestions": "提案",
   "products.title1": "あなたに合う",
   "products.title2": "ツールを選ぶ。",
-  "review.already": "この製品へのレビューはすでに送信済みです。ありがとうございます！",
+  "review.already": "レビュー済み — この製品へのレビューはすでに送信済みです。ありがとうございます！",
   "review.err.notFound": "この注文が見つかりませんでした。",
   "review.err.notFulfilled": "ファイルが正常に配信された注文のみレビュー可能です。",
   "review.err.refunded": "この注文は返金済みのため、レビューはできません。",

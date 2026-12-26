@@ -397,3 +397,60 @@ test('trang đơn hàng đọc ngôn ngữ đã chọn ở trang chủ, không c
   const order = read('order.js');
   assert.ok(/I18N\.onChange\(\(\)=>render\(\)\)/.test(order), 'doi ngon ngu thi ve tu dung loi chu khong doi chu');
 });
+
+const reviewItem = { name: 'Sản phẩm A', version: '1.0.0', productId: 'prod-1' };
+const delivered = (overrides = {}) => order({
+  status: 'pending', deliveredAt: new Date().toISOString(), paidAt: null,
+  paidCount: 1, paidAmount: 99000, items: [reviewItem], ...overrides,
+});
+const existingReview = [{ productId: 'prod-1', body: 'Câu cảm nhận thật dài hơn hai mươi ký tự.', authorName: 'An', createdAt: new Date().toISOString() }];
+
+test('đơn đã giao và đã thu tiền vẫn hiện ô viết cảm nhận sau khi trạng thái reset về pending', async () => {
+  const { run, nodes } = await boot({ respond: json({ order: delivered() }) });
+  assert.deepEqual(run.errors, []);
+  const html = String(nodes.get('order-body').innerHTML);
+  assert.ok(html.includes('review-box'), 'ô cảm nhận phải hiện sau khi đã giao file');
+  assert.ok(html.includes('id="review-body"') && html.includes('id="review-send"'));
+  assert.ok(!html.includes('review-done'), 'chưa viết thì không hiện trạng thái đã đánh giá');
+});
+
+test('ô cảm nhận ẩn khi chưa trả tiền, chưa giao file, hoặc đơn đã hoàn tiền', async () => {
+  const unpaid = await boot({ respond: json({ order: order({ status: 'pending', deliveredAt: new Date().toISOString(), items: [reviewItem] }) }) });
+  const undelivered = await boot({ respond: json({ order: order({ status: 'paid', items: [reviewItem] }) }) });
+  const refunded = await boot({ respond: json({ order: delivered({ status: 'refunded', reviews: existingReview }) }) });
+  for (const [name, page] of [['unpaid', unpaid], ['undelivered', undelivered], ['refunded', refunded]]) {
+    const html = String(page.nodes.get('order-body').innerHTML);
+    assert.ok(!html.includes('review-box'), `${name} không được hiện ô viết cảm nhận`);
+    assert.ok(!html.includes('review-done'), `${name} không được hiện trạng thái đã đánh giá`);
+  }
+});
+
+test('bằng chứng thanh toán qua paidAt hoặc paidAmount cũng đủ mở ô cảm nhận sau khi giao', async () => {
+  const viaPaidAt = await boot({ respond: json({ order: delivered({ paidAt: new Date().toISOString(), paidCount: 0, paidAmount: 0 }) }) });
+  assert.ok(String(viaPaidAt.nodes.get('order-body').innerHTML).includes('review-box'));
+  const viaAmount = await boot({ respond: json({ order: delivered({ paidCount: 0, paidAmount: 99000 }) }) });
+  assert.ok(String(viaAmount.nodes.get('order-body').innerHTML).includes('review-box'));
+});
+
+test('đơn đã đánh giá ghi rõ trạng thái đã đánh giá, cả tiếng Việt và tiếng Anh, và không còn ô nhập', async () => {
+  const reviewed = delivered({ reviews: existingReview });
+  const vi = await boot({ lang: 'vi-VN', respond: json({ order: reviewed }) });
+  const viHtml = String(vi.nodes.get('order-body').innerHTML);
+  assert.ok(viHtml.includes('review-done'), 'phải có trạng thái đã đánh giá');
+  assert.ok(viHtml.includes('Đã đánh giá'), 'tiếng Việt phải nói rõ đã đánh giá');
+  assert.ok(!viHtml.includes('review-box'), 'đã đánh giá thì không hiện lại ô nhập');
+
+  const en = await boot({ lang: 'en-US', respond: json({ order: reviewed }) });
+  const enHtml = String(en.nodes.get('order-body').innerHTML);
+  assert.ok(enHtml.includes('Reviewed'), 'tiếng Anh phải nói rõ đã đánh giá');
+  assert.ok(!enHtml.includes('Đã đánh giá'), 'tiếng Anh không được lẫn tiếng Việt');
+  assert.ok(!enHtml.includes('review-box'));
+});
+
+test('đánh giá của sản phẩm khác không đánh dấu sản phẩm này là đã đánh giá', async () => {
+  const other = delivered({ reviews: [{ ...existingReview[0], productId: 'prod-other' }] });
+  const { nodes } = await boot({ respond: json({ order: other }) });
+  const html = String(nodes.get('order-body').innerHTML);
+  assert.ok(html.includes('review-box'), 'sản phẩm chưa đánh giá vẫn phải có ô nhập');
+  assert.ok(!html.includes('review-done'));
+});

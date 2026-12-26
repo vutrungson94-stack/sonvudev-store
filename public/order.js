@@ -54,10 +54,15 @@ function recoveryBar(id){return `<div class="order-recover"><p>${esc(T('order.re
 // The gate is the same one the server enforces: paid and delivered. Anything else
 // and the form is not rendered, because the request would be refused anyway and a
 // form that always fails is worse than no form.
+// The gate mirrors the server: src/reviews.js wasFulfilled + isVouched.
+// Checking status === 'paid' alone hid the form after delivery, because
+// markOrderDelivered resets status to pending and clears paidAt while keeping
+// paidCount/paidAmount.
+const hasPayment=(order)=>order.status==='paid'||Boolean(order.paidAt)||Number(order.paidCount||0)>0||Number(order.paidAmount||0)>0;
 function reviewForm(order, item){
   const already=(order.reviews||[]).some(r=>r.productId===item.productId);
-  if(order.status!=='paid'||!order.deliveredAt)return '';
-  if(already)return `<p class="review-done">${esc(T('review.already'))}</p>`;
+  if(order.status==='refunded'||!order.deliveredAt||!hasPayment(order))return '';
+  if(already)return `<p class="review-done">✓ ${esc(T('review.already'))}</p>`;
   const {min,max}=LIMITS();
   const length=[max?` maxlength="${max}"`:'',min?` minlength="${min}"`:''].join('');
   return `<div class="review-box"><h3>${esc(T('review.heading'))}</h3><p class="review-hint">${esc(T('review.hint'))}</p><textarea id="review-body" rows="3"${length} placeholder="${esc(T('review.placeholder'))}"></textarea><input id="review-name" type="text" maxlength="60" placeholder="${esc(T('review.namePlaceholder'))}"><button class="button button-secondary button-wide" id="review-send">${esc(T('review.send'))}</button><p class="review-status" id="review-status"></p></div>`;

@@ -187,3 +187,24 @@ test('cả bốn thư đều khai báo đúng tên người gửi và không rò
     assert.ok(!message.html.includes('accountNumber'), `${template} không được chứa số tài khoản ngân hàng`);
   }
 });
+
+test('thư paid có nút viết cảm nhận trỏ thẳng trang tra cứu kèm mã đơn', async () => {
+  const vi = previewMessage(order({ id: 'SVD-MAIL06' }), 'paid');
+  assert.match(vi.html, /<a href="https:\/\/shop\.example\/lookup\?order=SVD-MAIL06"[^>]*>Viết cảm nhận<\/a>/, 'nút viết cảm nhận phải trỏ trang tra cứu kèm mã đơn');
+  assert.ok(vi.text.includes('Viết cảm nhận: https://shop.example/lookup?order=SVD-MAIL06'), 'bản text phải có link dự phòng');
+  // Still an honest invitation: good or bad feedback, no incentive, no grading.
+  assert.match(vi.text, /trải nghiệm tốt hay chưa tốt/i);
+  assert.doesNotMatch(vi.html, /THANKYOU|mã giảm giá|discount code|★|☆|AggregateRating|ratingValue|reviewCount|bestRating/i);
+
+  const en = previewMessage(order({ id: 'SVD-MAIL06', lang: 'en' }), 'paid');
+  assert.match(en.html, /<a href="https:\/\/shop\.example\/en\/lookup\?order=SVD-MAIL06"[^>]*>Write a review<\/a>/, 'English CTA links the English lookup page');
+  assert.ok(en.text.includes('Write a review: https://shop.example/en/lookup?order=SVD-MAIL06'));
+
+  // Negative control: only the paid mail carries the CTA; the others stay unchanged.
+  for (const template of ['created', 'expiring', 'cancelled']) {
+    const message = previewMessage(order({ id: 'SVD-MAIL06' }), template);
+    assert.ok(!message.html.includes('Viết cảm nhận'), `${template} không được mang lời mời đánh giá`);
+    assert.ok(!message.text.includes('Viết cảm nhận'), `${template} không được mang lời mời đánh giá`);
+    assert.ok(!message.html.includes('?order='), `${template} không được tự thêm link kèm mã đơn`);
+  }
+});

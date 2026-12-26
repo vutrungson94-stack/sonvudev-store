@@ -2779,6 +2779,7 @@ export const COPY_VI = {
   requirements: "Yêu cầu hệ thống",
   faqHeading: "Câu hỏi thường gặp",
   reviewsHeading: "Khách đã dùng",
+  reviewsCount: "Cảm nhận từ người đã mua và nhận file: {count}",
   anonymous: "Khách hàng",
   related: "Sản phẩm khác",
   sponsored: "Quảng cáo",
@@ -2828,6 +2829,7 @@ export const COPY_EN = {
   requirements: "System requirements",
   faqHeading: "Frequently asked questions",
   reviewsHeading: "What customers say",
+  reviewsCount: "Reviews from people who bought and received the file: {count}",
   anonymous: "Customer",
   related: "Other products",
   sponsored: "Advertisement",
@@ -2870,6 +2872,7 @@ const COPY_DE = {
   requirements: "Systemanforderungen",
   faqHeading: "Häufige Fragen",
   reviewsHeading: "Was Kunden sagen",
+  reviewsCount: "Bewertungen von Käufern, die die Datei erhalten haben: {count}",
   anonymous: "Kunde",
   related: "Weitere Produkte",
   sponsored: "Anzeige",
@@ -2930,6 +2933,7 @@ const COPY_ES = {
   requirements: "Requisitos del sistema",
   faqHeading: "Preguntas frecuentes",
   reviewsHeading: "Lo que dicen los clientes",
+  reviewsCount: "Reseñas de personas que compraron y recibieron el archivo: {count}",
   anonymous: "Cliente",
   related: "Otros productos",
   sponsored: "Publicidad",
@@ -2990,6 +2994,7 @@ const COPY_FR = {
   requirements: "Configuration requise",
   faqHeading: "Questions fréquentes",
   reviewsHeading: "Avis clients",
+  reviewsCount: "Avis de personnes ayant acheté et reçu le fichier : {count}",
   anonymous: "Client",
   related: "Autres produits",
   sponsored: "Publicité",
@@ -3050,6 +3055,7 @@ const COPY_JA = {
   requirements: "動作環境",
   faqHeading: "よくあるご質問",
   reviewsHeading: "お客様の声",
+  reviewsCount: "購入してファイルを受け取った方の感想：{count}件",
   anonymous: "顧客",
   related: "その他の製品",
   sponsored: "広告",
@@ -3110,6 +3116,7 @@ const COPY_ZH = {
   requirements: "系统要求",
   faqHeading: "常见问题",
   reviewsHeading: "客户评价",
+  reviewsCount: "已购买并收到文件的用户评价：{count} 条",
   anonymous: "客户",
   related: "其他产品",
   sponsored: "广告",
@@ -3605,7 +3612,7 @@ ${adUnit}
 ${faq.mainEntity.map((entry) => `<dt>${esc(entry.name)}</dt><dd>${esc(entry.acceptedAnswer.text)}</dd>`).join("\n")}
 </dl>
 </section>
-${reviews.length ? `<section class="detail-block reviews"><h2>${esc(copy.reviewsHeading)}</h2><ul class="review-list">${reviews.map((review) => `<li><p>${esc(review.body)}</p><small>${esc(review.authorName || copy.anonymous)}</small></li>`).join("")}</ul></section>` : ""}
+${reviews.length ? `<section class="detail-block reviews"><h2>${esc(copy.reviewsHeading)}</h2><p class="review-hint">${esc(copy.reviewsCount.replace("{count}", String(reviews.length)))}</p><ul class="review-list">${reviews.map((review) => `<li><p>${esc(review.body)}</p><small>${esc(review.authorName || copy.anonymous)}</small></li>`).join("")}</ul></section>` : ""}
 </article>
 ${related && related.length ? `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${related.map((entry) => { const shown = localize(entry, lang); return `<a class="related-card" href="${esc(absolute(productUrl(entry.slug, lang)))}"><b>${esc(shown.name)}</b><span>v${esc(shown.version)} · ${esc(shown.platform || "Windows")}</span><span>${esc(displayPrice(entry))}</span></a>`; }).join("")}</div></section>` : `<section class="related"><h2>${esc(copy.related)}</h2><div id="related" class="related-grid">${esc(copy.loading)}</div></section>`}
 </main>

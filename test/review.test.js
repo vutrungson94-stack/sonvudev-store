@@ -238,3 +238,67 @@ test('isOrderOwner dùng chung một cách so sánh, không phải === trên has
   const source = await fs.readFile(path.join(root, 'src', 'app.js'), 'utf8');
   assert.ok(!/accessTokenHash\s*!==\s*hashToken/.test(source), 'app.js không được tự so sánh hash');
 });
+
+test('trang sản phẩm ghi số cảm nhận bằng chữ ở cả 7 ngôn ngữ, chỉ khi đã có người viết', async () => {
+  const headers = { 'content-type': 'application/json', 'x-admin-token': 'test-admin-token' };
+  const created = await fetch(`${base}/api/admin/products`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      name: 'Counted Tool', category: 'Công cụ', platform: 'Windows', version: '1.0.0',
+      price: 149000, currency: 'VND',
+      description: 'Mô tả đủ dài để trang sản phẩm có nội dung thật và một đoạn văn đầy đủ.',
+      fileKey: 'products/counted/1.0.0/tool.exe', status: 'active',
+    }),
+  });
+  assert.equal(created.status, 201);
+  const item = (await created.json()).product;
+
+  // Zero reviews: no section, no count line.
+  const empty = await (await fetch(`${base}/product/counted-tool`)).text();
+  assert.ok(!empty.includes('<section class="detail-block reviews">'), 'chưa có cảm nhận thì không hiện mục cảm nhận');
+  assert.ok(!empty.includes('<ul class="review-list">'), 'chưa có cảm nhận thì không hiện mục cảm nhận');
+  assert.ok(!empty.includes('Cảm nhận từ người đã mua'), 'chưa có cảm nhận thì không hiện số đếm');
+
+  const buyAndReview = async (email) => {
+    const checkout = await fetch(`${base}/api/checkout`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ productId: item.id, email, customerName: 'Buyer', acceptPolicy: 'on', paymentMethod: 'bank_transfer' }),
+    });
+    assert.equal(checkout.status, 200);
+    const data = await checkout.json();
+    let order = await markOrderPaid(data.order, { source: 'admin' });
+    order = await markOrderDelivered(order);
+    const posted = await send({ orderId: order.id, accessToken: data.accessToken, productId: item.id, body: GOOD });
+    assert.equal(posted.status, 201);
+  };
+  await buyAndReview('count-one@example.com');
+
+  const expected = [
+    ['vi', '/product/counted-tool', 'Cảm nhận từ người đã mua và nhận file: 1'],
+    ['en', '/en/product/counted-tool', 'Reviews from people who bought and received the file: 1'],
+    ['de', '/de/product/counted-tool', 'Bewertungen von Käufern, die die Datei erhalten haben: 1'],
+    ['es', '/es/product/counted-tool', 'Reseñas de personas que compraron y recibieron el archivo: 1'],
+    ['fr', '/fr/product/counted-tool', 'Avis de personnes ayant acheté et reçu le fichier : 1'],
+    ['ja', '/ja/product/counted-tool', '購入してファイルを受け取った方の感想：1件'],
+    ['zh-CN', '/zh-CN/product/counted-tool', '已购买并收到文件的用户评价：1 条'],
+  ];
+  for (const [lang, url, line] of expected) {
+    const html = await (await fetch(`${base}${url}`)).text();
+    assert.ok(html.includes(line), `${lang}: thiếu dòng đếm cảm nhận "${line}"`);
+    assert.ok(!html.includes('{count}'), `${lang}: còn sót placeholder {count}`);
+    for (const markup of ['AggregateRating', 'ratingValue', 'reviewCount', 'bestRating']) {
+      assert.ok(!html.includes(markup), `${lang}: không được phát schema đánh giá (${markup})`);
+    }
+    assert.ok(!/★|☆/.test(html), `${lang}: không được hiện sao`);
+  }
+
+  // A second verified review increments the count; it is the number of reviews
+  // on this product, not a rating average.
+  await buyAndReview('count-two@example.com');
+  const secondVi = await (await fetch(`${base}/product/counted-tool`)).text();
+  assert.ok(secondVi.includes('Cảm nhận từ người đã mua và nhận file: 2'), 'phải đếm đủ cảm nhận thứ hai');
+  const secondEn = await (await fetch(`${base}/en/product/counted-tool`)).text();
+  assert.ok(secondEn.includes('Reviews from people who bought and received the file: 2'));
+});

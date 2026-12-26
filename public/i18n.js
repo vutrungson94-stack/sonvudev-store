@@ -441,7 +441,7 @@ const DICT = {
     'review.send': 'Gửi cảm nhận',
     'review.sending': 'Đang gửi…',
     'review.sent': 'Cảm ơn bạn, đã ghi lại.',
-    'review.already': 'Bạn đã gửi cảm nhận cho sản phẩm này rồi. Cảm ơn bạn!',
+    'review.already': 'Đã đánh giá — bạn đã gửi cảm nhận cho sản phẩm này rồi. Cảm ơn bạn!',
     'review.failed': 'Chưa gửi được. Thử lại sau ít phút.',
     // Máy chủ trả về một mã lỗi, không phải câu để hiển thị. Trước đây nó trả
     // cả câu tiếng Việt và trang đơn in thẳng vào ô trạng thái, nên khách nói
@@ -1048,7 +1048,7 @@ const DICT = {
     'review.send': 'Send it',
     'review.sending': 'Sending…',
     'review.sent': 'Thank you, that is saved.',
-    'review.already': 'You have already reviewed this product. Thank you!',
+    'review.already': 'Reviewed — you have already sent your review for this product. Thank you!',
     'review.failed': 'Could not send it. Try again in a minute.',
     'review.err.notFound': 'We could not find that order.',
     'review.err.notFulfilled': 'Only an order whose file was actually delivered can be reviewed.',

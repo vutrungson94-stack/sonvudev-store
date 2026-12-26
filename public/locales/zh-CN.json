@@ -610,7 +610,7 @@
   "products.suggestions": "建议",
   "products.title1": "挑选适合你的",
   "products.title2": "工具。",
-  "review.already": "您已经为此产品提交过评论。谢谢！",
+  "review.already": "已评价 — 您已经为此产品提交过评论。谢谢！",
   "review.err.notFound": "未找到该订单。",
   "review.err.notFulfilled": "仅已交付文件的订单可以撰写评论。",
   "review.err.refunded": "此订单已退款，无法撰写评论。",

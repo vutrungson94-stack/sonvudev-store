@@ -138,7 +138,7 @@ export async function createReview({ orderId, accessToken, productId, body, auth
   // Already written, so the box is gone entirely (see reviewForm) and this is the
   // race where two tabs both saw it empty. It reuses the existing key rather than
   // introducing a second sentence that says the same thing.
-  if (existing.length) return refuse("review.already", "Bạn đã gửi cảm nhận cho sản phẩm này rồi. Cảm ơn bạn!", 409);
+  if (existing.length) return refuse("review.already", "Đã đánh giá — bạn đã gửi cảm nhận cho sản phẩm này rồi. Cảm ơn bạn!", 409);
 
   const review = {
     id: `rev_${crypto.randomUUID()}`,

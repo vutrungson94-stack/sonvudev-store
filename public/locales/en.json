@@ -317,7 +317,7 @@
   "review.send": "Send it",
   "review.sending": "Sending…",
   "review.sent": "Thank you, that is saved.",
-  "review.already": "You have already reviewed this product. Thank you!",
+  "review.already": "Reviewed — you have already sent your review for this product. Thank you!",
   "review.failed": "Could not send it. Try again in a minute.",
   "review.err.notFound": "We could not find that order.",
   "review.err.notFulfilled": "Only an order whose file was actually delivered can be reviewed.",

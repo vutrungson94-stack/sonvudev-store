@@ -174,7 +174,11 @@ const TEMPLATES = {
           `After trying it for a few days, you can share your experience in the review box on the order lookup page — honest feedback, good or bad, helps SonVuDev fix and improve the product. If you hit a fault, email us first so we can help fix it.`,
           `Need help? ${c.support}.`,
         ];
-    return { subject, heading, lines, blocks };
+    const cta = {
+      label: c.isVi ? "Viết cảm nhận" : "Write a review",
+      url: `${c.isVi ? c.lookupUrl : `${env.appUrl}/en/lookup`}?order=${encodeURIComponent(c.id)}`,
+    };
+    return { subject, heading, lines, blocks, cta };
   },
   license: (c) => {
     const subject = c.isVi
@@ -239,6 +243,7 @@ function body(order, template) {
     `Số tiền / Amount: ${c.amount}`,
     `Mã đơn / Order: ${c.id}`,
     ...spec.blocks.map(stripTags),
+    ...(spec.cta ? ["", `${spec.cta.label}: ${spec.cta.url}`] : []),
   ].join("\n");
   const html = `<!doctype html><html lang="${c.isVi ? 'vi' : 'en'}"><body style="margin:0;padding:24px;background:#f1f6f3;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#16302a">
 <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dbe7e0;border-radius:14px;padding:28px">
@@ -254,6 +259,7 @@ ${spec.lines.map((l) => `<p style="margin:0 0 10px;font-size:14px;line-height:1.
 <tr><td style="padding:4px 16px 4px 0;color:#6b7d76">${c.isVi ? 'Mã đơn' : 'Order'}</td><td style="padding:4px 0;font-weight:600">${escapeHtml(c.id)}</td></tr>
 </table>
 ${spec.blocks.map((b) => `<p style="margin:0 0 10px;font-size:13px;line-height:1.6;color:#3d514a">${b.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#247653">$1</a>')}</p>`).join("")}
+${spec.cta ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 18px"><tr><td style="border-radius:10px;background:#247653"><a href="${escapeHtml(spec.cta.url)}" style="display:inline-block;padding:12px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:10px">${escapeHtml(spec.cta.label)}</a></td></tr></table>` : ""}
 <hr style="border:0;border-top:1px solid #e6eee9;margin:22px 0">
 <p style="margin:0;font-size:11px;color:#8b9893">© ${new Date().getFullYear()} ${escapeHtml(env.brand.name)}</p>
 </div></body></html>`;

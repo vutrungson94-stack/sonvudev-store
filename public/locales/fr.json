@@ -610,7 +610,7 @@
   "products.suggestions": "Suggestions",
   "products.title1": "Sélectionnez les outils",
   "products.title2": "adapté à vous.",
-  "review.already": "Vous avez déjà soumis votre avis sur ce produit. Merci!",
+  "review.already": "Avis envoyé — vous avez déjà soumis votre avis sur ce produit. Merci !",
   "review.err.notFound": "Cette application est introuvable.",
   "review.err.notFulfilled": "Seuls ceux qui ont reçu le dossier peuvent rédiger un avis.",
   "review.err.refunded": "Cette commande a été remboursée, je ne peux donc pas rédiger d'avis.",

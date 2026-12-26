@@ -316,7 +316,7 @@
   "review.send": "Gửi cảm nhận",
   "review.sending": "Đang gửi…",
   "review.sent": "Cảm ơn bạn, đã ghi lại.",
-  "review.already": "Bạn đã gửi cảm nhận cho sản phẩm này rồi. Cảm ơn bạn!",
+  "review.already": "Đã đánh giá — bạn đã gửi cảm nhận cho sản phẩm này rồi. Cảm ơn bạn!",
   "review.failed": "Chưa gửi được. Thử lại sau ít phút.",
   "review.err.notFound": "Không tìm thấy đơn này.",
   "review.err.notFulfilled": "Chỉ đơn đã nhận được file mới viết đánh giá được.",
