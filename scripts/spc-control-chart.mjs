@@ -14,7 +14,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mean, stdev, hasRunSameSide, hasSteadyTrend, NON_SPC_METRICS } from './lib/spc.mjs';
+import { mean, stdev, hasRunSameSide, hasSteadyTrend, NON_SPC_METRICS, lastRebase, pointsAfter } from './lib/spc.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const trendsFile = path.join(root, 'metrics-trends.json');
@@ -27,7 +27,11 @@ const spcFile = path.join(root, 'metrics-spc.json');
 const MIN_SAMPLE = 25;
 
 const trends = JSON.parse(await readFile(trendsFile, 'utf8'));
-const history = trends.history || [];
+const rebase = lastRebase(trends.rebases);
+// A rebase names a confirmed assignable cause (docs/CHANGE-PLAN-2026-12-26-SPC-REBASE-AFTER-CADENCE-SHIFT.md):
+// chart only the points of the current process. Without one the full history
+// stays charted, exactly as before.
+const history = pointsAfter(trends.history || [], rebase);
 
 // Inventory counters are excluded from SPC in scripts/lib/spc.mjs
 // (NON_SPC_METRICS): they grow by design and metrics.mjs already gates their
@@ -39,7 +43,7 @@ for (const h of history) {
   for (const k of Object.keys(h.measurements || {})) allKeys.add(k);
 }
 
-const spc = { generatedAt: new Date().toISOString(), metrics: {} };
+const spc = { generatedAt: new Date().toISOString(), rebasedFrom: rebase, metrics: {} };
 
 for (const key of allKeys) {
   if (NON_SPC_METRICS.has(key)) continue;

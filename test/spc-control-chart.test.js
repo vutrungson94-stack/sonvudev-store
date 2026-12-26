@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers/env.mjs';
-import { mean, stdev, hasRunSameSide, hasSteadyTrend, NON_SPC_METRICS } from '../scripts/lib/spc.mjs';
+import { mean, stdev, hasRunSameSide, hasSteadyTrend, NON_SPC_METRICS, lastRebase, pointsAfter } from '../scripts/lib/spc.mjs';
 
 // Inventory counters (the first block of rows in scripts/metrics.mjs) grow by
 // design; their direction is already gated there. Charting them made the run
@@ -71,4 +71,62 @@ test('seven steadily decreasing points trigger the trend rule', () => {
   // Reversal symmetry: negating a series must not change the verdict.
   const up = [3, 5, 6, 9, 10, 11, 15];
   assert.equal(hasSteadyTrend(up), hasSteadyTrend(up.map((v) => -v)));
+});
+
+// Rebase rules (2026-12-26, docs/CHANGE-PLAN-2026-12-26-SPC-REBASE-AFTER-CADENCE-SHIFT.md):
+// the 22/12 deploy-cadence shift (deploymentFrequency 12.21 -> 23.02) made the
+// pooled full-history mean describe nobody's process, so the chart rebases at
+// the confirmed shift. These tests hold the rebased gate to its promises.
+test('lastRebase picks the newest rebase; empty/absent means no rebase', () => {
+  assert.equal(lastRebase(null), null);
+  assert.equal(lastRebase([]), null);
+  assert.equal(lastRebase(undefined), null);
+  assert.equal(lastRebase(['2026-12-22T00:00:00.000Z']), '2026-12-22T00:00:00.000Z');
+  assert.equal(
+    lastRebase(['2026-12-22T00:00:00.000Z', '2026-12-01T00:00:00.000Z']),
+    '2026-12-22T00:00:00.000Z',
+    'mốc mới nhất thắng khi có nhiều rebase');
+});
+
+test('pointsAfter keeps only strictly-newer snapshots; no rebase keeps everything', () => {
+  const history = [
+    { timestamp: '2026-12-20T00:00:00.000Z', measurements: { a: 1 } },
+    { timestamp: '2026-12-22T00:00:00.000Z', measurements: { a: 1 } },
+    { timestamp: '2026-12-23T00:00:00.000Z', measurements: { a: 2 } },
+  ];
+  assert.equal(pointsAfter(history, null).length, 3, 'không rebase: toàn bộ history');
+  const after = pointsAfter(history, '2026-12-22T00:00:00.000Z');
+  assert.equal(after.length, 1, 'điểm NGAY tại mốc rebase thuộc quy trình cũ');
+  assert.equal(after[0].timestamp, '2026-12-23T00:00:00.000Z');
+});
+
+test('a rebased shifted series is in control while the pooled series fires the run rule', () => {
+  // The real shape of the 22/12 shift: a long old period around 12, then a
+  // stable new period around 23. Pooled, every new point sits above the mean;
+  // rebased, the new process is flat on its own mean.
+  const oldPoints = Array.from({ length: 25 }, (_, i) => ({
+    timestamp: `2026-11-${String(i + 1).padStart(2, '0')}T00:00:00.000Z`,
+    measurements: { deploymentFrequency: 12.21 },
+  }));
+  const newPoints = Array.from({ length: 6 }, (_, i) => ({
+    timestamp: `2026-12-${String(23 + i).padStart(2, '0')}T00:00:00.000Z`,
+    measurements: { deploymentFrequency: 23.02 },
+  }));
+  const history = [...oldPoints, ...newPoints];
+  const pooled = history.map((h) => h.measurements.deploymentFrequency);
+  assert.equal(hasRunSameSide(pooled, mean(pooled)), true,
+    'trộn hai quy trình: gate đỏ vĩnh viễn — đúng chẩn đoán của 26/12');
+  const rebased = pointsAfter(history, '2026-12-22T00:00:00.000Z')
+    .map((h) => h.measurements.deploymentFrequency);
+  assert.equal(hasRunSameSide(rebased, mean(rebased)), false,
+    'cửa sổ sau rebase: quy trình mới ổn định quanh mean của chính nó');
+  assert.equal(rebased.length, 6, 'cửa sổ mới chưa đủ MIN_SAMPLE — gate chỉ cảnh báo, không kết luận');
+});
+
+test('a rebase does not silence a genuinely out-of-control post-rebase process', () => {
+  const values = Array.from({ length: 9 }, (_, i) => i + 1); // 1..9, steady rise
+  assert.equal(hasSteadyTrend(values), true,
+    'quy trình mới tự vượt giới hạn vẫn bị bắt: xu hướng tăng liên tục vẫn bắn tín hiệu');
+  assert.equal(hasRunSameSide([0, 5, 5, 5, 5, 5, 5, 5, 5], mean([0, 5, 5, 5, 5, 5, 5, 5, 5])), true,
+    'run rule vẫn hoạt động trên cửa sổ sau rebase');
 });

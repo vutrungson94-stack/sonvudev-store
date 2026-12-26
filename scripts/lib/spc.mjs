@@ -58,3 +58,19 @@ export const hasSteadyTrend = (values) => {
   }
   return false;
 };
+
+// A rebase records a CONFIRMED assignable cause that changed the process (see
+// docs/CHANGE-PLAN-2026-12-26-SPC-REBASE-AFTER-CADENCE-SHIFT.md): points before
+// it belong to a different process, and a mean pooled across both describes
+// neither. After a rebase the chart starts over: limits come from the points
+// after the shift and are labelled insufficient until MIN_SAMPLE of them
+// accumulate. A rebase is only legitimate with a change plan documenting the
+// cause - never to make a bad current process look good.
+export const lastRebase = (rebases) => {
+  if (!Array.isArray(rebases) || rebases.length === 0) return null;
+  return [...rebases].sort().at(-1);
+};
+export const pointsAfter = (history, rebase) => {
+  if (!rebase) return history;
+  return history.filter((h) => String(h.timestamp || '') > rebase);
+};
