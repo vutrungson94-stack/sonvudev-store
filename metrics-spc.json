@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T03:30:05.421Z",
+  "generatedAt": "2026-12-27T09:42:11.989Z",
   "rebasedFrom": "2026-12-22T00:00:00.000Z",
   "metrics": {
     "deploymentFrequency": {
@@ -8,9 +8,11 @@
       "ucl": 23.02,
       "lcl": 23.02,
       "latest": 23.02,
-      "inControl": true,
-      "signals": [],
-      "n": 6,
+      "inControl": false,
+      "signals": [
+        "eight-points-one-side-of-mean"
+      ],
+      "n": 8,
       "sufficient": false
     },
     "leadTimeDays": {
@@ -19,9 +21,11 @@
       "ucl": 0.05,
       "lcl": 0.05,
       "latest": 0.05,
-      "inControl": true,
-      "signals": [],
-      "n": 6,
+      "inControl": false,
+      "signals": [
+        "eight-points-one-side-of-mean"
+      ],
+      "n": 8,
       "sufficient": false
     },
     "changeFailureRate": {
@@ -30,9 +34,11 @@
       "ucl": 0.3581,
       "lcl": 0.3581,
       "latest": 0.3581,
-      "inControl": true,
-      "signals": [],
-      "n": 6,
+      "inControl": false,
+      "signals": [
+        "eight-points-one-side-of-mean"
+      ],
+      "n": 8,
       "sufficient": false
     },
     "escapeRate": {
@@ -43,7 +49,7 @@
       "latest": 0.3333333333333333,
       "inControl": true,
       "signals": [],
-      "n": 6,
+      "n": 8,
       "sufficient": false
     },
     "sloBreachCount": {
@@ -54,7 +60,7 @@
       "latest": 0,
       "inControl": true,
       "signals": [],
-      "n": 6,
+      "n": 8,
       "sufficient": false
     }
   },
