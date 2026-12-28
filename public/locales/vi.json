@@ -262,6 +262,7 @@
   "order.thanksShort": "Cảm ơn bạn!",
   "cart.expiry": "Đơn chưa thanh toán sẽ tự động bị hủy sau {hours} giờ. Chúng tôi gửi email xác nhận đơn và email nhắc trước khi hết hạn.",
   "cart.safety": "Mất mạng hoặc máy tắt giữa chừng không sao: đơn vẫn được giữ, và mã tra cứu sẽ gửi tới chính email này.",
+  "cart.platform": "Nền tảng:",
   "cart.errNetwork": "Không kết nối được tới máy chủ. Đơn có thể đã được tạo — hãy kiểm tra email hoặc thử lại, lần sau sẽ trả về đúng đơn cũ thay vì tạo đơn mới.",
   "order.expiresIn": "Còn {time} để thanh toán",
   "order.deadlineOver": "Đơn hàng đã hết hạn",

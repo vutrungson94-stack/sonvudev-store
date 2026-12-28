@@ -268,6 +268,7 @@
   "order.thanksShort": "Thank you!",
   "cart.expiry": "Unpaid orders are cancelled automatically after {hours} hours. We email you the order confirmation and a reminder before it expires.",
   "cart.safety": "Losing your connection or your device powering off is not a problem: the order is kept, and the lookup code is emailed to this address.",
+  "cart.platform": "Platform:",
   "cart.errNetwork": "Could not reach the server. The order may already exist — check your email or try again, and the next attempt returns that same order instead of creating a new one.",
   "order.expiresIn": "{time} left to pay",
   "order.deadlineOver": "Payment window has closed",

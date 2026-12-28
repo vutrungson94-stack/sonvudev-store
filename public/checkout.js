@@ -61,7 +61,7 @@ function expiryNote() {
 // external buy buttons). Opens the checkout/purchase form directly so the flow
 // never relies on navigating to a fragile product-page link. SINGLE buy action
 // (docs/PURCHASE-LINK-RULES.md). Accepts product id or slug.
-function openPurchaseForm(idOrSlug) {
+function openPurchaseForm(idOrSlug, platform) {
   if (!idOrSlug) return;
   // Catalog may still be loading (server-rendered cards are clickable before
   // hydration). Queue the intent instead of failing or navigating away.
@@ -93,7 +93,9 @@ function openPurchaseForm(idOrSlug) {
   stopWatch();
   stopCountdown();
   if (!modal || !modalContent) return;
-  openCheckout(localized(raw));
+  const p = localized(raw, platform);
+  if (platform) p.selectedPlatform = platform;
+  openCheckout(p);
   modal.hidden = false;
   document.body.classList.add('modal-open');
 }
@@ -167,6 +169,7 @@ function openCheckout(p) {
       <button class="back-button" id="back-product">← ${esc(T('cart.back'))}</button>
       <p class="eyebrow">${esc(T('cart.secureTitle'))}</p>
       <h2 id="modal-title">${esc(T('cart.buyTitle'))} ${esc(p.name)}</h2>
+      ${p.selectedPlatform ? `<p class="checkout-platform">${esc(T('cart.platform'))} ${esc(p.selectedPlatform)}</p>` : ''}
       <p class="checkout-note">${esc(T('cart.note'))}</p>
       <div class="checkout-price">
         <small>${esc(T('product.priceOnce'))}</small>
@@ -208,7 +211,7 @@ async function submitCheckout(event, p) {
     const res = await fetch('/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...data, productId: p.id, idempotencyKey: checkoutKey, lang: window.I18N.lang }),
+      body: JSON.stringify({ ...data, productId: p.id, platform: p.selectedPlatform || '', idempotencyKey: checkoutKey, lang: window.I18N.lang }),
     });
     // A network drop after the server already created the order leaves the
     // buyer with an error and an order they have never been told about. The
@@ -335,6 +338,7 @@ function showOrder(order, token, payment, meta) {
     <p class="eyebrow">${esc(T('order.created'))}</p>
     <h2 id="modal-title">${esc(paid ? T('order.paid') : closed ? T('order.completed') : T('order.thanksShort'))}</h2>
     <p>${esc(T('order.recorded'))} <b>${esc(order.id)}</b></p>
+    ${order.items && order.items.length > 0 && order.items[0].platform ? `<p class="order-platform">${esc(T('cart.platform'))} ${esc(order.items[0].platform)}</p>` : ''}
     <div class="token-box">
       <small>${esc(T('order.code'))}</small>
       <code>${esc(token)}</code>

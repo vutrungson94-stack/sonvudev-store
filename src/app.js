@@ -1878,6 +1878,7 @@ app.post("/api/checkout", json, async (req, res) => {
   try {
     const email = text(req.body.email, 160).toLowerCase();
     const productId = text(req.body.productId, 80);
+    const platform = text(req.body.platform, 20); // selected platform for platform-split products
     const method = req.body.paymentMethod === "paypal" ? "paypal" : "bank_transfer";
     const idempotencyKey = text(req.body.idempotencyKey, 64);
     if (!isEmail(email)) return res.status(400).json(refuse("api.err.invalidEmail", "Email không hợp lệ", 400));
@@ -1896,7 +1897,23 @@ app.post("/api/checkout", json, async (req, res) => {
     }
     const product = await getProduct(productId);
     if (!product || product.status !== "active") return res.status(404).json(refuse("api.err.productUnavailable", "Sản phẩm không khả dụng", 404));
-    if (!product.fileKey || !isConfigured.r2) return res.status(503).json(refuse("api.err.productNotSellable", "Sản phẩm chưa sẵn sàng để nhận thanh toán", 503));
+    // For platform-split products, select the correct fileKey from the per-platform map.
+    // The map was added to data/products.json when platform ZIPs were published to R2
+    // (timestamps differ from the legacy all-platforms key, so simple string-replace is
+    // incorrect — must read the explicit key). Fall back to legacy replace only when the
+    // map entry is absent (e.g. older product rows that have not been updated yet).
+    let effectiveFileKey = product.fileKey || "";
+    if (platform && product.platforms && product.platforms[platform]) {
+      effectiveFileKey = product.platforms[platform].fileKey || product.fileKey || "";
+    } else if (platform && product.files && product.files.length > 1) {
+      // Legacy fallback: derive from the all-platforms key via -all-platforms → -<platform>
+      const baseKey = product.fileKey || "";
+      if (baseKey.includes("-all-platforms")) {
+        const platformKey = baseKey.replace(/-all-platforms/, `-${platform}`);
+        effectiveFileKey = platformKey;
+      }
+    }
+    if (!effectiveFileKey || !isConfigured.r2) return res.status(503).json(refuse("api.err.productNotSellable", "Sản phẩm chưa sẵn sàng để nhận thanh toán", 503));
     if (method === "bank_transfer" && !isConfigured.bank) return res.status(503).json(refuse("api.err.transferUnconfigured", "Phương thức chuyển khoản chưa được cấu hình", 503));
     if (method === "paypal" && !isConfigured.paypal) return res.status(503).json(refuse("api.err.paypalUnconfigured", "PayPal chưa được cấu hình. Hãy chọn chuyển khoản hoặc cấu hình PayPal trên server.", 503));
     // Placed here, after everything above has already proved this request is a
@@ -1920,7 +1937,7 @@ app.post("/api/checkout", json, async (req, res) => {
       // all four separately: that they consented, that it was before the money
       // moved, that it was this person, and that the text is the one still quoted.
       policyAcceptedAt: now, policyAcceptedIp: clientIp(req) || null, policyAcceptedVersion: REFUND_POLICY_UPDATED,
-      items: [{ productId: product.id, name: product.name, version: product.version, price: product.price, currency: product.currency, fileKey: product.fileKey || "", paypalAmount: paypalCharge?.amount ?? null, paypalCurrency: paypalCharge?.currency ?? null, paypalRate: paypalQuote?.rate?.vndPerUsd ?? null }],
+      items: [{ productId: product.id, name: product.name, version: product.version, price: product.price, currency: product.currency, fileKey: effectiveFileKey || "", paypalAmount: paypalCharge?.amount ?? null, paypalCurrency: paypalCharge?.currency ?? null, paypalRate: paypalQuote?.rate?.vndPerUsd ?? null, platform: platform || product.platform || "" }],
       createdAt: now, updatedAt: now,
     };
     await createOrder(order);

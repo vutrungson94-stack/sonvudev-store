@@ -111,6 +111,7 @@
   "cart.paying": "処理中…",
   "cart.refundWindow": "返金は支払い日から30日以内、返金ポリシーに従います。",
   "cart.safety": "接続が切れたり電源が落ちたりしても大丈夫です。注文は保持され、検索コードがこのメールアドレスに送信されます。",
+  "cart.platform": "プラットフォーム:",
   "cart.secureTitle": "安全な購入手続き",
   "contact.address": "住所",
   "contact.email": "サポートメール",

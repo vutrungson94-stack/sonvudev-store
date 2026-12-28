@@ -99,12 +99,12 @@ function __svdLoadChunk(name, file) {
   }
   return __svdChunkPromises[name];
 }
-function openPurchaseForm(idOrSlug) {
+function openPurchaseForm(idOrSlug, platform) {
   const reg = window.__svdChunks && window.__svdChunks.checkout;
-  if (reg) { reg.openPurchaseForm(idOrSlug); return; }
+  if (reg) { reg.openPurchaseForm(idOrSlug, platform); return; }
   __svdLoadChunk('checkout', 'checkout.js')
     .then((r) => r && r.ready())
-    .then(() => { const r2 = window.__svdChunks.checkout; if (r2) r2.openPurchaseForm(idOrSlug); })
+    .then(() => { const r2 = window.__svdChunks.checkout; if (r2) r2.openPurchaseForm(idOrSlug, platform); })
     .catch(() => toastMsg(T('products.loadError'), true));
 }
 function openProduct(id) {
@@ -550,7 +550,11 @@ document.querySelector('.modal-close')?.addEventListener('click', (e) => {
    const btn = e.target.closest('.buy-btn[data-buy-id]');
    if (!btn) return;
    e.preventDefault();
-   openPurchaseForm(btn.dataset.buyId);
+   // Read the selected platform from the product page's platform radio buttons
+   // (only relevant for platform-split products such as pc-cleanup).
+   const platformRadio = document.querySelector('input[name="platform"]:checked');
+   const platform = platformRadio ? platformRadio.value : null;
+   openPurchaseForm(btn.dataset.buyId, platform);
  });
 
 // Repaint in place when the language flips so an open modal follows along.
