@@ -550,10 +550,10 @@ document.querySelector('.modal-close')?.addEventListener('click', (e) => {
    const btn = e.target.closest('.buy-btn[data-buy-id]');
    if (!btn) return;
    e.preventDefault();
-   // Read the selected platform from the product page's platform radio buttons
+   // Read the selected platform from the product page's platform selector
    // (only relevant for platform-split products such as pc-cleanup).
-   const platformRadio = document.querySelector('input[name="platform"]:checked');
-   const platform = platformRadio ? platformRadio.value : null;
+   const platformSelect = document.getElementById('platform-select');
+   const platform = platformSelect ? platformSelect.value : null;
    openPurchaseForm(btn.dataset.buyId, platform);
  });
 

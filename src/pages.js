@@ -3589,23 +3589,14 @@ ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, la
 -->
 <div class="buy-price">${esc(priceLabel)}</div>
 ${isFreeProduct(product) ? `<p class="buy-note">${esc(freeBuyNote(lang))}</p>` : `<p class="buy-note">${esc(copy.buyNote)}</p>`}
-${!isFreeProduct(product) && product.files && product.files.length > 1 ? `<div class="platform-selector">
-  <h3>${lang === "vi" ? "Chọn nền tảng" : "Select platform"}</h3>
-  <div class="platform-options">
-    <label class="platform-option${lang === "vi" && " win" ? " selected" : ""}">
-      <input type="radio" name="platform" value="win-x64"${lang === "vi" && product.platform === "win-x64" ? " checked" : ""}>
-      <span>${lang === "vi" ? "Windows (win-x64)" : "Windows (win-x64)"}</span>
-    </label>
-    <label class="platform-option${lang === "vi" && " mac" ? " selected" : ""}">
-      <input type="radio" name="platform" value="osx-x64"${lang === "vi" && product.platform === "osx-x64" ? " checked" : ""}>
-      <span>${lang === "vi" ? "macOS (osx-x64)" : "macOS (osx-x64)"}</span>
-    </label>
-    <label class="platform-option${lang === "vi" && " linux" ? " selected" : ""}">
-      <input type="radio" name="platform" value="linux-x64"${lang === "vi" && product.platform === "linux-x64" ? " checked" : ""}>
-      <span>${lang === "vi" ? "Linux (linux-x64)" : "Linux (linux-x64)"}</span>
-    </label>
-  </div>
-</div>` : ""}
+    ${!isFreeProduct(product) && product.files && product.files.length > 1 ? `<div class="platform-selector">
+      <h3>${lang === "vi" ? "Chọn nền tảng" : "Select platform"}</h3>
+      <select id="platform-select" name="platform" class="platform-combobox">
+        <option value="win-x64"${product.platform === "win-x64" ? " selected" : ""}>Windows (win-x64)</option>
+        <option value="osx-x64"${product.platform === "osx-x64" ? " selected" : ""}>macOS (osx-x64)</option>
+        <option value="linux-x64"${product.platform === "linux-x64" ? " selected" : ""}>Linux (linux-x64)</option>
+      </select>
+    </div>` : ""}
 <a class="button button-primary button-wide buy-btn" href="${esc(buyHref)}" rel="nofollow" data-buy-id="${esc(product.id)}">${esc(buyLabel)} <span>→</span></a>
 ${isFreeProduct(product) ? `<ul class="buy-points"><li>${esc(freePointNote(lang))}</li></ul>` : `<ul class="buy-points"><li>${esc(copy.pointDownload)}</li><li>${esc(copy.pointLookup)}</li><li>${esc(copy.pointRefund)}</li></ul>`}
 ${renderReleasePreview(product, lang, buyHref, isFreeProduct(product) ? "" : product.id)}
