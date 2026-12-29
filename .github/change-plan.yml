@@ -1,51 +1,50 @@
-task: "Sửa touch target Lighthouse, bảng so sánh điện thoại, tràn ngang, và tối ưu Critical Path (Image 1)."
+﻿task: "Táº¡o bÃ i blog GTest trÃªn SonVuDev kÃ¨m áº£nh mÃ n hÃ¬nh chi tiáº¿t"
 
-tier: T2
+tier: T1
 
 scope:
-  - file: src/pages.js
-    region: "renderProductPage và các hàm render meta: thêm preload cho format.js, i18n.js, related.js; thêm defer cho format.js và related.js ở cuối body để phá vỡ Critical Request Chain (Image 1)"
-  - file: public/styles.css
-    region: "Thêm/sửa ở khối responsive cuối: .product-hero mobile minmax(0,1fr) + min-width:0 cho con; .blog-content table tự cuộn trong khung; .product-page-link và .family-compare td a đạt touch target >=44px; bảng .family-compare xếp theo hàng khi <=560px; giảm font 1–2px khi <=560px"
-    behaviour: "Không còn thanh cuộn ngang ở 320/360/390px trên mọi route; desktop giữ nguyên bảng cột; mỗi mục so sánh trên mobile thành một khối có nhãn Phiên bản/Giá/Số máy/Tính năng; liên kết chạm được dễ dàng."
-  - file: public/styles.min.css
-    region: "sinh lại bằng npm run css:minify (không sửa tay)"
-  - file: test/mobile-responsive.test.js
-    region: "MỚI — kiểm tra CSS chống tràn (minmax(0,1fr), min-width:0, data-label, touch target >=44px, giảm font), markup bảng có data-label, và bản minified khớp nguồn; có negative control"
+  - file: src/blog-posts/huong-dan-gtest-kiem-thu-da-ngon-ngu.json
+    region: "NEW â€” bÃ i blog hÆ°á»›ng dáº«n GTest (vi/en), mÃ´ táº£ chi tiáº¿t tá»«ng tab/tÃ­nh nÄƒng, chÃ¨n áº£nh phÃ¹ há»£p"
+  - file: public/img/gtest/gt1.webp
+    region: "NEW â€” áº£nh tab Run tests (tá»« GTest/Assets/GT1.jpg, resize webp)"
+  - file: public/img/gtest/gt2.webp
+    region: "NEW â€” áº£nh tab Workspace scan"
+  - file: public/img/gtest/gt3.webp
+    region: "NEW â€” áº£nh tab Tools"
+  - file: public/img/gtest/gt4.webp
+    region: "NEW â€” áº£nh tab Reports"
+  - file: public/img/gtest/gt5.webp
+    region: "NEW â€” áº£nh tab Settings"
+  - file: public/img/gtest/gt8.webp
+    region: "NEW â€” áº£nh má»¥c License"
+  - file: public/img/gtest/gt9.webp
+    region: "NEW â€” áº£nh tab Help"
+  - file: public/img/gtest/gt10.webp
+    region: "NEW â€” áº£nh tab About"
 
 why: >
-  Chủ shop báo 29/12/2026: (1) Lighthouse Best Practices 'Touch targets do not have
-  sufficient size or spacing' trên `a.product-page-link` (đo live: liên kết một dòng
-  chỉ cao 26px, CTA 'Free' trong bảng so sánh 24×15px); (2) ảnh chụp điện thoại bảng
-  'So sánh các phiên bản' bị co cụm theo cột, cần xếp theo hàng trên mobile; (3) nhiều
-  trang bị thanh cuộn ngang trên điện thoại thật — đo Edge headless ở 320px xác nhận
-  /product/pc-cleanup scrollWidth 687, /product/mousewheel-vba 367,
-  /product/count-part-from-assembly 488, /blog/lam-sach-pc 382,
-  /blog/kiem-tra-dung-luong-usb 407, trong khi /, /free, /blog, /terms sạch (305).
-  Nguyên nhân gốc: `.product-hero` mobile dùng `grid-template-columns:1fr` (min-size auto)
-  nên cột bị nội dung buy-card ép rộng 426.5px; `<table>` trong bài blog không có
-  `.table-wrap`; font mobile chưa giảm để hiển thị nhiều nội dung hơn.
-  (2 ảnh mới, 29/12/2026): bổ sung đường kẻ dọc (border-left giữa cột) và đường kẻ
-  ngang (border-top giữa các ô/dòng) trong bảng .family-compare để dễ đọc ở cả
-  desktop và mobile; và Lighthouse 'Avoid chaining critical requests': các script
-  format.js/related.js nằm cuối body không defer, nên yêu cầu của chúng bị xếp
-  sau HTML (chain /product/pc-cleanup -> format.js -> related.js). Sửa bằng
-  `<link rel="preload" as="script">` cho 2 file trong head và thêm `defer` cho 2
-  thẻ `<script>`.
+  Chá»§ shop yÃªu cáº§u (29/12/2026): "cáº­p nháº­t cÃ¡c hÃ¬nh trong G:\TRUNG SON\backup\GTest\Assets
+  lÃªn bÃ i blog cá»§a GTest trÃªn sonvudev, láº¥y cÃ¡c hÃ¬nh phÃ¹ há»£p tÆ°Æ¡ng á»©ng Ä‘á»ƒ mÃ´ táº£ á»©ng dá»¥ng
+  1 cÃ¡ch chi tiáº¿t. chÆ°a cÃ³ bÃ i blog cá»§a GTest thÃ¬ báº¡n táº¡o má»›i luÃ´n nhÃ©." BÃ i blog GTest
+  cÅ© (gtest-so-sanh-cac-phien-ban) Ä‘Ã£ bá»‹ gá»¡ á»Ÿ commit 8058ad34; hiá»‡n khÃ´ng cÃ³ bÃ i blog nÃ o
+  slug gtest. Táº¡o bÃ i hÆ°á»›ng dáº«n má»›i, chá»n 8 áº£nh Ä‘áº¡i diá»‡n (Run tests, Workspace scan, Tools,
+  Reports, Settings, License, Help, About) tá»« bá»™ GT1-GT10, chuyá»ƒn webp tá»‘i Æ°u dung lÆ°á»£ng,
+  mÃ´ táº£ Ä‘Ãºng chá»©c nÄƒng tá»«ng mÃ n hÃ¬nh theo README/CUSTOMER-GUIDE cá»§a GTest.
 
 invariants_checked:
-  - "WORKFLOW §7.5 indent ladder 0/10/20/30: không đổi; chỉ đổi kích thước cột, touch target và font mobile."
-  - "Button-style links are never underlined: không đụng quy tắc a.button,a.text-link."
-  - "Minified pipeline: styles.css là nguồn, chạy npm run css:minify để sinh styles.min.css."
-  - "Purchase links/flow: không đổi href, không đụng giá/SKU/checkout; bảng vẫn giữ <table> (test/product-family.test.js)."
-  - "Fonts self-hosted, không thêm domain; CSP không đổi; không đặt giá, không phát hành sản phẩm mới."
+  - "Ná»™i dung blog náº±m trong src/blog-posts (shipped), khÃ´ng Ä‘áº·t á»Ÿ data/ (runtime)."
+  - "áº¢nh Ä‘áº·t trong public/img/gtest (shipped). KhÃ´ng hardcode Ä‘Æ°á»ng dáº«n mÃ¡y."
+  - "KhÃ´ng Ä‘áº·t giÃ¡ má»›i, khÃ´ng phÃ¡t hÃ nh sáº£n pháº©m má»›i, khÃ´ng Ä‘á»•i SKU/flow mua."
+  - "Link mua dÃ¹ng data-product-link + /product/gtest-trial (discovery link há»£p lá»‡)."
+  - "Locale: cÃ³ vi/en Ä‘áº§y Ä‘á»§ (title+content tháº­t), khÃ´ng stub rá»—ng."
+  - "áº¢nh cÃ³ width/height/alt/loading=lazy; blog renderer tá»± thÃªm lazy/decoding."
 
 tests:
-  existing: "test/product-layout.test.js, test/product-family.test.js, test/landmarks.test.js, test/free-context.test.js, test/styles-min.test.js"
-  new: "test/mobile-responsive.test.js — khẳng định CSS + markup + negative control (không dùng grid-template-columns:1fr cố định cho .product-hero mobile; không để a.product-page-link nhỏ hơn 44px)"
-  negative_control: "Nếu thiếu minmax(0,1fr) hoặc data-label hoặc min-height touch target, test mới đỏ đúng lỗi."
+  existing: "test/blog.test.js, test/content-ships.test.js, test/blog-and-ai-i18n.test.js, test/seo.test.js"
+  new: "khÃ´ng thÃªm test má»›i (content-only); verify báº±ng blog load/render + targeted tests + full test trÆ°á»›c push"
+  negative_control: "content-ships.test.js fail náº¿u blog post Ä‘áº·t sai thÆ° má»¥c; blogLocaleCodesForPost chá»‰ nháº­n locale cÃ³ title+content tháº­t."
 
 risk: >
-  Thay đổi giao diện trên mobile: cần kiểm chứng bằng Edge headless ở 320/360/390px
-  trên các route từng tràn + desktop 1280px vẫn giữ bảng cột; full npm test,
-  npm run build, _Build, _Sync và CI checks xanh trước khi báo xong.
+  Rá»§i ro tháº¥p (content-only). Cáº§n kiá»ƒm artifact budget vÃ¬ thÃªm 8 áº£nh webp + 1 JSON; áº£nh Ä‘Ã£ nÃ©n
+  920px webp q74 (~146KB tá»•ng). XÃ¡c nháº­n báº±ng targeted blog/content tests vÃ  full npm test/build
+  trÆ°á»›c push.
