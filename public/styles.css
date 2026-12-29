@@ -1135,7 +1135,7 @@ a.app-promo-phone:hover{transform:translateY(-2px)}
   .prose p{font-size:13.5px}
   .prose li{font-size:13px}
   .legal p,.legal ul,.about-copy p,.about-copy ul{font-size:14px}
-  .prose h1,.prose h2,.prose h3,.product-hero h1,.detail-copy h2,.product-lede,.buy-note,.buy-points li{overflow-wrap:anywhere}
+  .prose h1,.prose h2,.prose h3,.prose p,.prose li,.product-hero h1,.detail-copy h2,.product-lede,.buy-note,.buy-points li{overflow-wrap:anywhere}
   .blog-content table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .table-wrap{max-width:100%}
   .product-page-link{display:inline-flex;align-items:center;min-height:44px;padding:6px 0}

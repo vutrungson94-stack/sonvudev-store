@@ -36,7 +36,8 @@ test('mobile CSS tính theo độ rộng thiết bị, không ép cột cố đ�
     'bảng trong bài blog phải tự cuộn trong khung, không đẩy ngang cả trang');
   assert.match(mobile, /body\{font-size:14px\}/, 'giảm font thân 15px -> 14px (1 đơn vị) trên mobile');
   assert.match(mobile, /\.prose p\{font-size:13\.5px\}/, 'giảm font đoạn văn xuôi 1.5px');
-  assert.match(mobile, /overflow-wrap:anywhere/, 'từ/chuỗi dài phải gãy được trong khung');
+  assert.match(mobile, /\.prose h1,\.prose h2,\.prose h3,\.prose p,\.prose li[^{]*\{overflow-wrap:anywhere\}/,
+    'từ/chuỗi dài (như SHA-256 64 ký tự trong mô tả sản phẩm) phải gãy được trong .prose p');
 
   // Bản phân phối làstyles.min.css, không phải styles.css: quy tắc mới phải có mặt ở cả hai.
   for (const needle of ['minmax(0,1fr)', 'overflow-x:auto', 'min-height:44px', 'attr(data-label)']) {
