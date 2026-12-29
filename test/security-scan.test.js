@@ -23,7 +23,7 @@ async function makeFixture(files) {
 
 test('security-scan phát hiện hardcoded secret trong source (fixture)', async () => {
   const dir = await makeFixture({
-    'src/app.js': 'const API_KEY = "test-fixture-api-key-12345678";\nexport const x = 1;',
+    'src/app.js': 'const API_KEY = "test-api-key-12";\nexport const x = 1;',
   });
   const { runScan } = await import('../scripts/security-scan.mjs');
   const findings = await runScan(dir);
