@@ -76,4 +76,16 @@ test('bảng so sánh xếp theo hàng có nhãn trên mobile, giữ <table> tr�
     'bảng, dòng và ô đều xếp dạng khối trên mobile');
   assert.match(mobile, /\.family-compare tr\{[^}]*border:1px solid var\(--line\)/,
     'mỗi bản thành một khối riêng có viền, không bị co cụm theo cột');
+  assert.match(css, /\.family-compare th,\.family-compare td\{[^}]*border-left:1px solid var\(--line\)/,
+    'desktop có đường kẻ dọc chia cột');
+  assert.match(mobile, /\.family-compare td\{[^}]*border-top:1px solid #f0f3f1/,
+    'mobile có đường kẻ ngang chia dòng trong card');
+});
+
+test('tối ưu Critical Path (Image 1): preload và defer format.js/related.js', async () => {
+  const html = renderProductPage(product('pc-cleanup', 99000, 'PC Cleanup Pro'), 'vi');
+  assert.match(html, /<link rel="preload" as="script" href="[^"]*\/format\.js(\?v=[^"]*)?">/, 'phải preload format.js trong head');
+  assert.match(html, /<link rel="preload" as="script" href="[^"]*\/related\.js(\?v=[^"]*)?">/, 'phải preload related.js trong head');
+  assert.match(html, /<script defer src="[^"]*\/format\.js(\?v=[^"]*)?"><\/script>/, 'script format.js phải có defer');
+  assert.match(html, /<script defer src="[^"]*\/related\.js(\?v=[^"]*)?"/, 'script related.js phải có defer');
 });

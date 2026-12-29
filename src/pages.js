@@ -3563,6 +3563,8 @@ ${tokenMeta()}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${meta({ title, description, url, type: "product", lang, image: productImage(product), alternates: Object.fromEntries(LOCALE_CODES.map((code) => [code, absolute(productUrl(product.slug, code))])) })}
 <link rel="stylesheet" href="${assetUrl('/styles.min.css')}">
+<link rel="preload" as="script" href="${assetUrl('/format.js')}">
+<link rel="preload" as="script" href="${assetUrl('/related.js')}">
 ${brandMeta()}
 ${analyticsMeta()}${isFreeProduct(product) ? `${adsenseMeta()}${monetagMeta()}${monetagIppMeta()}${monetagVignetteMeta()}` : ""}
 ${jsonLd({ "@graph": [organization(), websiteSchema(), productSchema(product, lang), merchantProductSchema(product, lang), techArticleSchema(product, lang), breadcrumbSchema(product, lang), faq] })}
@@ -3632,8 +3634,8 @@ ${footerBar("", copy, homePrefix, lang)}
 <div class="modal-backdrop" id="product-modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-label="${lang === "vi" ? "Chi tiết sản phẩm" : "Product details"}"><button class="modal-close" data-close aria-label="${lang === "vi" ? "Đóng cửa sổ" : "Close"}">×</button><div id="modal-content"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <!-- related-loader: client fallback only; the server renders real cards above -->
-<script src="${assetUrl('/format.js')}"></script>
-<script src="${assetUrl('/related.js')}" data-self="${esc(product.id)}" data-lang="${esc(lang)}" data-prefix="${esc(homePrefix)}"></script>
+<script defer src="${assetUrl('/format.js')}"></script>
+<script defer src="${assetUrl('/related.js')}" data-self="${esc(product.id)}" data-lang="${esc(lang)}" data-prefix="${esc(homePrefix)}"></script>
 <script defer src="/locale-registry.js"></script>
 <script defer src="${assetUrl('/order-client.js')}"></script>
 <script defer src="${assetUrl('/quality.js')}"></script>

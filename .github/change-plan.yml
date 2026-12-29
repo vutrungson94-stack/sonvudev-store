@@ -1,10 +1,10 @@
-task: "Sửa touch target Lighthouse, bảng so sánh trên điện thoại, tràn ngang theo độ rộng thiết bị và giảm font 1–2 đơn vị trên mobile."
+task: "Sửa touch target Lighthouse, bảng so sánh điện thoại, tràn ngang, và tối ưu Critical Path (Image 1)."
 
 tier: T2
 
 scope:
   - file: src/pages.js
-    region: "renderFamilyComparison (dòng 3469-3484): thêm data-label cho từng td để bảng xếp thành hàng có nhãn trên mobile; giữ nguyên <table> cho desktop và test cũ"
+    region: "renderProductPage và các hàm render meta: thêm preload cho format.js, i18n.js, related.js; thêm defer cho format.js và related.js ở cuối body để phá vỡ Critical Request Chain (Image 1)"
   - file: public/styles.css
     region: "Thêm/sửa ở khối responsive cuối: .product-hero mobile minmax(0,1fr) + min-width:0 cho con; .blog-content table tự cuộn trong khung; .product-page-link và .family-compare td a đạt touch target >=44px; bảng .family-compare xếp theo hàng khi <=560px; giảm font 1–2px khi <=560px"
     behaviour: "Không còn thanh cuộn ngang ở 320/360/390px trên mọi route; desktop giữ nguyên bảng cột; mỗi mục so sánh trên mobile thành một khối có nhãn Phiên bản/Giá/Số máy/Tính năng; liên kết chạm được dễ dàng."
@@ -25,6 +25,13 @@ why: >
   Nguyên nhân gốc: `.product-hero` mobile dùng `grid-template-columns:1fr` (min-size auto)
   nên cột bị nội dung buy-card ép rộng 426.5px; `<table>` trong bài blog không có
   `.table-wrap`; font mobile chưa giảm để hiển thị nhiều nội dung hơn.
+  (2 ảnh mới, 29/12/2026): bổ sung đường kẻ dọc (border-left giữa cột) và đường kẻ
+  ngang (border-top giữa các ô/dòng) trong bảng .family-compare để dễ đọc ở cả
+  desktop và mobile; và Lighthouse 'Avoid chaining critical requests': các script
+  format.js/related.js nằm cuối body không defer, nên yêu cầu của chúng bị xếp
+  sau HTML (chain /product/pc-cleanup -> format.js -> related.js). Sửa bằng
+  `<link rel="preload" as="script">` cho 2 file trong head và thêm `defer` cho 2
+  thẻ `<script>`.
 
 invariants_checked:
   - "WORKFLOW §7.5 indent ladder 0/10/20/30: không đổi; chỉ đổi kích thước cột, touch target và font mobile."
