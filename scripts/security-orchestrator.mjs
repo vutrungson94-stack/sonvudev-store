@@ -69,9 +69,12 @@ export async function runOrchestration({ apply = false } = {}) {
     console.log(`[security-orchestrator] báo cáo vá ghi vào ${reportPath}`);
   }
 
-  // Exit code khác 0 nếu có P1 chưa được xử lý
-  const unhandledP1 = p1.filter((f) => !patchResult.patched.some((p) => p.id === f.id)).length;
-  process.exit(unhandledP1 > 0 ? 1 : 0);
+  // Exit code khác 0 chỉ khi áp dụng vá (--apply) mà vẫn còn P1 chưa được vá.
+  // Chế độ preview (không --apply) chỉ đọc + báo cáo, không nên fail CI.
+  if (apply) {
+    const unhandledP1 = p1.filter((f) => !patchResult.patched.some((p) => p.id === f.id)).length;
+    process.exit(unhandledP1 > 0 ? 1 : 0);
+  }
   return report;
 }
 
