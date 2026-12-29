@@ -1,147 +1,43 @@
----
-version: 1
-type: feature
+task: "Chặn quảng cáo AdSense trên trang không có nội dung biên tập thật và loại bỏ 10 URL blog locale trùng lặp tiếng Anh cắt ngắn để khắc phục cảnh báo 'Nội dung có giá trị thấp' của AdSense."
+
 tier: T2
-title: "Invite buyers to review from the paid email, show a text review count, and surface the reviewed state on the order page"
-description: |
-  Owner approval 26/12 13:19 (+07): "làm luôn mục 22 nhé" following the 23/12
-  advice to make verified-purchase prose reviews easier to leave, in order of
-  cost: (1) put a review CTA button in the post-payment ("paid") email pointing
-  at the order lookup page with the order id prefilled, (2) show the number of
-  reviews as plain text on the product page, (3) mark an order page as already
-  reviewed. While tracing (1) and (3) we found the client review gate in
-  public/order.js checks `order.status !== 'paid'`; delivering a file resets
-  status to pending and clears paidAt (markOrderDelivered), so every fulfilled
-  buyer saw no review box at all. The client gate is fixed to mirror the server
-  (hasPayment + deliveredAt + not refunded).
-priority: P2
-branch: feat/2026-12-26-review-invite
-actors: [owner-approval]
-approvals:
-  required:
-    - owner
-variables:
-  fixed-commit: 'placeholder'
----
-```yaml
-task: "Add an honest review CTA to the paid email, a plain-text review count to product pages, and an explicit reviewed state on the order page, fixing the client review gate that hid the form after delivery"
 
 scope:
-  - file: src/notify.js
-    region: "paid template gains a cta {label,url} pointing at <lookupUrl>?order=<id> (vi) or /en/lookup?order=<id> (en); body() renders an optional cta as an email button in HTML and a 'label: url' line in text"
-  - file: public/order.js
-    region: "reviewForm gate mirrors src/reviews.js wasFulfilled+isVouched (payment recorded via status/paidAt/paidCount/paidAmount, deliveredAt set, not refunded); reviewed state carried by review.already copy"
-  - file: src/pages.js
-    region: "COPY_* review tallies for all 7 locales; renderProductPage reviews section prints the text count under the heading before the list"
-  - file: src/reviews.js
-    region: "duplicate-review refusal fallback string matches the updated review.already dictionary text (test/api-errors.test.js); gate logic unchanged"
-  - file: public/i18n.js
-    region: "vi/en review.already copy now leads with 'Đã đánh giá' / 'Reviewed'"
-  - file: public/locales/vi.json, en.json, de.json, es.json, fr.json, ja.json, zh-CN.json
-    region: "review.already copy in every locale (en.json kept identical to the bundled dictionary; de/es/fr/ja/zh-CN share the same keys)"
-  - file: test/notify-resend.test.js
-    region: "paid-mail CTA assertions (vi + en link with prefilled order id, plain-text URL, no discount/star, other templates unaffected)"
-  - file: test/order-page.test.js
-    region: "order-page review box gate tests: shown after delivery when payment is recorded (status reset to pending), hidden unpaid/undelivered/refunded, reviewed state shows 'Đã đánh giá' / 'Reviewed' and no form"
-  - file: test/review.test.js
-    region: "product-page tally assertions (count equals review items; absent at zero reviews; no AggregateRating/reviewCount markup or stars)"
-  - file: .github/change-plan.yml
-    region: "this plan"
+  - file: src/app.js
+    region: "dòng 834-836: chèn adsenseMeta() có điều kiện theo adsAllowedOnStatic; dòng 1188-1198: blogPage chỉ phục vụ locale có bản dịch thật, khác locale redirect 308 về bản en"
+    behaviour: "Chỉ /free trong các trang tĩnh được nạp thư viện AdSense (Auto Ads); mọi trang pháp lý / about / contact / status / lookup / order / paypal-return / 404 / trang chủ không còn loader AdSense. Một bài blog không có tiêu đề+content thật ở locale yêu cầu thì chuyển 308 về /en/blog/<slug> thay vì phục vụ đoạn fallback tiếng Anh cắt ngắn kèm quảng cáo."
+  - file: src/blog.js
+    region: "blogLocaleCodesForPost (dòng 193-200): loại locale có content là đoạn cắt ngắn của contentEn (title dịch thật vẫn giữ trong JSON, không xóa dữ liệu)"
+    behaviour: "Chỉ khai hreflang/sitemap cho locale có nội dung thật; 10 URL ramcleaner-business/earlybird ở de/es/fr/ja/zh-CN không còn được quảng cáo là bản dịch."
+  - file: test/adsense-low-value.test.js
+    region: "MỚI — test âm tính (không có loader AdSense trên trang mỏng/pháp lý/transactional) và dương tính (/free, bài blog thật vẫn có; 10 URL stub redirect về /en và vắng mặt trong sitemap)"
 
-why: |
-  The 09/12 review work shipped verified-purchase prose reviews and an invitation
-  in the paid email, but leaving a review is still hard to reach: the email has
-  no direct link into the review form, the product page shows no signal that real
-  buyers have reviewed it, and the order page never showed the form after a
-  download because public/order.js checked `order.status !== 'paid'` while
-  markOrderDelivered deliberately resets status to pending and clears paidAt
-  (keeping paidCount/paidAmount). A fulfilled buyer opening the order page saw
-  only the download-complete state, so the review box was unreachable and the
-  "already reviewed" state could never appear either.
+why: >
+  Ảnh chụp AdSense 29/12/2026: site chính (APP_URL) bị 'Cần chú ý — Nội dung có giá trị thấp',
+  dẫn tới /adsense/answer/10502938 (Chính sách nhà xuất bản) và /publisherpolicies/answer/11112688
+  (cấm quảng cáo trên màn hình không có nội dung nhà xuất bản hoặc nội dung giá trị thấp),
+  /publisherpolicies/answer/11190248 (nội dung sao chép) và /11169917 (promo trả tiền nhiều hơn nội dung).
+  Bằng chứng live: adsenseMeta() được chèn vô điều kiện vào mọi static page (src/app.js:836), nên
+  /terms, /about, /contact, /status, /lookup, /order, /paypal-return, /404 và / đều có
+  <script src="pagead2.googlesyndication.com/...adsbygoogle.js?client=ca-pub-..."> dù không có nội dung
+  biên tập; Auto Ads đang bật nên có thể đặt quảng cáo trên các trang này. Ngoài ra
+  ramcleaner-business.json và ramcleaner-earlybird.json có contentDe/Es/Fr/Ja/ZhCN chỉ là 462/548 ký tự
+  tiếng Anh cắt ngắn nhưng vẫn khai hreflang + sitemap + quảng cáo (10 URL trùng/mỏng).
 
 invariants_checked:
-  reviews: "ADR-0003 stands — prose only, no AggregateRating/ratingValue/reviewCount/bestRating in markup/JSON-LD, no stars, no discount/incentive, no review gating; every fulfilled buyer sees the same form and invitations are good-or-bad; one review per product per order; refunded reviews stay hidden"
-  server_gate: "src/reviews.js remains the sole enforcement (createReview logic unchanged; only the duplicate-refusal fallback string tracks the dictionary text); the client gate mirrors hasPayment + deliveredAt + not refunded so the form only appears where the server accepts it"
-  i18n: "all 7 locales carry the new copy; en.json stays identical to public/i18n.js's bundled dictionary; de/es/fr/ja/zh-CN keep identical key sets; no hardcoded Vietnamese added to order.js/pages.js"
-  static_assets: "no CSS change (product tally reuses .review-hint); markup stays absolute paths; no routing/payment/env changes"
-  catalog_parity: "n/a (no catalog change)"
+  - "Purchase links/flow: không đổi; không đụng checkout, giá, SKU hay catalog."
+  - "CSP: monetagMeta() giữ nguyên để test monetag-csp.test.js và quyết định chủ shop 14/12 về Monetag trên trang chủ vẫn đúng; chỉ siết loader AdSense."
+  - "7 locales: bài viết có bản dịch thật (9 bài còn lại) vẫn đủ 7 locale; 2 bài chỉ có vi+en thì hreflang/sitemap tự thu hẹp qua blogLocaleCodesForPost (đúng quy tắc đã ghi ở src/blog.js:194)."
+  - "No hardcode / reuse: dùng lại blogLocaleCodesForPost, blogUrl, canonicalOrigin; không thêm helper trùng."
+  - "Không đặt giá, không phát hành sản phẩm mới, không bán BAOS/TeraCopy/Rufus."
 
 tests:
-  existing: "review.test.js, order-page.test.js, notify-resend.test.js, i18n-completeness.test.js, locales.test.js, locale-en.test.js — 62/62 pass at baseline 2b967e65; lint/audit/case/workflow PASS"
-  added:
-    - "test/notify-resend.test.js: paid mail carries CTA to /lookup?order=<id> (prefilled), vi+en copy, text link, no discount/star; created template carries no review CTA"
-    - "test/order-page.test.js: review box shown on delivered+paid order with status pending and paidCount; hidden undelivered/unpaid/refunded; reviewed state shows 'Đã đánh giá' (vi) / 'Reviewed' (en) and no form"
-    - "test/review.test.js: product page prints the review count as text equal to the rendered review items in vi/en; zero-review product prints no section/tally; no schema/star markup"
-  changed: "test/notify-resend.test.js, test/order-page.test.js, test/review.test.js — assertions appended only; no existing assertion weakened or removed"
+  existing: "test/free-context.test.js, test/monetag-csp.test.js, test/sponsor-context.test.js, test/blog.test.js (baseline đỏ sẵn ở scripts/metrics.mjs DORA drift — không đụng baseline)"
+  new: "test/adsense-low-value.test.js — negative control cho trang mỏng/pháp lý/transactional + redirect locale stub về /en + vắng mặt trong sitemap"
+  negative_control: "Nếu adsenseMeta() vẫn chèn vô điều kiện ở src/app.js:836 hoặc blogPage vẫn phục vụ stub locale, test mới đỏ đúng lỗi."
 
-risk:
-  wrong_behavior: "review form stays unreachable or shows where the server refuses; email CTA broken/not localized; product page prints a count that could be read as rating schema; reviewed state missing"
-  detection: "targeted tests above (red before the fix for the client gate and missing CTA/tally/copy), full npm test + audit (locale parity/dead keys), build; live GET of product page and order mail preview"
-
-verified:
-  - cmd: "targeted node --test + lint/audit/case/workflow on the changed tree"
-    result: "pass — targeted 52/52 (incl. api-errors guard for review.already fallback), lint PASS, audit PASS 36 groups/0 issues, case PASS, workflow PASS"
-  - cmd: "npm test + npm run build on the final tree"
-    result: "pass — npm test 1119/1119 (169 files), npm run build PASS (89 required files, 350 deploy files)"
-  - cmd: "GTest dogfood + _Build + _Sync"
-    result: "pending"
-```
-
-## Files changed
-
-1. **src/notify.js**
-   - `paid` template returns an extra optional `cta` `{ label, url }`:
-     vi `Viết cảm nhận`, en `Write a review`, target `${c.lookupUrl}?order=${encodeURIComponent(c.id)}`.
-     Existing honest-feedback blocks are kept word for word (good or bad, no
-     incentive, support parallel path).
-   - `body()` renders `spec.cta` (when present) as a table-wrapped button in the
-     HTML version and as a `label: url` line in the plain-text version. Other
-     templates carry no `cta`, so their output is byte-identical.
-
-2. **public/order.js**
-   - New `reviewGate(order)` mirroring `src/reviews.js` `wasFulfilled` +
-     `isVouched`: payment recorded (`status === 'paid'` or `paidAt` or
-     `paidCount > 0` or `paidAmount > 0`), file delivered (`deliveredAt`), and
-     not `refunded`. Replaces the broken `order.status !== 'paid' || !order.deliveredAt`
-     check that hid the form after delivery.
-   - Reviewed state keeps `review-done` with the updated `review.already` copy
-     ("Đã đánh giá — …" / "Reviewed — …").
-
-3. **src/pages.js**
-   - Add `reviewsCount` to all 7 `COPY_*` tables with a `{count}` placeholder.
-   - `renderProductPage` reviews section adds
-     `<p class="review-hint">` with the localized count between the heading and
-     the list (section still omitted when there are zero reviews). Reuses the
-     existing `.review-hint` CSS; no stylesheet change.
-
-4. **public/i18n.js + public/locales/*.json**
-   - Update `review.already` in all 7 locales to lead with the reviewed state;
-     keep `en.json` in lockstep with the bundled dictionary and all localized
-     files with the same keys.
-
-5. **Tests** — `test/notify-resend.test.js`, `test/order-page.test.js`,
-   `test/review.test.js` as scoped above.
-
-## Validation
-
-- Baseline: tidy tree at `2b967e65`; CI `checks` run 51904606620 success; targeted
-  tests 62/62 pass; lint/audit (36 groups, 0 issues)/case/workflow PASS.
-- After change: targeted tests + lint/audit/case/workflow; full `npm test` once
-  on the final tree; `npm run build`; GTest dogfood on the store; `_Build` +
-  `_Sync`; confirm both origins deploy the same commit and verify live pages.
-
-## Risk notes
-
-- The email CTA points at the existing lookup page (the only place a lost
-  session can be recovered without exposing the order token); the lookup page
-  already prefills `?order=`. No token or secret is added to the email.
-- The count line is plain text, not schema/rating markup, and only renders when
-  at least one review exists. No star glyphs are introduced.
-- Client review gate now matches the server gate instead of loosening it;
-  refunded and unpaid orders still get no form, and the server remains the
-  authority on every POST.
-
-## Rollback
-
-- `git revert <sha>` restores the prior email body, client gate, product page
-  copy, locale strings and tests.
+risk: >
+  Trang chủ / và 7 locale trang tĩnh mất loader AdSense (mất doanh thu Auto Ads trên các trang này,
+  nhưng đây chính là yêu cầu tuân thủ chính sách). 10 URL /de|es|fr|ja|zh-CN/blog/ramcleaner-* chuyển
+  308 về /en/blog/<slug> — người dùng vẫn tới được nội dung đầy đủ, không còn trang mỏng trùng lặp.
+  Bắt bằng test mới + full suite + live smoke trên APP_URL sau deploy.

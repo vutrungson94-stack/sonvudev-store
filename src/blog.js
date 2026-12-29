@@ -190,14 +190,33 @@ const blogField = (post, lang, base) => {
   return '';
 };
 
-// Locales this post is really translated into (a title in that language).
+// A locale whose body is just a truncated prefix of contentEn is a thin
+// duplicate in another language's clothing (2026-12-29 AdSense "Low value
+// content" review: ramcleaner-business/earlybird had 462/548-character English
+// stubs under de/es/fr/ja/zh URLs while carrying ads). Titles alone are not
+// enough to declare a translation; the body must be real content in that locale.
+const isFallbackStubContent = (post, code) => {
+  const body = String(post?.[`content${blogSuffix(code)}`] || "").trim();
+  if (!body) return true;
+  if (code === "en") return false;
+  const en = String(post?.contentEn || "").trim();
+  if (en.startsWith(body) && body.length < en.length) return true;
+  // An English excerpt that diverges slightly from contentEn is still not a
+  // translation; compare the opening plain text of both bodies.
+  const plain = (s) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  const head = plain(body).slice(0, 120);
+  return head.length >= 40 && plain(en).startsWith(head.slice(0, 60));
+};
+
+// Locales this post is really translated into (title AND body in that language).
 // Hreflang and the sitemap declare exactly this set: a locale that only
 // serves the English fallback must never be offered as a translation, and
 // a translated locale missing from the cluster is what made Google fold
 // /de/blog/tang-toc-han-ram (and its es/fr/ja/zh siblings) into the vi
 // canonical — GSC “alternate page with proper canonical”, 5 pages.
 export const blogLocaleCodesForPost = (post) =>
-  BLOG_LOCALES.filter((code) => String(post?.[`title${blogSuffix(code)}`] || "").trim());
+  BLOG_LOCALES.filter((code) =>
+    String(post?.[`title${blogSuffix(code)}`] || "").trim() && !isFallbackStubContent(post, code));
 
 // UI labels for every supported blog language.
 const BLOG_UI = {

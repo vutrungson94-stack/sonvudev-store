@@ -831,9 +831,14 @@ async function renderPage(file, lang = DEFAULT_LOCALE, freeProductSlug = "") {
   // them through isFreeProduct(product) in renderProductPage; blog posts do so
   // for the free-product guides below. The homepage and legal/about/contact
   // pages carry no ad overlay (ADR-0004/0005 + owner decision 2026-12-16).
+  // AdSense (Auto Ads enabled in the dashboard) must not load on legal,
+  // transactional, recovery or storefront-grid pages: Google's "Low value
+  // content" / "Ads on screens without publisher content" policy forbids
+  // Google-served ads there (2026-12-29 review). Only the /free funnel keeps
+  // the loader alongside its manual unit; Monetag placement is unchanged.
   const adsAllowedOnStatic = file === "free.html";
   const filled = fillPageTokens(template, values)
-    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsenseMeta()}${monetagMeta()}${adsAllowedOnStatic ? `${monetagIppMeta()}${monetagVignetteMeta()}` : ""}\n</head>`)
+    .replace("</head>", `${tokenMeta(lang)}\n${verificationMeta()}\n${brandMeta()}\n${analyticsMeta()}${adsAllowedOnStatic ? adsenseMeta() : ""}${monetagMeta()}${adsAllowedOnStatic ? `${monetagIppMeta()}${monetagVignetteMeta()}` : ""}\n</head>`)
     .replace(/(<span[^>]*class="product-count"[^>]*id="product-count"[^>]*>)[\s\S]*?(<\/span>)/, `$1${esc(renderIndexCount(products, lang))}$2`)
     .replace(/<!--filters:start-->[\s\S]*?<!--filters:end-->/, `<!--filters:start-->${renderIndexFilters(products, lang)}<!--filters:end-->`)
     .replace(/(<section class="stats wrap" id="stats">)([\s\S]*?)(<\/section>)/, (_all, open, _body, close) => {
@@ -1187,9 +1192,16 @@ for (const lang of EXTRA_BLOG_LOCALES) app.get(`/${lang}/product/:slug`, product
 // an empty page to crawlers.
 const blogPage = (lang) => async (req, res) => {
   try {
+    const post = getBlogPostBySlug(req.params.slug);
+    if (!post) return notFound(req, res);
+    // A stub locale (title present but only a truncated English fallback body)
+    // would publish a thin duplicate page with ads. Hreflang/sitemap already
+    // exclude it via blogLocaleCodesForPost; the route must agree and funnel
+    // the visitor to the real English article instead (AdSense low-value fix).
+    if (lang !== "vi" && !blogLocaleCodesForPost(post).includes(lang)) {
+      return res.redirect(308, `${canonicalOrigin}/en/blog/${encodeURIComponent(post.slug)}`);
+    }
     const html = await cachedHtml(`blog:${lang}:${req.params.slug}`, async () => {
-      const post = getBlogPostBySlug(req.params.slug);
-      if (!post) return null;
       // The catalogue feeds the in-article ProductCalloutBox (no network call
       // inside the renderer).
       return renderBlogPost(post, lang, await listProducts());
