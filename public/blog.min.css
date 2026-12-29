@@ -161,3 +161,6 @@ a.app-promo-phone:hover{transform:translateY(-2px)}
 @media(max-width:560px){.admin-card .button{padding:10px 14px;font-size:12px}}
 .edit-actions .button{margin:0}
 @media(max-width:560px){.edit-actions .button{width:100%;justify-content:center}}
+@media(max-width:560px){body{font-size:14px}
+.wrap,.site-header,.legal,.product-detail,.detail-copy,.buy-card,.prose,.blog-content{max-width:100%;min-width:0}
+.blog-content table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}

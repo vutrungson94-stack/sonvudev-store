@@ -841,8 +841,9 @@ a.app-promo-phone:hover{transform:translateY(-2px)}
 .success-state{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 18px calc(18px+env(safe-area-inset-bottom))}}
 @media(max-width:400px){.checkout-form input,.checkout-form textarea{font-size:16px}
 .detail-description p{margin-bottom:12px}}
-@media (max-width:860px){.product-hero{grid-template-columns:1fr;gap:28px}
-.buy-card{position:static}}
+@media (max-width:860px){.product-hero{grid-template-columns:minmax(0,1fr);gap:28px}
+.product-hero>*{min-width:0}
+.buy-card{position:static;min-width:0}}
 @media (max-width:700px){.admin-seo-form{grid-template-columns:1fr}}
 @media (max-width:800px){.site-header{height:auto;min-height:58px;flex-wrap:wrap;row-gap:8px;column-gap:16px;padding:6px 0}
 .site-header nav{order:1;flex:0 0 100%;justify-content:center;gap:24px;font-size:12px}
@@ -980,3 +981,21 @@ a.app-promo-phone:hover{transform:translateY(-2px)}
 .status-honesty{font-size:11px;color:#8b9893;line-height:1.7;border-left:2px solid var(--line);padding-left:12px;margin:0}
 @media(max-width:700px){.status-grid{grid-template-columns:1fr}
 .status-big{font-size:28px}}
+@media(max-width:560px){body{font-size:14px}
+.wrap,.site-header,.legal,.product-detail,.detail-copy,.buy-card,.prose,.blog-content{max-width:100%;min-width:0}
+.prose p{font-size:13.5px}
+.prose li{font-size:13px}
+.legal p,.legal ul,.about-copy p,.about-copy ul{font-size:14px}
+.prose h1,.prose h2,.prose h3,.product-hero h1,.detail-copy h2,.product-lede,.buy-note,.buy-points li{overflow-wrap:anywhere}
+.blog-content table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-wrap{max-width:100%}
+.product-page-link{display:inline-flex;align-items:center;min-height:44px;padding:6px 0}
+.family-compare td a{display:inline-flex;align-items:center;min-height:44px;padding:6px 8px}}
+@media(max-width:560px){.family-compare .table-wrap{overflow:visible;border:0;background:none}
+.family-compare table,.family-compare tbody,.family-compare tr,.family-compare td{display:block;width:100%;min-width:0;box-sizing:border-box}
+.family-compare thead{display:none}
+.family-compare tr{background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 12px;padding:10px 14px}
+.family-compare tr.is-current{border-color:var(--green)}
+.family-compare td{border:0;padding:4px 0;display:flex;gap:10px;align-items:flex-start;overflow-wrap:anywhere}
+.family-compare td[data-label]::before{content:attr(data-label);flex:0 0 68px;font-size:11px;font-weight:600;color:#1f2d36;text-transform:uppercase;letter-spacing:.06em;padding-top:4px}
+.family-compare td:last-child{padding-top:8px}}

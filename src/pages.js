@@ -3478,7 +3478,7 @@ const renderFamilyComparison = (members, currentSlug, lang, formatPrice) => {
     const href = free ? freeProductHref(m.slug, lang) : productUrl(m.slug, lang);
     const cta = free ? freeLabel(lang) : (vi ? "Xem bản" : "View edition");
     const feats = (shown.features || m.features || []).filter(Boolean);
-    return `<tr${m.slug === currentSlug ? ' class="is-current"' : ""}><td><a href="${esc(href)}">${esc(shown.name)}</a>${m.slug === currentSlug ? ` <em>(${vi ? "bản đang xem" : "viewing"})</em>` : ""}</td><td>${esc(free ? freeLabel(lang) : formatPrice(m))}</td><td>${esc(familyScopeLabel(m, shown, lang))}</td><td>${feats.length ? feats.map((f) => esc(f)).join("<br>") : "—"}</td><td><a href="${esc(absolute(href))}">${esc(cta)}</a></td></tr>`;
+    return `<tr${m.slug === currentSlug ? ' class="is-current"' : ""}><td data-label="${esc(head[0])}"><a href="${esc(href)}">${esc(shown.name)}</a>${m.slug === currentSlug ? ` <em>(${vi ? "bản đang xem" : "viewing"})</em>` : ""}</td><td data-label="${esc(head[1])}">${esc(free ? freeLabel(lang) : formatPrice(m))}</td><td data-label="${esc(head[2])}">${esc(familyScopeLabel(m, shown, lang))}</td><td data-label="${esc(head[3])}">${feats.length ? feats.map((f) => esc(f)).join("<br>") : "—"}</td><td><a href="${esc(absolute(href))}">${esc(cta)}</a></td></tr>`;
   }).join("");
   return `<section class="detail-block family-compare"><h2>${vi ? "So sánh các phiên bản" : "Compare editions"}</h2><div class="table-wrap"><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 };

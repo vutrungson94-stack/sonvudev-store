@@ -1,43 +1,44 @@
-task: "Chặn quảng cáo AdSense trên trang không có nội dung biên tập thật và loại bỏ 10 URL blog locale trùng lặp tiếng Anh cắt ngắn để khắc phục cảnh báo 'Nội dung có giá trị thấp' của AdSense."
+task: "Sửa touch target Lighthouse, bảng so sánh trên điện thoại, tràn ngang theo độ rộng thiết bị và giảm font 1–2 đơn vị trên mobile."
 
 tier: T2
 
 scope:
-  - file: src/app.js
-    region: "dòng 834-836: chèn adsenseMeta() có điều kiện theo adsAllowedOnStatic; dòng 1188-1198: blogPage chỉ phục vụ locale có bản dịch thật, khác locale redirect 308 về bản en"
-    behaviour: "Chỉ /free trong các trang tĩnh được nạp thư viện AdSense (Auto Ads); mọi trang pháp lý / about / contact / status / lookup / order / paypal-return / 404 / trang chủ không còn loader AdSense. Một bài blog không có tiêu đề+content thật ở locale yêu cầu thì chuyển 308 về /en/blog/<slug> thay vì phục vụ đoạn fallback tiếng Anh cắt ngắn kèm quảng cáo."
-  - file: src/blog.js
-    region: "blogLocaleCodesForPost (dòng 193-200): loại locale có content là đoạn cắt ngắn của contentEn (title dịch thật vẫn giữ trong JSON, không xóa dữ liệu)"
-    behaviour: "Chỉ khai hreflang/sitemap cho locale có nội dung thật; 10 URL ramcleaner-business/earlybird ở de/es/fr/ja/zh-CN không còn được quảng cáo là bản dịch."
-  - file: test/adsense-low-value.test.js
-    region: "MỚI — test âm tính (không có loader AdSense trên trang mỏng/pháp lý/transactional) và dương tính (/free, bài blog thật vẫn có; 10 URL stub redirect về /en và vắng mặt trong sitemap)"
+  - file: src/pages.js
+    region: "renderFamilyComparison (dòng 3469-3484): thêm data-label cho từng td để bảng xếp thành hàng có nhãn trên mobile; giữ nguyên <table> cho desktop và test cũ"
+  - file: public/styles.css
+    region: "Thêm/sửa ở khối responsive cuối: .product-hero mobile minmax(0,1fr) + min-width:0 cho con; .blog-content table tự cuộn trong khung; .product-page-link và .family-compare td a đạt touch target >=44px; bảng .family-compare xếp theo hàng khi <=560px; giảm font 1–2px khi <=560px"
+    behaviour: "Không còn thanh cuộn ngang ở 320/360/390px trên mọi route; desktop giữ nguyên bảng cột; mỗi mục so sánh trên mobile thành một khối có nhãn Phiên bản/Giá/Số máy/Tính năng; liên kết chạm được dễ dàng."
+  - file: public/styles.min.css
+    region: "sinh lại bằng npm run css:minify (không sửa tay)"
+  - file: test/mobile-responsive.test.js
+    region: "MỚI — kiểm tra CSS chống tràn (minmax(0,1fr), min-width:0, data-label, touch target >=44px, giảm font), markup bảng có data-label, và bản minified khớp nguồn; có negative control"
 
 why: >
-  Ảnh chụp AdSense 29/12/2026: site chính (APP_URL) bị 'Cần chú ý — Nội dung có giá trị thấp',
-  dẫn tới /adsense/answer/10502938 (Chính sách nhà xuất bản) và /publisherpolicies/answer/11112688
-  (cấm quảng cáo trên màn hình không có nội dung nhà xuất bản hoặc nội dung giá trị thấp),
-  /publisherpolicies/answer/11190248 (nội dung sao chép) và /11169917 (promo trả tiền nhiều hơn nội dung).
-  Bằng chứng live: adsenseMeta() được chèn vô điều kiện vào mọi static page (src/app.js:836), nên
-  /terms, /about, /contact, /status, /lookup, /order, /paypal-return, /404 và / đều có
-  <script src="pagead2.googlesyndication.com/...adsbygoogle.js?client=ca-pub-..."> dù không có nội dung
-  biên tập; Auto Ads đang bật nên có thể đặt quảng cáo trên các trang này. Ngoài ra
-  ramcleaner-business.json và ramcleaner-earlybird.json có contentDe/Es/Fr/Ja/ZhCN chỉ là 462/548 ký tự
-  tiếng Anh cắt ngắn nhưng vẫn khai hreflang + sitemap + quảng cáo (10 URL trùng/mỏng).
+  Chủ shop báo 29/12/2026: (1) Lighthouse Best Practices 'Touch targets do not have
+  sufficient size or spacing' trên `a.product-page-link` (đo live: liên kết một dòng
+  chỉ cao 26px, CTA 'Free' trong bảng so sánh 24×15px); (2) ảnh chụp điện thoại bảng
+  'So sánh các phiên bản' bị co cụm theo cột, cần xếp theo hàng trên mobile; (3) nhiều
+  trang bị thanh cuộn ngang trên điện thoại thật — đo Edge headless ở 320px xác nhận
+  /product/pc-cleanup scrollWidth 687, /product/mousewheel-vba 367,
+  /product/count-part-from-assembly 488, /blog/lam-sach-pc 382,
+  /blog/kiem-tra-dung-luong-usb 407, trong khi /, /free, /blog, /terms sạch (305).
+  Nguyên nhân gốc: `.product-hero` mobile dùng `grid-template-columns:1fr` (min-size auto)
+  nên cột bị nội dung buy-card ép rộng 426.5px; `<table>` trong bài blog không có
+  `.table-wrap`; font mobile chưa giảm để hiển thị nhiều nội dung hơn.
 
 invariants_checked:
-  - "Purchase links/flow: không đổi; không đụng checkout, giá, SKU hay catalog."
-  - "CSP: monetagMeta() giữ nguyên để test monetag-csp.test.js và quyết định chủ shop 14/12 về Monetag trên trang chủ vẫn đúng; chỉ siết loader AdSense."
-  - "7 locales: bài viết có bản dịch thật (9 bài còn lại) vẫn đủ 7 locale; 2 bài chỉ có vi+en thì hreflang/sitemap tự thu hẹp qua blogLocaleCodesForPost (đúng quy tắc đã ghi ở src/blog.js:194)."
-  - "No hardcode / reuse: dùng lại blogLocaleCodesForPost, blogUrl, canonicalOrigin; không thêm helper trùng."
-  - "Không đặt giá, không phát hành sản phẩm mới, không bán BAOS/TeraCopy/Rufus."
+  - "WORKFLOW §7.5 indent ladder 0/10/20/30: không đổi; chỉ đổi kích thước cột, touch target và font mobile."
+  - "Button-style links are never underlined: không đụng quy tắc a.button,a.text-link."
+  - "Minified pipeline: styles.css là nguồn, chạy npm run css:minify để sinh styles.min.css."
+  - "Purchase links/flow: không đổi href, không đụng giá/SKU/checkout; bảng vẫn giữ <table> (test/product-family.test.js)."
+  - "Fonts self-hosted, không thêm domain; CSP không đổi; không đặt giá, không phát hành sản phẩm mới."
 
 tests:
-  existing: "test/free-context.test.js, test/monetag-csp.test.js, test/sponsor-context.test.js, test/blog.test.js (baseline đỏ sẵn ở scripts/metrics.mjs DORA drift — không đụng baseline)"
-  new: "test/adsense-low-value.test.js — negative control cho trang mỏng/pháp lý/transactional + redirect locale stub về /en + vắng mặt trong sitemap"
-  negative_control: "Nếu adsenseMeta() vẫn chèn vô điều kiện ở src/app.js:836 hoặc blogPage vẫn phục vụ stub locale, test mới đỏ đúng lỗi."
+  existing: "test/product-layout.test.js, test/product-family.test.js, test/landmarks.test.js, test/free-context.test.js, test/styles-min.test.js"
+  new: "test/mobile-responsive.test.js — khẳng định CSS + markup + negative control (không dùng grid-template-columns:1fr cố định cho .product-hero mobile; không để a.product-page-link nhỏ hơn 44px)"
+  negative_control: "Nếu thiếu minmax(0,1fr) hoặc data-label hoặc min-height touch target, test mới đỏ đúng lỗi."
 
 risk: >
-  Trang chủ / và 7 locale trang tĩnh mất loader AdSense (mất doanh thu Auto Ads trên các trang này,
-  nhưng đây chính là yêu cầu tuân thủ chính sách). 10 URL /de|es|fr|ja|zh-CN/blog/ramcleaner-* chuyển
-  308 về /en/blog/<slug> — người dùng vẫn tới được nội dung đầy đủ, không còn trang mỏng trùng lặp.
-  Bắt bằng test mới + full suite + live smoke trên APP_URL sau deploy.
+  Thay đổi giao diện trên mobile: cần kiểm chứng bằng Edge headless ở 320/360/390px
+  trên các route từng tràn + desktop 1280px vẫn giữ bảng cột; full npm test,
+  npm run build, _Build, _Sync và CI checks xanh trước khi báo xong.
