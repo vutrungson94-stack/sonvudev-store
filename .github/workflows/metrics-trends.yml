@@ -34,7 +34,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Full history + tags: the DORA numbers are computed from git tags,
           # and a depth-1 clone has none to measure. That is how

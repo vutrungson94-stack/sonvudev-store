@@ -50,7 +50,7 @@ jobs:
       # GBuild/GSync remain as UI-only approvalRequired candidates.
       GROWTH_REVIEWED: expansion:baos,expansion:file-copy-accelerator,expansion:usb-format-utility,expansion:toolchain-tests,oversize-file:pc-cleanup
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: install dependencies
         run: npm ci
       - name: evaluate growth plan

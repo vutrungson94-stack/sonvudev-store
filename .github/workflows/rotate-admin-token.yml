@@ -48,7 +48,7 @@ jobs:
       GCP_VM_IP: ${{ secrets.GCP_VM_IP }}
       GCP_VM_USER: ${{ secrets.GCP_VM_USER }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v5
         with:
