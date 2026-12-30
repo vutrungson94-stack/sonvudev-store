@@ -61,6 +61,10 @@ jobs:
       - name: measure and analyse
         run: npm run metrics:trends
       - name: L5 measurement modules
+        # !cancelled(): like the commit step below, a red metrics:trends gate must
+        # not skip spc:check — metrics-spc.json is computed from metrics-trends.json
+        # and would otherwise be committed stale while metrics-trends.json grew.
+        if: ${{ !cancelled() }}
         # Five measurement modules had no schedule: their numbers only moved
         # when someone remembered to run them by hand. A metric with no cadence
         # is an anecdote, not a control. The trend job already owns the daily
