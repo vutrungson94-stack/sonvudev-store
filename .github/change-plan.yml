@@ -2,10 +2,11 @@
 
 tier: T2 (touches GitHub Actions scheduled workflow step condition on the metrics pipeline; full gate set on the final tree, baseline measured once on untouched tree)
 
-rev: 4
+rev: 5
 revisions:
   - "rev: 1-3 — stock-delegate delegated runner plan (completed, committed and CI-green in f8191bb; live smoke awaiting owner-only secret WAKEUP_STOCK_PAT)"
   - "rev: 4 — spc-measuring continuation after d7bf69b: d7bf69b made scripts/metrics.mjs write metrics-trends.json before exit 1, but step 'L5 measurement modules' (which runs npm run spc:check to regenerate metrics-spc.json from metrics-trends.json) and all later steps without if: are still skipped by GitHub default success(). Add if: ${{ !cancelled() }} to 'L5 measurement modules' only, matching existing commit step if: always() semantics verified on run 52278078890 (red step + green always() commit step => job conclusion failure). No continue-on-error, no || true, no gate threshold weakened."
+  - "rev: 5 — stock-delegate.yml: bump actions/setup-node@v4 to @v5 to match repo convention and remove GitHub Actions Node 20 action-runtime deprecation annotation seen on smoke run 52742763521 (one-line workflow-only change, no behavior change)."
 
 scope:
   - file: .github/change-plan.yml
