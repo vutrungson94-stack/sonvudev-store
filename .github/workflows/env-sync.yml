@@ -44,7 +44,7 @@ jobs:
         run: node scripts/gha-read-render-secret.mjs --required
 
       - name: restore env sync cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .cache
           key: env-sync-v2-${{ github.run_id }}
