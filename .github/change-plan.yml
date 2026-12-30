@@ -1,53 +1,55 @@
-﻿task: "Xây dựng hệ thống AI quét lỗ hổng bảo mật định kỳ và vá tự động (nếu có) cho SonVuDev Store"
+﻿task: "Record the metrics-trends snapshot even when the regression gate fails, so the daily SPC series does not lose a point (issue #16 spc-measuring)"
 
-tier: T2
+tier: T2 (measurement gate; full gate set on the final tree)
 
 scope:
   - file: .github/change-plan.yml
-    region: "NEW — kế hoạch thay đổi này"
-  - file: scripts/security-scan.mjs
-    region: "NEW — quét tĩnh mã nguồn: secret gõ thẻ, rate-limit thiếu, input validation thiếu, security headers, CORS, dependency (npm audit)"
-  - file: scripts/security-ai-analyze.mjs
-    region: "NEW — phân tích kết quả quét bằng Gemini (đã có trong config.js), phân loại thật/giả, severity P1-P4 theo SLA.md, đề xuất vá"
-  - file: scripts/security-auto-patch.mjs
-    region: "NEW — vá tự động các lỗ hổng an toàn (thêm rate-limit, validation, di chuyển hardcode sang env/config); tạo change-plan cho lỗi cần review thủ công"
-  - file: scripts/security-orchestrator.mjs
-    region: "NEW — điều phối quét → phân tích → vá, xuất báo cáo bảo mật"
-  - file: .github/workflows/security-scan.yml
-    region: "NEW — workflow chạy định kỳ (hàng ngày) và trên yêu cầu (workflow_dispatch)"
-  - file: test/security-scan.test.js
-    region: "NEW — test scanner phát hiện các mẫu lỗ hổngknown; negative control: mã sạch không bị báo"
-  - file: docs/AI-SECURITY-SCAN.md
-    region: "NEW — tài liệu vận hành hệ thống AI quét/vá bảo mật"
-  - file: assets/checklists/security-checklist.json
-    region: "THÊM mục S11: Quét lỗ hổng bằng AI định kỳ + vá tự động"
-  - file: SECURITY.md
-    region: "CẬP NHẤT: mô tả quy trình AI quét/vá định kỳ"
-  - file: package.json
-    region: "THÊM scripts: security:scan, security:ai:analyze, security:auto-patch, security:run"
+    region: "NEW — this plan"
+  - file: scripts/metrics.mjs
+    region: "regression branch (~284-295): set a flag instead of exiting before analyzeTrends(); exit 1 after the trend snapshot is written when --trends is used"
+  - file: test/metrics-trends-failure-snapshot.test.js
+    region: "NEW — negative control: fixture repo whose baseline regresses, run scripts/metrics.mjs --trends, assert exit 1 AND the history point was appended"
 
-why: >
-  Yêu cầu người dùng (29/12/2026): "xây dựng AI để vá lỗ hổng bảo mật (nếu có)
-  AI kiểm tra thường xuyên, định kỳ, có lỗ hổng thì vá ngay." Hiện kho có
-  CodeQL (tuần 1 lần), gitleaks (mỗi push), audit-web.mjs (static) nhưng chưa
-  có: (1) quét bảo mật由 AI phân loại thật/giả, (2) chạy định kỳ theo lịch,
-  (3) vá tự động khi phát hiện lỗ hổng an toàn. Hệ thống mới điền khoảng trống
-  này, tuân thủ SLA.md P1-P4 và security-policy.md vòng đời sự cố.
+why: |
+  Issue #16 item `spc-measuring` (the only remaining non-approval item) says:
+  keep accumulating metrics-trends points daily until sampleSufficient=true.
+  Reproduced: scheduled run 52278078890 (2026-12-28) failed at
+  `npm run metrics:trends` with
+  "[metrics] FAIL — chi so lui ve: leadTimeDays: 0.05 -> 0.07,
+  changeFailureRate: 0.3581 -> 0.372" after the Monday DORA refresh, and
+  `scripts/metrics.mjs` exits at line 288 BEFORE analyzeTrends() writes the
+  snapshot. The workflow's commit step (`if: always()`, metrics-trends.yml
+  lines 107-110) is documented to keep "the snapshot that would have grown the
+  series", but the snapshot was never written: eb118889 contains only
+  metrics-dora*.json, and metrics-trends.json jumps 2026-12-27 -> 2026-12-29
+  (n after the 2026-12-22 rebase is 9 instead of 10). The gate still fails
+  (exit code 1 unchanged); only the lost measurement is kept.
 
 invariants_checked:
-  - "Không thay đổi hành vi runtime: scanner chỉ đọc file, không ghi src/ trừ khi auto-patch xác nhận an toàn."
-  - "Gemini chỉ nhận aggregated findings (không PII, không secret, không thẻ thanh toán)."
-  - "Auto-patch chỉ áp dụng bản vá đã qua negative-control test; lỗi phức tạp tạo change-plan chờ review."
-  - "Không hardcode secret mới; mọi giá trị nhạy cảm đọc từ env qua src/config.js."
-  - "Mọi endpoint /api/* vẫn giữ rate-limit hoặc xác thực phù hợp (S2 checklist)."
-  - "Không giảm cường độ gate hiện có (audit, lint, case, workflow, test)."
+  gate_not_weakened: "exit code stays 1 on any regression; baseline comparison and regression list unchanged; no threshold or test changed"
+  self_certifying: "no invented verdict — the snapshot is the same measurement the gate already computed, written to the series the workflow commits on failure anyway"
+  scope: "no price/catalog/publishing/ads/routing/i18n/payment/third-party files touched; 3 files total"
+  repo_live_parity: "n/a (no catalog change)"
 
 tests:
-  existing: "test/audit.test.js, test/secrets.test.js, test/rate-limit.test.js, test/api-errors.test.js"
-  new: "test/security-scan.test.js — scanner phát hiện mẫu lỗi đã biết; mã sạch không false-positive; analyzer phân loại severity đúng."
-  negative_control: "security-scan.test.js có mẫu mã cố ý sạch (có rate-limit, có validation, không hardcode secret) phải PASS không báo lỗi."
+  baseline: "npm test 1129/1129 pass, lint 353 files, audit 36/0, case 558 refs, workflow 17, build PASS (2026-12-30, untouched tree)"
+  added: "test/metrics-trends-failure-snapshot.test.js — temp fixture repo (scripts/metrics.mjs + scripts/lib/files.mjs copied, metrics-baseline.json with tests=99999, empty schema-3 metrics-trends.json): script exits 1 (regression kept) and metrics-trends.json history length grew by 1 (point not lost); negative control against the old early-exit fails because history stays empty"
+  changed: "none"
 
-risk: >
-  Cao (T2 — security). Sai phân loại có thể bỏ lỗ hổng thật hoặc vá sai gây hỏng route/payment.
-  Giảm rủi ro: (1) auto-patch chỉ áp bản vá đơn giản, có test coverage, (2) analyzer yêu cầu Gemini
-  xác nhận trước khi vá, (3) mọi vá tạo commit riêng có thể revert, (4) full npm test + build trước push.
+risk:
+  wrong_behavior: "a failing metrics gate could silently turn green or stop writing the series"
+  detection: "assert exit code === 1 and stdout still names the regression; assert history grew exactly 1; full `npm test` + `npm run build` on the final tree"
+
+verified:
+  - cmd: npm run lint
+    result: "PASS — 353 JS files"
+  - cmd: npm run audit
+    result: "PASS — 36 groups, 0 issues"
+  - cmd: npm run case
+    result: "PASS — 558 refs / 368 files"
+  - cmd: npm run workflow
+    result: "PASS — 17 workflows"
+  - cmd: npm test
+    result: "PASS — 1129/1129 (baseline before change)"
+  - cmd: npm run build
+    result: "PASS (baseline before change)"

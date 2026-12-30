@@ -281,18 +281,26 @@ for (const [key, entry] of Object.entries(measurements)) {
   if (worse) regressions.push(`${key}: ${before.value} -> ${entry.value} (${label[key]} ${delta < 0 ? 'giam' : 'tang'})`);
 }
 
+let regressed = false;
 if (regressions.length) {
   console.error('\n[metrics] FAIL — chi so lui ve:');
   for (const line of regressions) console.error(`  ${line}`);
   console.error('\nNeu do la chu y dich, chay: npm run metrics:update');
-  process.exit(1);
+  regressed = true;
+} else {
+  console.log('\n[metrics] PASS — không có chỉ số nào lùi về.');
 }
-console.log('\n[metrics] PASS — không có chỉ số nào lùi về.');
 
-  // Predictive causal analysis: trend tracking for CMMI Level 5
-  if (showTrends) {
-    await analyzeTrends(measurements);
-  }
+// Predictive causal analysis: trend tracking for CMMI Level 5.
+// The snapshot is written even when the regression gate fails: the
+// metrics-trends workflow commits its snapshot step with `if: always()` so a
+// failing gate must not throw away the point that would have grown the daily
+// series (2026-12-28 lost its point when the Monday DORA refresh tripped the
+// gate before this ran). The exit code still reports the failure below.
+if (showTrends) {
+  await analyzeTrends(measurements);
+}
+if (regressed) process.exit(1);
 
 async function hasRegressionsAgainstBaseline(measurements) {
   if (!(await exists(baselineFile))) return true;
