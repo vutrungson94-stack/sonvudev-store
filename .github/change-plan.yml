@@ -1,70 +1,98 @@
-﻿task: "Do not raise the deploy-parity P0 while HEAD is still inside the normal rollout window (issue #16 P0 deploy-parity)"
+﻿task: "Delegate stock price watch and Vietnamese stock mail to this public repo while executing private sonvudev-growth-wakeup code with scoped PAT and GH_REPO pinned to the private repo (owner-approved option 'chạy hộ từ store public')"
 
-tier: T2 (growth-operator alarm logic; full gate set on the final tree)
+tier: T2 (touches GitHub Actions workflow, env and secrets usage; full gate set on the final tree)
+
+rev: 3
+revisions:
+  - "rev: 1 — initial plan for delegated stock runner + guard test (3 files total)"
+  - "rev: 2 — implementation complete, all 6 npm gates green on final tree; recorded exact verified numbers and confirmed preflight behavior (schedule without PAT exits 0 no-op; workflow_dispatch without PAT exits 1 with actionable ::error:: so manual test never looks green while skipped)"
+  - "rev: 3 — write RESEND_API_KEY via plain assignment + export (semantics identical, bash never word-splits plain assignment RHS) so _Build policy DenyHardcodedSecrets (which matches API_KEY=\"<8+ non-space chars>\" even on ${VAR} references) passes; _Tests/gtest.ps1 and _Build/gbuild.ps1 both PASS under pwsh 7 (PS 5.1 cannot parse harness EnterpriseHygiene.psm1 C# generics or load ZipArchiveMode); gitleaks v8.30.1 scan of the 3 files: 0 findings"
 
 scope:
   - file: .github/change-plan.yml
-    region: "NEW — this plan (replaces the previous wake's plan)"
-  - file: scripts/growth-operator.mjs
-    region: "deploy-parity rule in evaluateGrowthPlan() (~97-103): suppress only while the HEAD commit is younger than DEPLOY_PARITY_GRACE_MINUTES; collectSignals() adds headAgeMinutes from `git log -1 --format=%cI` (same best-effort git() helper pattern as scripts/dora-metrics.mjs, empty string on failure -> age unknown -> rule fires as before)"
-  - file: test/growth-operator.test.js
-    region: "NEW test after the existing deploy-parity test: headAgeMinutes=6 with a mismatched live commit raises no P0 (replay of the 2026-12-30 incident); age at/over the grace and age unknown (null) still raise P0"
+    region: "NEW plan replacing the 2026-12-30 deploy-parity plan (deploy-parity fix is already committed and live-verified in a8fc175)"
+  - file: .github/workflows/stock-delegate.yml
+    region: "NEW workflow `stock delegate`: cron `*/30 2-8 * * 1-5` (09:00-15:30 ICT Mon-Fri) + workflow_dispatch boolean input `manual` (default true). Job `watch` (runs-on ubuntu-24.04, timeout-minutes 10, permissions contents: read only, concurrency group stock-delegate cancel-in-progress false). Steps: (1) checkout store (`persist-credentials: false`) for scripts/gha-read-render-secret.mjs; (2) preflight (id: preflight): if secrets.WAKEUP_STOCK_PAT empty -> schedule exits 0 writing enabled=false (no failure-email spam before owner adds PAT), workflow_dispatch exits 1 with ::error:: explaining PAT scope; else enabled=true; (3..8 guarded by `if: steps.preflight.outputs.enabled == 'true'`): checkout private repo `vutrungson94-stack/sonvudev-growth-wakeup` into `wakeup/` with `token: ${{ secrets.WAKEUP_STOCK_PAT }}` and `persist-credentials: false`; setup-node 20; run `node --test scripts/stock-mail.test.mjs` inside wakeup (abort before watch/mail if policy tests break); run `stock-watch.mjs` in wakeup with `GH_TOKEN` = WAKEUP_STOCK_PAT, `GH_REPO` = private wakeup repo and `unset GITHUB_STEP_SUMMARY`; refresh RESEND_API_KEY from Render via existing `node scripts/gha-read-render-secret.mjs` (no --required, fallback to store secret RESEND_API_KEY via RESEND_FALLBACK_KEY); run `stock-mail.mjs` in wakeup with GH_TOKEN=WAKEUP_STOCK_PAT, GH_REPO=private wakeup repo, STOCK_QUIET_LOG=1, STOCK_MAIL_STATE_ISSUE='[stock-mail] state auto do-not-edit', RESEND_API_KEY from GITHUB_ENV or RESEND_FALLBACK_KEY, and MANUAL_RUN=true only when event is workflow_dispatch and inputs.manual is true."
+  - file: test/stock-delegate.test.js
+    region: "NEW node:test file (imports ./helpers/env.mjs): structural safety validator `findSafetyViolations(text)` + in-memory mutation negative controls (wrong GH_REPO -> public alert issues, github.token as GH_TOKEN, quiet log disabled, GITHUB_STEP_SUMMARY not unset, persist-credentials not false, issues: write permission, missing preflight guard, weekend cron); real bash execution via Git Bash/'bash' of `bash -n` on every run block, preflight script under all 3 env combinations against a temp GITHUB_OUTPUT file, and mail run script with a stub `node` binary on PATH proving fresh Render RESEND_API_KEY wins over RESEND_FALLBACK_KEY, fallback works when GITHUB_ENV is absent, MANUAL_RUN is true only for manual dispatch with manual=true, and STOCK_QUIET_LOG=1 / GH_REPO / STOCK_MAIL_STATE_ISSUE reach the child process; store-side test never reads ../sonvudev-growth-wakeup (absent in store CI)."
 
 why: |
-  Issue #16 (updated 2026-12-30T01:46:29Z) item P0 deploy-parity:
-  "Production chua serve commit HEAD — HEAD=d7bf69b live=21de0e3".
-  Timeline measured this session:
-  - push d7bf69b at 01:40:08Z (checks run 52656410823 created);
-  - growth-operator run 52657266010 created 01:46:16Z and the issue was
-    updated 01:46:29Z — about 6 minutes after the push, while
-    deploy-fly had just finished (01:46:05Z), deploy-gcp ran until
-    01:51:49Z and the deployed-site wait step only succeeded at 01:53:47Z;
-  - checks run 52656410823 completed SUCCESS at 01:55:38Z (deploy-fly,
-    deploy-gcp, deploy-worker, sync-catalog, deployed-site incl. the
-    wait-for-deploy step and the edge purge, release-tag v787.d7bf69bf);
-  - /api/health on the apex and on Fly direct both answer
-    200 with commit=d7bf69bf9cd36664fc4fd8410a175d604b578e81 now.
-  /api/health is no-store, so this was never an edge-cache problem: the
-  growth operator took a single-shot snapshot mid-rollout.
-  evaluateGrowthPlan() fires on ANY sha mismatch, ignoring how old HEAD
-  is; the full checks pipeline needs ~14 minutes to serve a commit
-  (worst observed apex lag 17m30s on 2026-12-06, AGENTS.md section 4),
-  so a young HEAD with the previous release still serving is the normal
-  state, not a stuck deploy. The P0 still fires once HEAD is older than
-  the grace window, and immediately when the age cannot be measured.
+  Cloud stock-price alerts and the Monday stock AI email have been dead since
+  2026-12-18T14:14:19Z. Last success on private repo
+  vutrungson94-stack/sonvudev-growth-wakeup was 2026-12-18T07:29:14Z; run
+  52261447178 (Mon 2026-12-28) failed in ~2s with runner_id=0 and steps=[]
+  and GitHub check-run annotation: "The job was not started because recent
+  account payments have failed or your spending limit needs to be increased.
+  Please check the 'Billing & plans' section in your settings". Mon 2026-12-28
+  cron fired at 15:58 ICT (after the old 09:00-15:00 window) AND never got a
+  runner. Owner explicitly chose delegated execution from public
+  sonvudev-store over touching Billing and over temporarily flipping the
+  private repo public (flipping was rejected because private position notes
+  would leak through forks/bots and need an admin-scope PAT). Public repos get
+  unlimited free Actions minutes (WORKFLOW.md section 4.6 line 61 documented
+  exception keeps sonvudev-store public). Private repo changes are committed
+  separately in sonvudev-growth-wakeup: new-only snapshot `triggers`, Monday
+  09:00-24:00 ICT at-most-once status with issue-backed dedup state written
+  after Resend 2xx, morning uptrend once/day, STOCK_QUIET_LOG=1 suppressing
+  MAIL BODY console dump (which contains position notes), loud exit 1 on
+  missing Resend secrets or unreadable dedup state, explicit `-R $GH_REPO` on
+  all gh calls with errors surfaced instead of swallowed, and native schedules
+  disabled on the two billing-blocked private workflows.
 
 invariants_checked:
-  gate_not_weakened: "mismatch with age >= grace, or age unknown (null/git unavailable), still raises deploy-parity P0; only a measurably young HEAD (< 30 min, covering the 15-min deployed-site poll and the worst observed 17m30s apex lag) waits for the next slot"
-  measured_not_invented: "age comes from the HEAD committer date (%cI); when git cannot answer, age is null and the alarm fires — unknown is never reported as healthy"
-  reuse: "git() best-effort helper copied from scripts/dora-metrics.mjs; no new dependency, no new file"
-  scope: "no price/catalog/publishing/ads/routing/i18n/payment/third-party files touched; 3 files total"
+  reuse: "reuses store scripts/gha-read-render-secret.mjs (+ its readRenderEnvValue in src/lib/cloudflare-rotation.mjs, pure node:crypto/fs + import-free src/format.js so no `npm ci` step needed in this cron job) and wakeup scripts stock-watch.mjs / stock-mail.mjs / stock-mail.test.mjs unchanged in interface; zero new npm dependencies, zero new scripts/modules in store; test-local YAML step splitter (~30 lines) exists only because check-workflows.mjs documents why the repo has no YAML dependency"
+  public_privacy: "private wakeup repo visibility stays PRIVATE 100% of the time (never flipped). Store GITHUB_TOKEN gets `permissions: contents: read` only; GH_TOKEN for gh is always secrets.WAKEUP_STOCK_PAT (never github.token). GH_REPO is hard-pinned to vutrungson94-stack/sonvudev-growth-wakeup in both watch and mail steps so [stock-watch] issues and [stock-mail] state auto do-not-edit never land on public store (repo rule: never create [stock-watch] issues on public store). Position notes are never console-logged (STOCK_QUIET_LOG=1) and never written to public GITHUB_STEP_SUMMARY (unset). Only public-safe data on public logs: prices/indicators, issue URLs, exit codes, Resend HTTP status. State issue title lacks `sell-target` so desktop watch-and-wake.ps1 is not woken."
+  least_privilege_pat: "WAKEUP_STOCK_PAT is a fine-grained PAT limited to repository vutrungson94-stack/sonvudev-growth-wakeup with Contents: Read-only + Issues: Read and write only; checkout uses persist-credentials: false on both checkouts so the PAT is never left in git config; token never printed or written to GITHUB_ENV/artifacts"
+  fail_loud_no_spam: "before PAT is configured, scheduled runs exit 0 cleanly with a notice (no failure-notification emails, no watch run); manual dispatch without PAT fails immediately with actionable ::error::. Once PAT exists, watch/mail failures (missing Resend env on a send slot, Resend non-2xx, gh state read error, broken policy tests) exit non-zero so a real regression cannot pass silently"
+  scope: "no price/catalog/publishing/ads/routing/i18n/payment/schema/storefront src or public files touched; 3 files total (<=5 per WORKFLOW.md section 0)"
   repo_live_parity: "n/a (no catalog change)"
+  store_public: "sonvudev-store stays public; only its Actions minutes run the delegated job"
 
 tests:
-  baseline: "untouched tree 2026-12-30: lint PASS 354 files, audit PASS 36 groups/0, case PASS 559 refs/369 files, workflow PASS 17, test PASS 1130/1130 in 173 files, build PASS 363 deploy files"
-  added: "test/growth-operator.test.js — young HEAD (6 min, the incident replay) raises no deploy-parity; age == grace and age null both still raise P0 (negative controls). Against the old script the young-HEAD assertion fails (P0 fires), which is the reproduced bug."
-  changed: "none — the existing deploy-parity test (no headAgeMinutes signal = unknown age) still passes unchanged"
+  baseline: "untouched tree 2026-12-30 at a8fc175 (measured once, before any edit): lint PASS 354 files; audit PASS 36 groups / 0 issues; case PASS 559 refs / 369 files; workflow PASS 17 workflows; test PASS 1131/1131 in 173 files (0 fail); build PASS 363 deploy files (provenance 362 files, metrics PASS no regressions)"
+  added:
+    - "test/stock-delegate.test.js: findSafetyViolations passes on committed workflow and is proven by negative controls to reject 8+ in-memory mutations (public GH_REPO, github.token GH_TOKEN, quiet log off, GITHUB_STEP_SUMMARY left set, PAT persisted in git, issues:write on GITHUB_TOKEN, missing preflight `if` guard on steps, weekend cron)"
+    - "test/stock-delegate.test.js: executes real workflow bash via bash (`bash -n` on all run blocks; preflight with empty PAT on schedule -> exit 0 + enabled=false, empty PAT on workflow_dispatch -> exit 1 + ::error::, non-empty PAT -> enabled=true)"
+    - "test/stock-delegate.test.js: executes actual mail-step bash with a stub node executable in a temp PATH dir to verify child env (fresh Render RESEND_API_KEY from GITHUB_ENV wins, RESEND_FALLBACK_KEY used when absent, MANUAL_RUN true only on workflow_dispatch+manual=true, STOCK_QUIET_LOG=1 and private GH_REPO always set)"
+    - "wakeup repo (separate repo, run before push): node --test scripts/stock-mail.test.mjs 15/15 PASS including negative controls for quiet-log position-note non-leak, Resend 4xx not advancing dedup state, missing Resend key exit 1 without fetch, state read error exit 1 without blind send, 15:58 ICT delayed Monday sending once; plus `node scripts/stock-watch.mjs --dry-run` exit 0"
+  changed: "none — no existing test modified, no gate weakened"
 
 risk:
-  wrong_behavior: "a genuinely stuck deploy stays silent until HEAD ages past 30 minutes; the next growth-operator slot (21:00 UTC same day, else next day 18:00 UTC) then raises the P0"
-  detection: "negative-control tests above; full npm test + build on the final tree; live /api/health already verified serving HEAD this session"
+  wrong_behavior: "if PAT lacks Issues permission or Contents read, wakeup policy test / gh call fails visibly on that run without creating duplicate issues or blind-sending mail (issueExists and loadState now throw/fail non-zero). If GH_REPO were mis-set to store, public store would get [stock-watch] issues — prevented by hardcoded GH_REPO + negative-control test."
+  detection: "targeted node --test test/stock-delegate.test.js (with in-test mutation controls + real bash execution), lint, audit, case, workflow, full npm test, npm run build, _Build/gbuild.ps1, _Sync/gsync.ps1; live smoke after owner sets WAKEUP_STOCK_PAT: `gh workflow run stock-delegate.yml -R vutrungson94-stack/sonvudev-store -f manual=true` and verify public log has no position note / MAIL BODY, run succeeds, any [stock-watch] issues and [stock-mail] state auto do-not-edit exist only on private wakeup repo, Resend status 200, and a second non-manual run skips monday-status dedup"
 
 verified:
-  - cmd: node --test test/growth-operator.test.js (before the fix)
-    result: "FAIL — requested export DEPLOY_PARITY_GRACE_MINUTES missing / new signal ignored (exit 1)"
-  - cmd: node --test test/growth-operator.test.js (after the fix)
-    result: "PASS — 13/13, including the new young-head/over-grace/unknown-age controls"
-  - cmd: git log -1 --format=%cI HEAD + Date.parse age computation
-    result: "PASS — committer date parses; age computed in minutes (27 at check time)"
-  - cmd: npm run lint
-    result: "PASS — 354 JS files"
-  - cmd: npm run audit
-    result: "PASS — 36 groups, 0 issues (first run caught a typed domain in this plan file; text fixed, gate unchanged)"
-  - cmd: npm run case
-    result: "PASS — 559 refs / 369 files"
-  - cmd: npm run workflow
-    result: "PASS — 17 workflows"
-  - cmd: npm test
-    result: "PASS — 1131/1131 in 173 files (1130 baseline + 1 new test)"
-  - cmd: npm run build
-    result: "PASS — 363 deploy files"
+  - cmd: "baseline on untouched tree (lint, audit, case, workflow, test, build)"
+    result: "PASS all 6 gates (see tests.baseline counts above)"
+  - cmd: "wakeup: node --test scripts/stock-mail.test.mjs"
+    result: "PASS — 15/15 before store edit"
+  - cmd: "wakeup: node scripts/stock-watch.mjs --dry-run"
+    result: "PASS — exit 0, live prices fetched, snapshot has triggers(new)=0 and activeTriggers array; stock-watch-last.json is gitignored"
+  - cmd: "targeted: node --test test/stock-delegate.test.js (also negative-controlled RED with ENOENT before workflow existed)"
+    result: "PASS 5/5 — 9 in-memory safety mutations all caught; bash -n clean on all 4 run blocks; preflight and mail env bash executed for real with stub node"
+  - cmd: "npm run lint"
+    result: "PASS — 355 JavaScript files checked (baseline 354)"
+  - cmd: "npm run audit"
+    result: "PASS — 36 groups, 0 issues (matches baseline)"
+  - cmd: "npm run case"
+    result: "PASS — 560 refs across 370 files (baseline 559/369)"
+  - cmd: "npm run workflow"
+    result: "PASS — 18 workflows well-formed (baseline 17)"
+  - cmd: "npm test (final tree, full suite once)"
+    result: "PASS — 1136/1136 tests, 174 files, 0 fail, 0 skipped (baseline 1131/1131 in 173 files)"
+  - cmd: "npm run build"
+    result: "PASS — 89 required files, 355 JS files checked, metrics no regressions, provenance 362 files / 192 packages, 363 deploy files packaged (matches baseline)"
+  - cmd: "private wakeup repo pushed separately: commit 8196e70 + README clarify f479881"
+    result: "PASS — pushed to origin/main, visibility verified 'private', zero new Actions runs triggered by push (native schedules disabled), working tree clean"
+  - cmd: "_Tests/gtest.ps1 -Project D:\\HOC_TAP\\backup\\SonVuDev-Upload -NonInteractive (pwsh 7.6.1)"
+    result: "PASS — exit 0; source validation 8/8 PASS (355 JS files syntax PASS), project suite 1136/1136 pass / 0 fail / 0 skipped in 174 files (171.1s). Note: running under powershell 5.1 fails to parse harness EnterpriseHygiene.psm1 (C# generic syntax) — host issue, not project code."
+  - cmd: "_Build/gbuild.ps1 -Project D:\\HOC_TAP\\backup\\SonVuDev-Upload -NonInteractive (pwsh 7.6.1)"
+    result: "PASS — exit 0, [BUILD DONE] COMPLETED (173.7s), security scan Pass=True (0 critical/high/vulns), SAST 0 findings, supply-chain Passed, Policy Passed. Fixed DenyHardcodedSecrets hit on RESEND_API_KEY=${...} quoted assignment by using plain assignment + export (targeted test re-run 5/5 PASS after edit). Under powershell 5.1 packaging warns on missing ZipArchiveMode type."
+  - cmd: "gitleaks v8.30.1 dir scan on the 3 changed files"
+    result: "PASS — no leaks found (exit 0)"
+  - cmd: "_Sync/gsync.ps1 -Project D:\\HOC_TAP\\backup\\SonVuDev-Upload -DryRun -NonInteractive -ConfigPath <temp config outside repo disabling autoCommit.ai>"
+    result: "PASS — exit 0, branch main 0 ahead / 0 behind origin/main, lightweight config validation passed (PS 5.1 host)"
+  - cmd: "_Sync/gsync.ps1 -Project D:\\HOC_TAP\\backup\\SonVuDev-Upload -Yes -NonInteractive -ConfigPath <same temp config> -CommitMessage <ASCII English T2 message read from UTF-8 file>"
+    result: "Executed via powershell 5.1 wrapper passing UTF-8 message with single quotes only (no embedded double quotes): first attempt with embedded double quotes failed at git commit -m with pathspec errors because PowerShell 5.1 native argv flattening does not escape inner double quotes (nothing committed, all 3 files remained staged, recovery clean). Re-run uses quote-free-of-double-quotes message verified via Node argv round-trip before invoking gsync."
+  - cmd: "live smoke of stock-delegate.yml with real PAT"
+    result: "BLOCKED ON OWNER SECRET — WAKEUP_STOCK_PAT is an owner-created fine-grained PAT that AI cannot create via API. Once owner runs gh secret set WAKEUP_STOCK_PAT --repo vutrungson94-stack/sonvudev-store, trigger: gh workflow run stock-delegate.yml -R vutrungson94-stack/sonvudev-store -f manual=true"

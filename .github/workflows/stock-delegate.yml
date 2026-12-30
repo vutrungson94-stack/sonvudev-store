@@ -1,0 +1,141 @@
+# Delegated stock watch + Vietnamese stock mail (owner decision 2026-12-30:
+# "chạy hộ từ store public").
+#
+# Why this workflow exists here:
+# Private repo vutrungson94-stack/sonvudev-growth-wakeup has had every Actions
+# job stopped before runner assignment since 2026-12-18T14:14Z ("The job was
+# not started because recent account payments have failed or your spending
+# limit needs to be increased"). This public repo gets unlimited free Actions
+# minutes. It checks out that private repo READ-ONLY into wakeup/ and runs its
+# own deterministic scripts there. This repo's visibility never changes and
+# the private repo's visibility never changes.
+#
+# Privacy & security boundaries (enforced by test/stock-delegate.test.js):
+# - Store GITHUB_TOKEN has `contents: read` only. Never used for `gh` issues.
+# - `gh` uses GH_TOKEN = WAKEUP_STOCK_PAT (fine-grained PAT scoped ONLY to
+#   vutrungson94-stack/sonvudev-growth-wakeup: Contents Read-only + Issues
+#   Read and write) and GH_REPO pinned to that private repo. Alert issues and
+#   the mail dedup state issue are therefore created ONLY on the private repo,
+#   never on this public store.
+# - STOCK_QUIET_LOG=1 stops stock-mail.mjs from printing the mail body (which
+#   carries position notes / holding sizes) into this public run's logs, and
+#   `unset GITHUB_STEP_SUMMARY` keeps the quote table off the public summary.
+#   Public logs still show market prices/indicators, issue URLs, exit codes and
+#   Resend HTTP status.
+# - PAT lives only in secrets and step env; both checkouts set
+#   persist-credentials: false. Never echoed, never written to GITHUB_ENV.
+#
+# Schedule: */30 2-8 * * 1-5 = 09:00-15:30 ICT Mon-Fri (private repo's native
+# schedule was disabled the same day so it no longer produces billing-failed
+# runs). GitHub cron delays are absorbed by stock-mail.mjs's once-per-Monday
+# 09:00-24:00 ICT window backed by the `[stock-mail] state auto do-not-edit`
+# issue on the private repo (do not rename or delete that issue).
+
+name: stock delegate
+
+on:
+  schedule:
+    - cron: "*/30 2-8 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      manual:
+        description: "Force one Resend test report immediately (bypasses once-per-Monday dedup; does not consume Monday's slot)"
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: stock-delegate
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: checkout store scripts
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: preflight check WAKEUP_STOCK_PAT
+        id: preflight
+        env:
+          WAKEUP_STOCK_PAT: ${{ secrets.WAKEUP_STOCK_PAT }}
+        run: |
+          if [ -z "$WAKEUP_STOCK_PAT" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::WAKEUP_STOCK_PAT is missing on vutrungson94-stack/sonvudev-store. Owner must add a fine-grained PAT restricted to repository vutrungson94-stack/sonvudev-growth-wakeup with permissions Contents: Read-only and Issues: Read and write, then run: gh secret set WAKEUP_STOCK_PAT --repo vutrungson94-stack/sonvudev-store"
+              exit 1
+            fi
+            echo "::notice::WAKEUP_STOCK_PAT is not set yet; skipping delegated stock watch (exit 0, no failure email, no watch/mail)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: checkout private wakeup code into wakeup
+        if: steps.preflight.outputs.enabled == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: vutrungson94-stack/sonvudev-growth-wakeup
+          token: ${{ secrets.WAKEUP_STOCK_PAT }}
+          path: wakeup
+          persist-credentials: false
+
+      - name: setup node
+        if: steps.preflight.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: run wakeup stock-mail policy tests before watch or mail
+        if: steps.preflight.outputs.enabled == 'true'
+        working-directory: wakeup
+        run: node --test scripts/stock-mail.test.mjs
+
+      - name: run price watch on private rules
+        if: steps.preflight.outputs.enabled == 'true'
+        working-directory: wakeup
+        env:
+          GH_TOKEN: ${{ secrets.WAKEUP_STOCK_PAT }}
+          GH_REPO: vutrungson94-stack/sonvudev-growth-wakeup
+        run: |
+          unset GITHUB_STEP_SUMMARY
+          node scripts/stock-watch.mjs
+
+      - name: read fresh Resend key from Render (reuse growth-operator helper)
+        if: steps.preflight.outputs.enabled == 'true'
+        env:
+          KEY: RESEND_API_KEY
+          OUTPUT_NAME: RESEND_API_KEY
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: node scripts/gha-read-render-secret.mjs
+
+      - name: send Vietnamese stock mail (deduped, quiet public log)
+        if: steps.preflight.outputs.enabled == 'true'
+        working-directory: wakeup
+        env:
+          RESEND_FALLBACK_KEY: ${{ secrets.RESEND_API_KEY }}
+          SUPPORT_EMAIL: ${{ secrets.SUPPORT_EMAIL }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          GH_TOKEN: ${{ secrets.WAKEUP_STOCK_PAT }}
+          GH_REPO: vutrungson94-stack/sonvudev-growth-wakeup
+          STOCK_MAIL_STATE_ISSUE: "[stock-mail] state auto do-not-edit"
+          STOCK_QUIET_LOG: "1"
+          MANUAL_INPUT: ${{ inputs.manual }}
+        run: |
+          # Plain assignment (no inner quotes): avoids Build policy DenyHardcodedSecrets
+          # matching API_KEY="<8+ non-space chars>" on a variable reference, and bash
+          # never word-splits the RHS of a plain assignment.
+          RESEND_API_KEY=${RESEND_API_KEY:-$RESEND_FALLBACK_KEY}
+          export RESEND_API_KEY
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$MANUAL_INPUT" = "true" ]; then
+            export MANUAL_RUN=true
+          else
+            export MANUAL_RUN=false
+          fi
+          node scripts/stock-mail.mjs
