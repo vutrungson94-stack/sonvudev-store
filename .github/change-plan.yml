@@ -1,55 +1,70 @@
-﻿task: "Record the metrics-trends snapshot even when the regression gate fails, so the daily SPC series does not lose a point (issue #16 spc-measuring)"
+﻿task: "Do not raise the deploy-parity P0 while HEAD is still inside the normal rollout window (issue #16 P0 deploy-parity)"
 
-tier: T2 (measurement gate; full gate set on the final tree)
+tier: T2 (growth-operator alarm logic; full gate set on the final tree)
 
 scope:
   - file: .github/change-plan.yml
-    region: "NEW — this plan"
-  - file: scripts/metrics.mjs
-    region: "regression branch (~284-295): set a flag instead of exiting before analyzeTrends(); exit 1 after the trend snapshot is written when --trends is used"
-  - file: test/metrics-trends-failure-snapshot.test.js
-    region: "NEW — negative control: fixture repo whose baseline regresses, run scripts/metrics.mjs --trends, assert exit 1 AND the history point was appended"
+    region: "NEW — this plan (replaces the previous wake's plan)"
+  - file: scripts/growth-operator.mjs
+    region: "deploy-parity rule in evaluateGrowthPlan() (~97-103): suppress only while the HEAD commit is younger than DEPLOY_PARITY_GRACE_MINUTES; collectSignals() adds headAgeMinutes from `git log -1 --format=%cI` (same best-effort git() helper pattern as scripts/dora-metrics.mjs, empty string on failure -> age unknown -> rule fires as before)"
+  - file: test/growth-operator.test.js
+    region: "NEW test after the existing deploy-parity test: headAgeMinutes=6 with a mismatched live commit raises no P0 (replay of the 2026-12-30 incident); age at/over the grace and age unknown (null) still raise P0"
 
 why: |
-  Issue #16 item `spc-measuring` (the only remaining non-approval item) says:
-  keep accumulating metrics-trends points daily until sampleSufficient=true.
-  Reproduced: scheduled run 52278078890 (2026-12-28) failed at
-  `npm run metrics:trends` with
-  "[metrics] FAIL — chi so lui ve: leadTimeDays: 0.05 -> 0.07,
-  changeFailureRate: 0.3581 -> 0.372" after the Monday DORA refresh, and
-  `scripts/metrics.mjs` exits at line 288 BEFORE analyzeTrends() writes the
-  snapshot. The workflow's commit step (`if: always()`, metrics-trends.yml
-  lines 107-110) is documented to keep "the snapshot that would have grown the
-  series", but the snapshot was never written: eb118889 contains only
-  metrics-dora*.json, and metrics-trends.json jumps 2026-12-27 -> 2026-12-29
-  (n after the 2026-12-22 rebase is 9 instead of 10). The gate still fails
-  (exit code 1 unchanged); only the lost measurement is kept.
+  Issue #16 (updated 2026-12-30T01:46:29Z) item P0 deploy-parity:
+  "Production chua serve commit HEAD — HEAD=d7bf69b live=21de0e3".
+  Timeline measured this session:
+  - push d7bf69b at 01:40:08Z (checks run 52656410823 created);
+  - growth-operator run 52657266010 created 01:46:16Z and the issue was
+    updated 01:46:29Z — about 6 minutes after the push, while
+    deploy-fly had just finished (01:46:05Z), deploy-gcp ran until
+    01:51:49Z and the deployed-site wait step only succeeded at 01:53:47Z;
+  - checks run 52656410823 completed SUCCESS at 01:55:38Z (deploy-fly,
+    deploy-gcp, deploy-worker, sync-catalog, deployed-site incl. the
+    wait-for-deploy step and the edge purge, release-tag v787.d7bf69bf);
+  - /api/health on the apex and on Fly direct both answer
+    200 with commit=d7bf69bf9cd36664fc4fd8410a175d604b578e81 now.
+  /api/health is no-store, so this was never an edge-cache problem: the
+  growth operator took a single-shot snapshot mid-rollout.
+  evaluateGrowthPlan() fires on ANY sha mismatch, ignoring how old HEAD
+  is; the full checks pipeline needs ~14 minutes to serve a commit
+  (worst observed apex lag 17m30s on 2026-12-06, AGENTS.md section 4),
+  so a young HEAD with the previous release still serving is the normal
+  state, not a stuck deploy. The P0 still fires once HEAD is older than
+  the grace window, and immediately when the age cannot be measured.
 
 invariants_checked:
-  gate_not_weakened: "exit code stays 1 on any regression; baseline comparison and regression list unchanged; no threshold or test changed"
-  self_certifying: "no invented verdict — the snapshot is the same measurement the gate already computed, written to the series the workflow commits on failure anyway"
+  gate_not_weakened: "mismatch with age >= grace, or age unknown (null/git unavailable), still raises deploy-parity P0; only a measurably young HEAD (< 30 min, covering the 15-min deployed-site poll and the worst observed 17m30s apex lag) waits for the next slot"
+  measured_not_invented: "age comes from the HEAD committer date (%cI); when git cannot answer, age is null and the alarm fires — unknown is never reported as healthy"
+  reuse: "git() best-effort helper copied from scripts/dora-metrics.mjs; no new dependency, no new file"
   scope: "no price/catalog/publishing/ads/routing/i18n/payment/third-party files touched; 3 files total"
   repo_live_parity: "n/a (no catalog change)"
 
 tests:
-  baseline: "npm test 1129/1129 pass, lint 353 files, audit 36/0, case 558 refs, workflow 17, build PASS (2026-12-30, untouched tree)"
-  added: "test/metrics-trends-failure-snapshot.test.js — temp fixture repo (scripts/metrics.mjs + scripts/lib/files.mjs copied, metrics-baseline.json with tests=99999, empty schema-3 metrics-trends.json): script exits 1 (regression kept) and metrics-trends.json history length grew by 1 (point not lost); negative control against the old early-exit fails because history stays empty"
-  changed: "none"
+  baseline: "untouched tree 2026-12-30: lint PASS 354 files, audit PASS 36 groups/0, case PASS 559 refs/369 files, workflow PASS 17, test PASS 1130/1130 in 173 files, build PASS 363 deploy files"
+  added: "test/growth-operator.test.js — young HEAD (6 min, the incident replay) raises no deploy-parity; age == grace and age null both still raise P0 (negative controls). Against the old script the young-HEAD assertion fails (P0 fires), which is the reproduced bug."
+  changed: "none — the existing deploy-parity test (no headAgeMinutes signal = unknown age) still passes unchanged"
 
 risk:
-  wrong_behavior: "a failing metrics gate could silently turn green or stop writing the series"
-  detection: "assert exit code === 1 and stdout still names the regression; assert history grew exactly 1; full `npm test` + `npm run build` on the final tree"
+  wrong_behavior: "a genuinely stuck deploy stays silent until HEAD ages past 30 minutes; the next growth-operator slot (21:00 UTC same day, else next day 18:00 UTC) then raises the P0"
+  detection: "negative-control tests above; full npm test + build on the final tree; live /api/health already verified serving HEAD this session"
 
 verified:
+  - cmd: node --test test/growth-operator.test.js (before the fix)
+    result: "FAIL — requested export DEPLOY_PARITY_GRACE_MINUTES missing / new signal ignored (exit 1)"
+  - cmd: node --test test/growth-operator.test.js (after the fix)
+    result: "PASS — 13/13, including the new young-head/over-grace/unknown-age controls"
+  - cmd: git log -1 --format=%cI HEAD + Date.parse age computation
+    result: "PASS — committer date parses; age computed in minutes (27 at check time)"
   - cmd: npm run lint
-    result: "PASS — 353 JS files"
+    result: "PASS — 354 JS files"
   - cmd: npm run audit
-    result: "PASS — 36 groups, 0 issues"
+    result: "PASS — 36 groups, 0 issues (first run caught a typed domain in this plan file; text fixed, gate unchanged)"
   - cmd: npm run case
-    result: "PASS — 558 refs / 368 files"
+    result: "PASS — 559 refs / 369 files"
   - cmd: npm run workflow
     result: "PASS — 17 workflows"
   - cmd: npm test
-    result: "PASS — 1129/1129 (baseline before change)"
+    result: "PASS — 1131/1131 in 173 files (1130 baseline + 1 new test)"
   - cmd: npm run build
-    result: "PASS (baseline before change)"
+    result: "PASS — 363 deploy files"

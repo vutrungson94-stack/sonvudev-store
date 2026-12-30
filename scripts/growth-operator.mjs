@@ -16,6 +16,7 @@
 //
 // Signals are injected into evaluateGrowthPlan() so every rule has a test
 // that makes it fire and clear. The CLI only collects them.
+import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -26,6 +27,23 @@ const MB = 1048576;
 const OVERSIZE_FILE_MB = 100;
 const CATALOG_REVIEW_MB = 500;
 const DOWNLOAD_TTL_TARGET_SECONDS = 3600;
+// A push needs ~14 minutes for the checks pipeline to serve it on every
+// origin (measured 2026-12-30: push 01:40:08Z, deployed-site confirmed
+// HEAD serving at 01:53:47Z; worst apex lag observed 17m30s on
+// 2026-12-06). Inside this window the previous release serving live is
+// the normal rollout state, so deploy-parity waits for the next slot
+// instead of crying P0 mid-deploy. Unknown age still fires immediately.
+export const DEPLOY_PARITY_GRACE_MINUTES = 30;
+
+// Same best-effort git() shape as scripts/dora-metrics.mjs: '' on any
+// failure, so a missing git/HEAD reads as "age unknown", never as 0.
+const git = (args) => {
+  try {
+    return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  } catch {
+    return '';
+  }
+};
 
 // Products that exist on the owner's disk but not yet on the web shop.
 // Each stays on the plan until the owner records a licence/scope review
@@ -72,6 +90,8 @@ const task = (id, priority, title, evidence, nextStep, approvalRequired = false)
 /**
  * Pure rules engine. `signals`:
  *   headSha, healthCommit          — repo HEAD vs what production serves
+ *   headAgeMinutes                 — age of the HEAD commit (null = not
+ *                                    measured; deploy-parity then fires)
  *   products: [{slug, price, fileSize, fileKey?, fileName?, version?}]
  *             — license SKUs can share one installer file (e.g. the 17
  *               GTest SKUs over one zip); catalog size counts unique files
@@ -94,11 +114,14 @@ export function evaluateGrowthPlan(signals = {}) {
   // keep one all-platforms product). Reviewed = recorded decision, task drops.
   const reviewed = new Set(Array.isArray(signals.expansionReviewed) ? signals.expansionReviewed : []);
 
+  const headAgeMinutes = signals.headAgeMinutes == null ? NaN : Number(signals.headAgeMinutes);
+  const headTooYoungToJudge = Number.isFinite(headAgeMinutes) && headAgeMinutes < DEPLOY_PARITY_GRACE_MINUTES;
   if (signals.headSha && signals.healthCommit && signals.headSha !== signals.healthCommit
-    && !signals.healthCommit.startsWith(signals.headSha) && !signals.headSha.startsWith(signals.healthCommit)) {
+    && !signals.healthCommit.startsWith(signals.headSha) && !signals.headSha.startsWith(signals.healthCommit)
+    && !headTooYoungToJudge) {
     tasks.push(task('deploy-parity', 'P0',
       'Production chưa serve commit HEAD của repo — kiểm tra auto-deploy Fly/Render/GCP và dập cache edge',
-      `HEAD=${signals.headSha.slice(0, 7)} live=${signals.healthCommit.slice(0, 7)}`,
+      `HEAD=${signals.headSha.slice(0, 7)} live=${signals.healthCommit.slice(0, 7)} headAgeMin=${Number.isFinite(headAgeMinutes) ? Math.round(headAgeMinutes) : 'unknown'}`,
       'Xem GitHub Actions deploy-* cho commit này; nếu xanh mà live cũ thì purge cache + kiểm tra origin-balancer (xem docs/RUNBOOK.md).'));
   }
 
@@ -272,9 +295,13 @@ async function collectSignals(offline) {
     : Array.isArray(liveProducts?.products) ? liveProducts.products
       : (repoProducts || []);
   const spcEntries = spcRaw?.metrics && typeof spcRaw.metrics === 'object' ? Object.entries(spcRaw.metrics) : [];
+  const headCommittedMs = Date.parse(git(['log', '-1', '--format=%cI', 'HEAD']));
   return {
     headSha: process.env.GITHUB_SHA || '',
     healthCommit: health?.commit || '',
+    headAgeMinutes: Number.isFinite(headCommittedMs)
+      ? Math.max(0, (Date.now() - headCommittedMs) / 60000)
+      : null,
     products,
     downloadTtlSeconds: env.r2.downloadTtl,
     slo: {

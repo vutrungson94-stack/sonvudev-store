@@ -2,7 +2,7 @@ import './helpers/env.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { EXPANSION_CANDIDATES, evaluateGrowthPlan, buildPlan, renderPlanMarkdown } from '../scripts/growth-operator.mjs';
+import { DEPLOY_PARITY_GRACE_MINUTES, EXPANSION_CANDIDATES, evaluateGrowthPlan, buildPlan, renderPlanMarkdown } from '../scripts/growth-operator.mjs';
 
 // A signal set with nothing wrong: paid + free products, small files, long
 // download TTL, SLO measured, defect tracker has data, SPC sufficient and in
@@ -39,6 +39,25 @@ test('growth: live lệch HEAD thì thêm việc deploy-parity P0, khớp HEAD t
   const plan = buildPlan(clean(), ['deploy-parity']);
   assert.deepEqual(plan.dropped.map((d) => d.id), ['deploy-parity']);
   assert.equal(plan.summary.dropped, 1);
+});
+
+// Sự cố 2026-12-30: growth-operator chạy ~6 phút sau khi push d7bf69b,
+// lúc deploy-* vẫn đang chạy (deployed-site xác nhận serve HEAD lúc
+// 01:53:47Z, ~14 phút sau push) nên bắn P0 deploy-parity giả. HEAD còn
+// trong cửa sổ rollout bình thường thì chưa được kết luận là deploy kẹt;
+// quá cửa sổ, hoặc không đo được tuổi HEAD, vẫn phải bắn P0 như cũ.
+test('growth: HEAD còn trong cửa sổ rollout thì chưa bắn deploy-parity; quá cửa sổ hoặc tuổi HEAD không đo được thì vẫn bắn P0', () => {
+  const young = { ...clean(), healthCommit: 'def5678', headAgeMinutes: 6 };
+  assert.ok(!ids(evaluateGrowthPlan(young)).includes('deploy-parity'),
+    'HEAD mới 6 phút + live còn bản trước là trạng thái rollout bình thường, không phải deploy kẹt');
+
+  const atGrace = { ...clean(), healthCommit: 'def5678', headAgeMinutes: DEPLOY_PARITY_GRACE_MINUTES };
+  const fired = evaluateGrowthPlan(atGrace).find((t) => t.id === 'deploy-parity');
+  assert.ok(fired && fired.priority === 'P0', 'HEAD đã quá cửa sổ rollout mà live vẫn lệch thì vẫn là P0');
+
+  const unknown = { ...clean(), healthCommit: 'def5678', headAgeMinutes: null };
+  assert.ok(ids(evaluateGrowthPlan(unknown)).includes('deploy-parity'),
+    'không đo được tuổi HEAD thì giữ nguyên hành vi cũ: bắn P0, không âm thầm báo khỏe');
 });
 
 test('growth: file quá lớn sinh việc tách bản theo nền tảng; catalog không có hàng trả phí là P0', () => {
