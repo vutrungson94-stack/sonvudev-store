@@ -1,44 +1,44 @@
 {
-  "generatedAt": "2027-01-02T06:05:06.729Z",
+  "generatedAt": "2027-01-02T09:48:04.583Z",
   "rebasedFrom": "2026-12-22T00:00:00.000Z",
   "metrics": {
     "deploymentFrequency": {
-      "mean": 23.9777,
-      "stdev": 1.2114,
-      "ucl": 27.6119,
-      "lcl": 20.3435,
+      "mean": 24.0871,
+      "stdev": 1.2322,
+      "ucl": 27.7838,
+      "lcl": 20.3905,
       "latest": 25.51,
       "inControl": false,
       "signals": [
         "eight-points-one-side-of-mean"
       ],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "leadTimeDays": {
-      "mean": 0.0577,
-      "stdev": 0.0097,
-      "ucl": 0.0869,
-      "lcl": 0.0285,
+      "mean": 0.0586,
+      "stdev": 0.0099,
+      "ucl": 0.0883,
+      "lcl": 0.0289,
       "latest": 0.07,
       "inControl": false,
       "signals": [
         "eight-points-one-side-of-mean"
       ],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "changeFailureRate": {
-      "mean": 0.3634,
-      "stdev": 0.0068,
-      "ucl": 0.3837,
-      "lcl": 0.3432,
+      "mean": 0.3641,
+      "stdev": 0.0069,
+      "ucl": 0.3847,
+      "lcl": 0.3434,
       "latest": 0.372,
       "inControl": false,
       "signals": [
         "eight-points-one-side-of-mean"
       ],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "escapeRate": {
@@ -49,7 +49,7 @@
       "latest": 0.3333333333333333,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     },
     "sloBreachCount": {
@@ -60,7 +60,7 @@
       "latest": 0,
       "inControl": true,
       "signals": [],
-      "n": 13,
+      "n": 14,
       "sufficient": false
     }
   },
